@@ -82,6 +82,7 @@ Last updated 2027-01-01.
 | 72 | The palette is not finite: painters pick tubes, and amounts may come later. Choosing is the first call and costs a turn. The limit is six tubes, white included, and a painter with room left may add one later for another turn. | Julia agreed |
 | 73 | The starting kit is 4 small rounds, 3 middle rounds, 2 large rounds, 2 flats and 2 hairlines. | Julia agreed |
 | 74 | The even grooves on every surface are not fixed on their own. They wait for the force and flow steps of milestone 5, which may settle them. | Julia |
+| 75 | Hairs clump: grooves drift, lie closer or wider and vary in depth, and are shallower on average, after Julia chose this over the same depth with clumps. What is left of the evenness waits for milestone 5. Changes decision 74. | Julia |
 
 ## Open
 

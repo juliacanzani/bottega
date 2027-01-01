@@ -1,13 +1,20 @@
 //! Contact: where the tool touches, and how hard.
 //!
 //! Crude on purpose. The footprint is a disc, or a rectangle for a flat tool,
-//! that widens with pressure, with grooves that stay put across the tool. The deformation table replaces it.
+//! that widens with pressure, with grooves in uneven clumps that stay near one
+//! place across the tool. The deformation table replaces it.
 
 use crate::config::{Shape, Tool};
-use crate::noise::{ease, smooth};
+use crate::noise::{ease, mix, smooth};
 
 /// Distance along the stroke over which a groove changes, in meters. By eye.
 const GROOVE_LENGTH: f64 = 0.03;
+/// Width of a clump of hairs, in grooves. By eye.
+const CLUMP: f64 = 5.0;
+/// Farthest a clump moves its grooves sideways, in grooves. By eye.
+const DRIFT: f64 = 2.5;
+/// Share of a groove's depth that is lost where hairs lie closest. By eye.
+const UNEVENNESS: f64 = 0.7;
 /// Part of the radius over which the edge fades out. By eye.
 const EDGE: f64 = 0.3;
 /// The same for the sides of a flat tool, which are crisper. By eye.
@@ -77,6 +84,7 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
     footprint.total = 0.0;
     let radius = radius(tool, pose.pressure);
     let spread = spread(tool, pose.pressure);
+    let clumps = mix(seed, 1);
     let center = |v: f64| (v / cell).floor() as i64;
     let half_length = half_length(tool, pose.pressure);
     let reach = match tool.shape {
@@ -103,10 +111,14 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
             }
             // Hairs spread with the tool, so a groove belongs to a place on the
             // tool and not to a distance from its middle.
-            let across = pose.heading.cross(offset) / spread;
-            let along = pose.traveled + pose.heading.dot(offset);
-            let groove = smooth(seed, across / tool.groove_spacing, along / GROOVE_LENGTH);
-            let share = edge * (1.0 - tool.groove_depth * groove);
+            let across = pose.heading.cross(offset) / spread / tool.groove_spacing;
+            let along = (pose.traveled + pose.heading.dot(offset)) / GROOVE_LENGTH;
+            // Hairs clump, so grooves drift sideways, lie closer or wider, and
+            // parts of the track are almost smooth.
+            let clump = smooth(clumps, across / CLUMP, along);
+            let groove = smooth(seed, across + DRIFT * clump, along);
+            let depth = tool.groove_depth * (1.0 - UNEVENNESS * ease(clump));
+            let share = edge * (1.0 - depth * groove);
             footprint.cells.push((x, y, share));
             footprint.total += share;
         }

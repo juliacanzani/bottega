@@ -49,17 +49,17 @@ fn renders_the_example_the_same_twice_with_visible_relief() {
     let info = reader.next_frame(&mut pixels).unwrap();
     assert_eq!((info.width, info.height), (1600, 1000));
 
-    // Across the thick start of the stroke the paint is one color, so any
-    // change in brightness is light on ridges.
-    let brightness: Vec<u32> = (500..530)
-        .map(|y| {
-            let pixel = &pixels[(y * 1600 + 350) * 3..][..3];
-            assert!(pixel[2] > pixel[0] + 40, "not blue at row {y}: {pixel:?}");
-            pixel.iter().map(|&v| u32::from(v)).sum()
-        })
+    // From side to side of the stroke's thick start the paint is one color, so
+    // any change in brightness is light on ridges.
+    let brightness: Vec<u32> = (0..1000)
+        .map(|y| &pixels[(y * 1600 + 350) * 3..][..3])
+        .filter(|pixel| pixel[2] > pixel[0].saturating_add(40))
+        .map(|pixel| pixel.iter().map(|&v| u32::from(v)).sum())
         .collect();
-    let range = brightness.iter().max().unwrap() - brightness.iter().min().unwrap();
-    assert!(range > 30, "the stroke looks flat: {brightness:?}");
+    assert!(brightness.len() > 90, "the stroke is missing");
+    let inside = &brightness[12..brightness.len() - 12];
+    let range = inside.iter().max().unwrap() - inside.iter().min().unwrap();
+    assert!(range > 50, "the stroke looks flat: {inside:?}");
 }
 
 #[test]

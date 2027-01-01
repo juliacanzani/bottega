@@ -515,10 +515,10 @@ Checks:
   spacing, in a 100 µm layer) holds when the paint's yield stress is well
   above 120 Pa and levels when it is well below 7 Pa.
 - Flow: total paint volume is unchanged by leveling.
-- Grooves (D74): the same painting before and after the force and flow steps, for
+- Grooves (D74, D75): the same painting before and after the force and flow steps, for
   Julia to judge. The critic found the grooves too even in every run so far. If
-  they still are, the cause left is the contact step, which gives every stroke of
-  a brush the same groove spacing and the same depth for its thickness.
+  they still are, the cause left is the contact step, which sets
+  the spacing and depth of the grooves.
 - Setting: a stroke over wet paint mixes with it; the same stroke after a
   long wait does not.
 - Force: a clean brush dragged through wet paint comes out carrying that
