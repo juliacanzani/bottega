@@ -24,7 +24,7 @@ plan and no recommendations.
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
 | [composition.md](composition.md) | Value structure, focal point, placement rules and what studies found, edges, depth, shape design, still life, computational measures, beginner faults | 9,000 |
 | [brush-and-procedure.md](brush-and-procedure.md) | Brush shapes and hair, making marks, order of work in direct and layered painting, thinning, edges, filling areas, economy, faults in execution | 11,000 |
-| [pigment-data-sources.md](pigment-data-sources.md) | Measured and published data on artists' paints: which sources hold absorption and scattering, which hold reflectance or display color only, and their terms | 2,000 |
+| [pigment-data-sources.md](pigment-data-sources.md) | Measured and published data on artists' paints: which sources hold absorption and scattering, which hold reflectance or display color only, and their terms | 3,200 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.

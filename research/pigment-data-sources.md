@@ -11,6 +11,7 @@ and no recommendations.
 - `[read, via fetch]`: read through a page-fetching tool's extract.
 - `[secondary]`: from a search summary or from another project's description
   of the source.
+- `[read, supplied]`: read from a saved copy of a page supplied to us.
 - `[not reached]`: the source could not be opened; the reason is given.
 
 Three kinds of data appear, and they are not interchangeable:
@@ -81,9 +82,68 @@ was not reached.
   "should obtain their own permission". `[read]` (pigment-km; see 3.1)
 - A later publication is cited by that project: Berns 2022, "An Artist Acrylic
   Paint Spectral, Colorimetric, and Image Dataset", IS&T Archiving
-  Conference; and Okumura's 2005 RIT thesis. Neither was read.
+  Conference. Not read.
+- The same studio page lists a "2-KM Color matcher" spreadsheet described as
+  using Gamblin Conservation Colors as its optical database, and a paper by
+  Berns and Mohammadi on single- and two-constant Kubelka–Munk.
+  `[read, via fetch]` Both links returned a not-found page on 2027-01-01.
+  `[not reached]`
+- The studio page says of its software that it is "available for
+  noncommercial, educational, scholarly, and/or charitable purposes only".
+  `[read, via fetch]` Whether that wording is meant to cover the data files
+  is not stated.
 
-### 1.2 Shahmirzadi, Babaei and Seidel 2020: oil and watercolor swatches
+### 1.2 Okumura 2005 thesis archive (RIT)
+
+Y. Okumura, "Developing a Spectral and Colorimetric Database of Artist Paint
+Materials", Munsell Color Science Laboratory, RIT; the archive's guide is
+dated 2005-09-08. Linked from the studio page as the thesis CD:
+http://www.rit-mcsl.org/StudentResearch/paint_research.zip (5.7 MB).
+
+Read: the archive's guide file; the measured reflectance text files by
+header and sample names; one of the six fitted-data files opened and its
+structure and sample values inspected; the recipe spreadsheet by sheet. The
+thesis itself was not read. All `[read]`.
+
+- Paints: Golden Artist Colors Matte Fluid acrylics. The guide refers to "the
+  list of 26 GOLDEN matte fluid acrylic paints".
+- Measured reflectance: text files from a GretagMacbeth Color-Eye XTH, 40
+  values per sample, with the specular component included and excluded, for
+  unvarnished and varnished samples.
+- Sample names in the reflectance file, in order: titanium white, zinc white,
+  carbon black, cobalt blue, chromium oxide green, quinacridone magenta,
+  diarylide yellow, phthalo blue (green shade), Hansa yellow opaque, red
+  oxide, phthalo green (blue shade), pyrrole red, yellow ochre, ultramarine
+  blue, dioxazine purple, green gold, cerulean blue, titan buff, quinacridone
+  crimson, raw umber, burnt sienna, burnt umber, Jenkins green, anthraquinone
+  blue, permanent green light, naphthol red medium, raw sienna, Payne's gray,
+  turquoise, Hansa yellow medium.
+- Each chromatic paint has a tint ladder with titanium white: five to seven
+  mixtures per paint in the reflectance file.
+- Recipe spreadsheet: concentrations by weight for each tint ladder, recipes
+  for secondary mixtures, and specular gloss readings for unvarnished and
+  varnished paints.
+- Fitted data ("Unit k & Unit s (Optimized)"): six MATLAB files; the guide
+  describes them as results of local and global optimization. The one opened
+  holds, for 26
+  paints, a 2 × 40 table of absorption and scattering per unit concentration
+  at 360–750 nm in 10 nm steps; the same for the white, with white's
+  scattering fixed at 1 at every wavelength; two surface-correction constants
+  (0.031 and 0.606); measured and estimated values for every ladder step; and
+  color-difference and root-mean-square errors per step.
+- The 26 paints are not named inside the fitted-data file. The ladder lengths
+  stored there (8, 6, 6, 7, 7, 7, 6, 6, 7, 7, then 6 throughout) match the
+  reflectance file's order starting at carbon black, which would make the
+  four paints at the end of that list the ones left out of the count of 26
+  or held elsewhere. This mapping is an inference from ladder lengths, not
+  confirmed by the thesis.
+- The differences among the six fitted files were not examined.
+- The archive also holds MATLAB code for a paint gamut simulator, which was
+  not read.
+- Terms: none stated in the guide file. See the studio page's wording on its
+  software under 1.1.
+
+### 1.3 Shahmirzadi, Babaei and Seidel 2020: oil and watercolor swatches
 
 A. Asadi Shahmirzadi, V. Babaei, H.-P. Seidel, "A Multispectral Dataset of Oil
 and Watercolor Paints", IS&T Electronic Imaging, Material Appearance, 2020.
@@ -108,7 +168,7 @@ the request, and an archived copy did not decode. Everything below is
 - Which eight oil paints, how swatches were made, whether layers were opaque,
   and whether K and S were fitted: not known.
 
-### 1.3 Mixbox and spectral.js
+### 1.4 Mixbox and spectral.js
 
 Covered in [fluid.md](fluid.md) as mixing models. Noted here because both
 embed pigment or primary data inside the model and do not publish per-paint K
@@ -144,6 +204,58 @@ https://zenodo.org/records/13359559 — all `[secondary]`.
   short-wave infrared, with infrared spectroscopy files. About 45 GB.
 - No K and S. License not checked.
 
+### 2.3 artistpigments.org
+
+https://artistpigments.org — the site sits behind a browser check and could
+not be fetched. Read from saved copies of four pages: one oil paint's page
+(Michael Harding No. 108 Lemon Yellow), the Swatches page, the Methodology
+page, and a filter panel. All `[read, supplied]`.
+
+- Terms, from the page footer: "content on this site (except as otherwise
+  noted) is licensed under CC BY-NC 4.0".
+- Scale: the Swatches page counts 21,317 art products with color data and
+  4,854 gradient swatches. Color data comes from three kinds of source, which
+  the site's filter separates: its own handmade samples, official painted
+  color charts, and figures from manufacturers.
+- Oils: the Michael Harding Artists Oil range, 141 paints, from "Paint
+  samples courtesy of Michael Harding".
+- How a sample is made: a masstone swatch, "ideally handmade and as opaque
+  and even as possible", applied by palette knife. For oil, acrylic and
+  gouache the support is Fabriano Tela oil paper, 300 gsm, measured by the
+  site at L 93.25, a 0.58, b 1.89.
+- Instruments: X-Rite i1Pro 3, 380–730 nm, 45°/0° geometry, M1 and M2
+  conditions; earlier samples with a Nix Spectro 2, 400–700 nm; a CHNSpec
+  DS-620 sphere instrument for fluorescent colors. Color values are reported
+  for D50 and the 2° observer.
+- What a paint page shows: Lab and sRGB values for the masstone, and a
+  spectral reflectance curve drawn as a chart of about 36 points. Whether the
+  curve's numbers can be downloaded was not seen.
+- Tints: the oil page carries a "digital gradient swatch based on real
+  tints". The Methodology page describes tinting for a section called
+  Explore Acrylics, where "smoothed Tinting paths and strips are calculated
+  in Lab from measurements on real-life handmade tinted samples", and says
+  "In our Tinting reports, all measurement data are available with original
+  datapoints" together with "the spectral curves of samples". No tinting
+  report was seen. The ratio of paint to white, which white is used, and
+  whether oils have measured tints: not known.
+- The site's own color mixer uses Mixbox and Spectral.js, and its Munsell
+  tool uses the RIT renotation file (5.1). No K and S values are published
+  in what was read.
+
+### 2.4 RIT Artist Paint Target report (Berns 2014)
+
+R. S. Berns, "Artist Paint Target (APT): A Tool for Verifying Camera
+Performance", technical report, June 2014, with a data spreadsheet; both
+linked from the RIT studio page. Read: the report's opening pages and the
+spreadsheet's first rows. `[read]`
+
+- A 24-patch color target made by hand from Golden Matte Fluid acrylics,
+  applied to paper with a drawdown bar.
+- The spreadsheet gives Lab values and a reflectance spectrum per patch from
+  380 nm in 10 nm steps, measured with an X-Rite i1 instrument.
+- The patches are mixtures; whether the report gives their recipes was not
+  checked.
+
 ---
 
 ## 3. Code repositories
@@ -163,7 +275,7 @@ module specification, file list. All `[read]`.
 - Its notice separates terms: RIT data by personal permission, not open; the
   oil dataset under CC BY 4.0.
 - It points to https://artistpigments.org/methodology as "the authoritative
-  dataset description". That page sits behind a browser check. `[not reached]`
+  dataset description". That page is covered in 2.3.
 
 ### 3.2 ArtistAssistApp (eugene-khyst)
 
@@ -217,9 +329,7 @@ A list of sources was supplied without links. These could not be matched:
   description of the data but is not a code repository.
 - "Palette Lab (Color-Mix)", 250+ pigments by Colour Index code: not found.
 - A "Pigment Database Scraper" with `pigments.json`: not found.
-- "Artist Pigments Database": a site at artistpigments.org exists and is
-  cited by pigment-km for methodology; its contents and terms were not
-  reached.
+- "Artist Pigments Database": matched to artistpigments.org; see 2.3.
 - "SensualLogic Artist Colour Data": cited by LYGIA as its source; the site
   was not opened, and a web search returned nothing for it.
 - "ColorWheel Artist Pigment Finder": not searched for beyond the above.
@@ -230,12 +340,30 @@ spectral ramps for Winsor & Newton ranges and Rembrandt oil masstones.
 
 ---
 
+## 5. Reference data that is not about paints
+
+### 5.1 RIT Munsell Color Science Laboratory educational resources
+
+https://www.rit.edu/science/munsell-color-science-lab-educational-resources
+— read: the page's list of files. `[read, via fetch]` No file was opened.
+
+- Munsell renotation data in three files (all colors, real colors only, and
+  the 1929 set), with sRGB and CIELAB versions.
+- Standard observer and illuminant tables, ColorChecker reflectance spectra,
+  Pointer's gamut of real surface colors, and instrument databases.
+- The files are offered "as is".
+- No absorption or scattering data for artists' paints is on this page.
+
+---
+
 ## Comparison
 
 | Source | Medium | Data kind | Paints | Wavelengths | Terms | Read |
 |---|---|---|---|---|---|---|
 | RIT database | Acrylic (Golden) | K and S, plus 770 spectra | 19 | 380–750 nm, 10 nm | No license stated; one project reports personal permission was needed | Paper in full; data not reached |
+| Okumura archive | Acrylic (Golden Matte Fluid) | K and S, plus measured tint ladders and recipes | 26 fitted | 360–750 nm, 10 nm | None stated in the archive | Files opened; thesis not read |
 | Shahmirzadi et al. | Oil (Old Holland), watercolor | Reflectance of mixtures with ratios | 8 oil, 9 watercolor | Reported 400–700 nm, 10 nm | Reported CC BY 4.0 | Not reached |
+| artistpigments.org | Oil (Michael Harding) and many others | Masstone Lab and a reflectance curve shown as a chart; tints described | 141 oils | 380–730 nm | CC BY-NC 4.0 | Four saved pages |
 | NTNU pigments | Pigment charts (Kremer) | Reflectance | 327 in library | 400–1000 nm | CC BY 4.0 | Record page |
 | Oslo library | Oil (Old Holland) | Hyperspectral images | Not known | Visible to short-wave infrared | Not checked | Search summary |
 | LYGIA palettes | Oil, acrylic, gouache | Display color | Seven product lines | None | Noncommercial | Files |
@@ -243,9 +371,14 @@ spectral ramps for Winsor & Newton ranges and Rembrandt oil masstones.
 
 ## Not found or not accessible
 
-- The RIT spreadsheet itself, so the K and S values were not seen.
+- The RIT spreadsheet for the 19 Heavy Body paints, so those K and S values
+  were not seen.
 - The text of Shahmirzadi et al. 2020 and the location of its data files.
-- Any open set of K and S spectra for artists' oil paints.
-- Okumura 2005; Berns 2022; Berns and Mohammadi 2007 on single- and
-  two-constant Kubelka–Munk.
-- artistpigments.org and sensuallogic.com.
+- Any set of K and S spectra for artists' oil paints.
+- The text of Okumura's thesis, which would confirm which paint each fitted
+  table belongs to and how the six fitted files differ.
+- On artistpigments.org: a tinting report, the paint-to-white ratios, and
+  any download of spectral numbers.
+- Berns 2022; Berns and Mohammadi on single- and two-constant Kubelka–Munk;
+  the Gamblin Conservation Colors color matcher.
+- sensuallogic.com.
