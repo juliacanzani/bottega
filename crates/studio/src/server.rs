@@ -33,6 +33,7 @@ const WARNED_TURNS: u32 = 3;
 /// The tools that cost no turn: the painter thinking (D56, D79).
 const PREVIEW: &str = "preview";
 const MIX: &str = "mix";
+const NOTE: &str = "note";
 const CHOOSE: &str = "choose_tubes";
 
 /// Serves the studio on stdin and stdout until the client leaves. Returns the
@@ -88,7 +89,7 @@ impl Session {
     /// Answers one call and logs it.
     fn call(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         let started = Instant::now();
-        let refused = self.finished || self.used >= self.turns;
+        let refused = self.finished || self.out_of_turns(name);
         let tubes = arguments.get("tubes").cloned();
         let result = self.answer(name, arguments);
         let failed = result.is_error == Some(true);
@@ -108,19 +109,26 @@ impl Session {
         result
     }
 
-    /// Any call but a preview or a look at mixes costs one turn, whatever comes
-    /// of it, until none are left (D13, D56, D79).
+    /// Notes are taken until the painting is finished, and nothing else once the
+    /// turns are used.
+    fn out_of_turns(&self, name: &str) -> bool {
+        self.used >= self.turns && name != NOTE
+    }
+
+    /// Any call but a preview, a look at mixes or a note costs one turn,
+    /// whatever comes of it, until none are left (D13, D56, D79, D88).
     fn answer(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         if self.finished {
             return refusal("The painting is finished. Nothing was changed.");
         }
-        if self.used >= self.turns {
+        if self.out_of_turns(name) {
             return refusal(&format!(
-                "All {} turns are used. The painting stands as it is; nothing was changed.",
+                "All {} turns are used. The painting stands as it is; nothing was changed. You may \
+                 still leave notes.",
                 self.turns
             ));
         }
-        let free = [PREVIEW, MIX].contains(&name);
+        let free = [PREVIEW, MIX, NOTE].contains(&name);
         self.used += u32::from(!free);
         let (mut content, failed) = match self.run(name, arguments) {
             Ok(Reply::Text(text)) => (vec![ContentBlock::text(text)], false),
@@ -164,7 +172,7 @@ impl Session {
             CHOOSE => studio.choose_tubes(&read(arguments)?).map(Reply::Text),
             "clean" => studio.clean(&read(arguments)?).map(Reply::Text),
             "wait" => studio.wait(&read(arguments)?).map(Reply::Text),
-            "note" => studio.note(&read(arguments)?, self.used).map(Reply::Text),
+            NOTE => studio.note(&read(arguments)?, self.used).map(Reply::Text),
             "finish" => {
                 let Finish {} = read(arguments)?;
                 self.finished = true;
@@ -180,7 +188,9 @@ impl Session {
         let count = format!("Turn {used} of {turns}.");
         match turns - used {
             _ if self.finished => count,
-            0 => format!("{count} That was the last turn. The painting stands as it is."),
+            0 => format!(
+                "{count} That was the last turn. The painting stands as it is. You may still leave notes."
+            ),
             left if left < WARNED_TURNS => format!(
                 "{count} Warning: {left} {} left, then the painting stands as it is. \
                  You may finish at any time.",
@@ -233,7 +243,7 @@ fn instructions(studio: &Studio, turns: u32) -> String {
     format!(
         "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
          millimeters from the top left corner. Paint stays once it is down: there is no undo. \
-         You have {turns} turns. Every call to a tool is one, except preview and mix, which are free. \
+         You have {turns} turns. Every call to a tool is one, except preview, mix and note, which are free. \
          You may finish at any time.{}",
         header.medium,
         header.width * 1e3,
@@ -336,8 +346,9 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             .to_owned(),
         ),
         tool::<Note>(
-            "note",
-            "Write down something about the process for the people who run the studio. Set \
+            NOTE,
+            "Write down something about the process for the people who run the studio. It is free, \
+             and works even when your turns are used up. Set \
              tool_problem if the studio or a tool is at fault, lacks something, or kept you \
              from painting what you meant to."
                 .to_owned(),

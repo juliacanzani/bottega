@@ -95,6 +95,7 @@ Last updated 2027-01-01.
 | 85 | A brush has the same hairs in every painting: they follow its kind and number, not the painting's seed. | Julia |
 | 86 | Once paint blends, brushes get their bundles of hairs before painters get generated strokes, since a passage of many strokes repeats whatever is too regular in one. Adds to decision 80. | Julia agreed |
 | 87 | With constraints off nothing dries, and the painter chooses whether strokes blend with the paint they overlap or cover it. They cover unless told otherwise, and strokes without paint always blend. With constraints on, time decides. | Julia |
+| 88 | Notes cost no turn, and can be left even after the last one, until the painter finishes. Changes decision 13. | Julia |
 
 ## Open
 

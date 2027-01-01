@@ -852,9 +852,7 @@ keeps its number and points at its decision.
 19. **How much old paint stays on a brush given a new color?** Answered: D76.
 20. **Do runs with constraints off get named mixes?** Answered: D77.
 21. **Does looking at mixes cost a turn?** Answered: D79.
-22. **How do notes get easier to leave?** Free, or an optional field on `finish`, or
-   both. Default: neither for now, since our painters leave them as it is. A change
-   would alter D13, so it is Julia's to decide.
+22. **How do notes get easier to leave?** Answered: D88.
 23. **Do grays and squint cost a turn?** Default: yes, as any look does.
 24. **Do mixes vary from load to load?** Default: yes, if Julia prefers the picture with
    it, starting at 6%.
