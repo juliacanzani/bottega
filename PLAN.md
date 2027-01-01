@@ -507,29 +507,29 @@ turns, engine 0.5.1:
 
 ### Side step: what painters need before the physics
 
-Designed, not built. It comes from two sources: the stillwet experiments
+Seeing mixes is built; the rest is designed. It comes from two sources: the stillwet experiments
 (`research/stillwet-experiments-and-materials.md`) and an outside test of Bottega,
 24 runs by four models on engine 0.4, in a harness where painters had a shell.
-Every item waits for its question below, 21 to 27.
+Questions 21 to 27 below belong to it.
 
 **Seeing a mix before painting with it.** Painters in the outside test were
 surprised by their mixes after painting: darker and stronger than expected, or green
 where a sky was meant. One painter of our trial found its pale blues far too strong, and
 caught it in a preview. Preview shows a mix only as it looks when thick, and only
-inside a passage. A new call, `mix`, would show up to twelve recipes as swatches,
+inside a passage. The `mix` call shows up to twelve recipes as swatches,
 each thick and thin over a light and a dark ground, with its color in numbers:
 
 ```json
 { "mixes": { "sky": { "titanium-white": 6, "ultramarine": 1 }, "deep-sky": { … } } }
 ```
 
-It paints nothing and keeps no names, as with preview. Thin is 20 µm, as a stroke is
-when its brush runs low, and the optics that paint the canvas work it out. With a kit
+It paints nothing and keeps no names, as with preview. Thin is 5 µm, as a nearly
+empty brush leaves, and the optics that paint the canvas work it out. With a kit
 it shows clean mixes of the painter's own tubes; the preview still tells what a dirty
 brush does to them.
 
-**Notes.** No painter called note in the outside test. Our own painters do: each of the last nine runs that finished left one or two. So the
-wording works here, and the other harness is the likelier cause. See question 22.
+**Notes.** No painter called note in the outside test. Our own painters do: each of
+the last nine runs that finished left one or two. So the wording works here, and the other harness is the likelier cause. See question 22.
 
 **Ways of looking.** `look` would take `"as": "grays"` (the picture without color, to
 judge lights against darks) or `"as": "squint"` (blurred, to judge the large
@@ -565,16 +565,45 @@ Our painters have only the studio and write every stroke by hand.
 | Way | What it takes | What it risks |
 |---|---|---|
 | By hand, as now | Nothing | Few strokes for the tokens, so sparse surfaces |
-| A passage tool: fill this area with strokes along these angles | One tool and its settings, and a new one for each kind of passage | The tool's hand shows in every picture, and looks digital |
-| A small language inside `paint`, with loops, arithmetic and seeded chance | A sandboxed interpreter with limits on time and strokes, its manual in the instructions, and errors a painter can act on | Patterns that are too regular; runs no longer compare with older ones; weaker models may write it badly |
+| Generated passages: fill this area with strokes along these directions | An area and a few settings in place of a list of strokes, built from what `bottega flow` does | The method's hand shows in every picture, and looks digital |
+| A small language inside `paint`, with loops, arithmetic and seeded chance | A sandboxed interpreter with limits on time and strokes, its manual in the instructions, and errors a painter can act on | Patterns that are too regular; weaker models may write it badly |
 
-In the third, a program only makes the same strokes a painter could write out. It
-runs in the studio, the file holds the strokes and not the program, and the log keeps
-the program. Every model and harness gets the same language.
+Generated passages are tried first (D80), after the force step. `bottega flow`
+already scatters strokes evenly and lets them follow a field of directions. In a
+passage, a group would give a `fill` where it now gives `strokes`:
 
-It can be tried before anything is built: one painter with a shell writes programs
-that print passages, one writes by hand, same model and prompt. If the pictures do
-not differ, there is no need for it.
+```json
+{ "tool": "round-hog 2", "pigments": { "sky": 1 }, "load": 120,
+  "fill": { "area": [[0, 0], [400, 0], [400, 140], [0, 160]],
+            "directions": [{ "at": [0, 80], "angle": 10 }, { "at": [400, 80], "angle": -20 }],
+            "spacing": 8, "length": 60 } }
+```
+
+One direction gives hatching, and a second group at another angle crosses it. Several
+give a field that turns between them. Spacing, length and angle vary a little from
+stroke to stroke, by the seed. The preview shows the strokes before they are painted,
+and the file holds them like any others, so the engine does not change.
+
+To judge it: the same prompt by the same model with and without `fill`, side by side
+for Julia, with the critic's list and the tokens each run wrote. A small language is worth building only if
+painters want passages that this cannot make.
+
+**What a painting costs.** In the outside test the model that wrote programs was also
+the cheapest. In the kit trial, strokes by hand took:
+
+| Run (2027-01-01-) | Tokens written | Strokes | Written in calls, characters | Of those, strokes sent before, unchanged |
+|---|---|---|---|---|
+| 170651 | 49,182 | 237 | 71,120 | 23% |
+| 170654 | 40,027 | 234 | 57,327 | 26% |
+| 170652 | 35,465 | 221 | 48,352 | 23% |
+| 170656 | 46,442 | 226 | 67,010 | 25% |
+
+So there are two savings. Generated passages replace a list of strokes, about 300
+characters each, with one area. And a painter writes a passage out to preview it and
+again to paint it, often with one group changed. If a passage could take groups from
+the last preview by number, that quarter would go, and the pictures would be the
+same. See question 28. The run record should hold the tokens, so that runs can be
+compared.
 
 **Picking up a run that died.** Not possible today. The painting file holds everything
 up to the last call, but the studio refuses a file that exists, and the clock, the
@@ -584,13 +613,12 @@ minutes, so starting again is cheap.
 
 **Plain answers.** Checked: every failed call starts with "… did nothing:" and the
 reason, and a painted one with "Painted". A preview starts with "Flat preview" and
-says that nothing was painted. A failed preview does not yet say that there is no
-picture; that goes in with the first of these to be built.
+says that nothing was painted. A failed call that should have brought a picture says
+that there is none.
 
-**Order.** Every painter of the trial asked for blending, and none for anything in this
-list, so seeing mixes and the ways of looking come first, being small, and then
-milestone 5 starts. The rest waits until after its force step. One pull request each: seeing mixes; the two ways of looking, with the
-plain answers and the facts; the trial of generated strokes; uneven mixes.
+**Order** (D78), one pull request each: seeing mixes, built; the two ways of looking,
+with the facts; then milestone 5 up to its force step, since every painter of the trial
+asked for blending; then generated passages and uneven mixes.
 
 ### 5. Physics refinement
 
@@ -721,8 +749,7 @@ keeps its number and points at its decision.
 18. **What is in the starting kit?** Answered: D73.
 19. **How much old paint stays on a brush given a new color?** Answered: D76.
 20. **Do runs with constraints off get named mixes?** Answered: D77.
-21. **Does looking at mixes cost a turn?** Default: no, like preview (D56). It is the
-   artist thinking.
+21. **Does looking at mixes cost a turn?** Answered: D79.
 22. **How do notes get easier to leave?** Free, or an optional field on `finish`, or
    both. Default: neither for now, since our painters leave them as it is. A change
    would alter D13, so it is Julia's to decide.
@@ -731,11 +758,11 @@ keeps its number and points at its decision.
    it, starting at 6%.
 25. **Who may add a fact to what paint does here?** Default: Claude proposes each in a
    pull request with the check that shows it, and Julia merges it.
-26. **May painters generate strokes?** Default: run the trial first, and stay with
-   strokes by hand until Julia has seen it. If it wins, a small language inside
-   `paint`, not a passage tool.
+26. **May painters generate strokes?** Answered: D80.
 27. **Does thinning with medium come before the force step of milestone 5?** Default:
    no. It could, but blending is what painters ask for.
+28. **May a passage reuse groups from the last preview?** Default: yes, soon, since it
+   saves about a quarter of what painters write and changes no picture.
 
 ## Maybe later
 

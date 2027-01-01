@@ -85,6 +85,9 @@ Last updated 2027-01-01.
 | 75 | Hairs clump: grooves drift, lie closer or wider and vary in depth, and are shallower on average, after Julia chose this over the same depth with clumps. What is left of the evenness waits for milestone 5. Changes decision 74. | Julia |
 | 76 | A brush given a new color keeps 2% of a full load of the old paint. No measurement was found; it was chosen from one painting at 2, 5 and 10%, where 2% already showed a dirty brush plainly. | Julia |
 | 77 | Runs with constraints off get named mixes too. They are a help and not a constraint, and without them the two kinds of run would differ in two ways at once. | Julia agreed |
+| 78 | After the kit trial come two small things, a way to see mixes and two ways of looking, and then milestone 5. Everything else from the stillwet notes and the outside test waits until its force step lets paint blend. | Julia agreed |
+| 79 | Seeing mixes before painting with them costs no turn, like a preview. | Julia agreed |
+| 80 | Generated strokes are worth playing with, once paint blends. The first route to try is hatching and flow fields, from the methods behind our test paintings. | Julia |
 
 ## Open
 
@@ -107,5 +110,4 @@ build are numbered in PLAN.md and move here once answered.
 - A rag that lifts wet paint, and a palette whose mixes drift into one another
 - Picking up a run whose harness died
 - Varnishing: a clear layer applied over a finished, dry painting, for media where it makes sense (oil, perhaps acrylic). It would change gloss and how deep the colors read. It has binder and liquid but no pigment, which decision 34 does not yet allow for.
-- A tool that lets the painter lay a passage along a coarse grid of angles, which the studio expands into strokes. It waits until Julia has seen the milestone 3 runs.
 - Shadows cast by thick paint, and light bouncing between ridges

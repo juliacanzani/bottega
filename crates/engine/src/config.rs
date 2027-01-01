@@ -152,15 +152,28 @@ impl Library {
     /// Color in sRGB of a thick layer of a mixture, given pigments and their
     /// parts. Pigments the library does not hold are left out.
     pub fn mixture_color(&self, pigments: &[(String, f64)]) -> [u8; 3] {
+        // A meter thick, which hides any backing.
+        self.film_color(pigments, 1.0, [0; 3])
+    }
+
+    /// Color in sRGB of a layer of a mixture, its thickness in meters, over a
+    /// backing of another color. Pigments the library does not hold are left
+    /// out.
+    pub fn film_color(
+        &self,
+        pigments: &[(String, f64)],
+        thickness: f64,
+        backing: [u8; 3],
+    ) -> [u8; 3] {
         let parts: f64 = pigments.iter().map(|(_, parts)| parts).sum();
         let mut mixture = Optics::default();
         for (name, part) in pigments {
             if let Some(pigment) = self.pigments.get(name) {
-                mixture.add(&pigment.optics(), (part / parts) as f32);
+                mixture.add(&pigment.optics(), (part / parts * thickness) as f32);
             }
         }
-        // A meter thick, which hides any backing.
-        to_bytes(mixture.over([0.0; 3]))
+        let backing = backing.map(|v| srgb_to_linear(f32::from(v) / 255.0));
+        to_bytes(mixture.over(backing))
     }
 
     /// Reads one config and adds it under `name`.

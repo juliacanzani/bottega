@@ -77,6 +77,19 @@ pub enum Touch {
     PerPoint(Vec<f64>),
 }
 
+/// Said when [`without_empty`] did something.
+pub const LEFT_OUT: &str = "\nPaints with 0 parts were left out.";
+
+/// Takes paints with 0 parts out of a recipe, and counts them. One with nothing
+/// else in it stays, and is refused later.
+pub fn without_empty(recipe: &mut Recipe) -> usize {
+    let before = recipe.len();
+    if recipe.values().any(|&parts| parts > 0.0) {
+        recipe.retain(|_, parts| *parts != 0.0);
+    }
+    before - recipe.len()
+}
+
 impl Touch {
     fn values_mut(&mut self) -> &mut [f64] {
         match self {
@@ -93,12 +106,7 @@ impl Passage {
         let recipes = self.mixes.values_mut();
         let mut empty = 0;
         for recipe in recipes.chain(groups.map(|group| &mut group.pigments)) {
-            // One with nothing in it is still refused.
-            if recipe.values().any(|&parts| parts > 0.0) {
-                let before = recipe.len();
-                recipe.retain(|_, parts| *parts != 0.0);
-                empty += before - recipe.len();
-            }
+            empty += without_empty(recipe);
         }
         let mut pressed = 0;
         let strokes = self.passage.iter_mut().flat_map(|group| &mut group.strokes);
@@ -110,7 +118,7 @@ impl Passage {
         }
         let mut said = String::new();
         if empty > 0 {
-            said.push_str("\nPaints with 0 parts were left out.");
+            said.push_str(LEFT_OUT);
         }
         if pressed > 0 {
             said.push_str("\nPressure just above 1 was taken as 1, the most there is.");
