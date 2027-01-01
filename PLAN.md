@@ -49,6 +49,9 @@ critic: sees only the picture, writes a defect list
 - **Engine.** Performs the file into a picture. Deterministic on one machine
   for the same file, seed and engine version (D28). Physics is separate steps
   over shared state (D35), selected by tool, medium and surface configs (D36).
+- **Light.** A viewing condition, not part of the painting (D46). A light
+  config turns the performed surface into a picture. One standard light is
+  used for every run (D47).
 - **Studio.** An MCP server (D24). It owns the painting file, the turn budget
   and the paint clock. One call is one turn (D13).
 - **Runner.** Launches a harness pointed at the studio and records the run
@@ -124,6 +127,10 @@ Build:
   pigment amounts; a stroke deposits paint along its path; a renderer lights
   the height field and turns pigment into color.
 - `bottega render <file>` writing a PNG, headless.
+- Lights as config files like the other three kinds (D46): the standard
+  light and a raking light. `bottega render` takes a light by name and uses
+  the standard one when none is given. Color and relief only; gloss may stay
+  uniform until milestone 5 (D48).
 
 Keep the physics crude on purpose. Contact is a stamped footprint, force is
 deposit only, flow and setting do nothing yet.
@@ -136,6 +143,8 @@ Checks:
   file edited in the middle.
 - The file opens in a browser as a recognizable flat preview.
 - CI runs formatting, lints, tests and the wasm build of the engine.
+- The same file under the standard light and the raking light gives two
+  different pictures, each repeatable, and the painting file names neither.
 - Render time for the test file is printed and recorded in the pull request.
 
 Read first: `research/engines.md` (how ten engines structure this),
@@ -147,7 +156,7 @@ mixing), `research/surfaces.md` (canvas structure).
 Build:
 - An MCP server over stdio holding one painting.
 - Tools, as a starting set: paint (append a passage of marks), look (the
-  performed picture), preview (the flat picture of a draft passage, before
+  performed picture under the standard light, or another light by name; D47), preview (the flat picture of a draft passage, before
   appending; D11), probe (numbers about a region: paint thickness, wetness,
   color; D33), wait (move the paint clock forward; D40), note (a process
   note, optionally flagged as a tool problem; D21), finish.
@@ -196,7 +205,8 @@ Read first: `research/agent-loop.md` in full.
 
 Build:
 - `bottega critique <run>`: launches a harness that is given only the picture
-  and the prompt, and writes a defect list into the run folder. Each defect
+  under the standard light (D47) and the prompt, and writes a defect list
+  into the run folder. Each defect
   has a description, where it is, and a mark of craft or tool (D20). No
   numeric scores.
 - The issue-extraction instructions (D22): a file of instructions run
@@ -229,6 +239,11 @@ files, since the score does not change when the engine does.
 
 Wicking stays off for primed canvas.
 
+Gloss follows the setting step (D48): how much a cell mirrors light depends
+on its wetness and oil content, so wet paint shines and dry or oil-poor paint
+goes matte. Read first: `research/fluid.md` (specular models used with
+Kubelka–Munk; linseed oil reflects about 4% head-on).
+
 Checks:
 - Flow: a ridge of the size measured on a Van Gogh (85 µm deep, 0.6 mm
   spacing, in a 100 µm layer) holds when the paint's yield stress is well
@@ -241,6 +256,8 @@ Checks:
 - Every step: determinism still holds, and time per look is reported against
   milestone 1.
 - The probe reports wetness and thickness that match the engine's state.
+- Gloss: a fresh stroke beside a dry one of the same paint is visibly
+  shinier under the standard light, and the difference fades as it dries.
 
 The flow step has no published precedent for thick paint on a canvas height
 field. It is new work and will need tuning by eye; plan for several rounds
@@ -283,10 +300,12 @@ Numbered. Each has a default the build may proceed on.
    license checked before use. Milestone 1 uses Kubelka–Munk in three bands
    (red, green, blue), written from the published equations, with pigment
    values set by eye. No outside code or data, so no license applies.
+   Still open: three bands or more. One engine in `research/engines.md`
+   uses 12 wavelength bands. Default: stay at three until a picture shows a
+   color fault that more bands would fix.
 7. **How the painter sees the picture.** Size and format of what look
-   returns, and whether it includes a raking-light view to show relief.
-   Default: one image at a size the harness accepts, plus a raking-light
-   option on the tool.
+   returns. Lights are settled (D46, D47): the standard light by default,
+   raking light on request. Default: one image at a size the harness accepts.
 8. **Pressure has no physical unit.** The plan asks for physical units, but no
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
