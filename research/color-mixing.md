@@ -59,6 +59,13 @@ advice against black does not hold here.
 **A gray from ultramarine and burnt umber,** in 8 parts white to 1 of
 ultramarine: chroma 4 with 1 part umber (a teal gray), 2 with 2 parts, 1 with 3.
 
+**Creams that turn green.** A painter reported it of ochre, white and a little
+ultramarine or umber. Umber does not do it: ochre 1, umber 1, white 6 stays a
+yellowish cream (CIELAB hue 72). Ultramarine does: with 0.2 parts of it in place
+of the umber the hue is 121, a dull green. Fitting ochre more evenly across the
+bands does not change that. Ochre and umber alone, without white, come out more
+olive (hue 92) than a full-spectrum estimate suggests (65).
+
 **Number of pigments,** in equal parts: cadmium red alone has chroma 18; with
 cadmium yellow 17; with ultramarine added 8. What is mixed matters more than how
 many.

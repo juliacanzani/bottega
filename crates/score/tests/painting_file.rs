@@ -125,6 +125,7 @@ fn what_is_written_reads_back_and_only_adds() {
     let preview = Preview {
         color: [79, 90, 184],
         width: 0.012,
+        round: true,
     };
     let marks: Vec<_> = example.marks.iter().map(|m| (m.clone(), preview)).collect();
     let once = append(&empty, &marks);

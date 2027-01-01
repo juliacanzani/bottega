@@ -72,6 +72,7 @@ Last updated 2027-01-01.
 | 62 | Pigments come from measured Michael Harding oils and not by eye, with a scattering value for each of the three bands. | Julia agreed |
 | 63 | Painters get Julia's handbook on painting beside the instructions about the studio. Changes to its wording go to her first. | Julia agreed |
 | 64 | The repository is public since 2027-01-01. Code and notes are under the MIT license. The Michael Harding paint data, and the pigment configs fitted to it, stay under CC BY-NC 4.0 with credit. Runs stay out of the repository, since transcripts can hold account details. Changes decision 2. | Julia |
+| 65 | Two more brushes, after painters asked for them in their notes: a 12 mm flat for square ends and straight edges, always held across its path, and a 1.5 mm hairline for thin lines, 0.3 mm at the lightest touch. | Julia |
 
 ## Open
 

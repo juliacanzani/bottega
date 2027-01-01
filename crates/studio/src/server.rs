@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use bottega_engine::Picture;
+use bottega_engine::{Picture, Shape};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -230,8 +230,12 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         .iter()
         .map(|(name, tool)| {
             format!(
-                "{name} ({:.0} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
+                "{name} ({}, {} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
                  of {:.0} microliters starts a stroke about 0.1 mm thick)",
+                match tool.shape {
+                    Shape::Round => "round",
+                    Shape::Flat => "flat",
+                },
                 tool.width * 1e3,
                 tool.width * tool.light_touch * 1e3,
                 // The thickness a full load is laid at, 0.1 mm, over the area

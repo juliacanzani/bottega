@@ -6,10 +6,22 @@ use serde::{Deserialize, de::DeserializeOwned};
 
 use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
 
+/// Outline of a tool where it touches.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Shape {
+    #[default]
+    Round,
+    /// A narrow rectangle, always held across the direction of travel.
+    Flat,
+}
+
 /// How material is applied. Owns contact and force.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tool {
+    #[serde(default)]
+    pub shape: Shape,
     /// Width of the track at full pressure, in meters.
     pub width: f64,
     /// Width of the track at the lightest touch, as a fraction of `width`.
