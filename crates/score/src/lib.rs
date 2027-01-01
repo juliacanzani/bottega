@@ -1,15 +1,17 @@
 //! The painting file: an SVG that records how a picture was painted.
 //!
 //! The format is described in `docs/painting-file.md`. This crate reads and
-//! checks it. It knows nothing about paint: whether a tool or a pigment exists
-//! is the engine's business.
+//! checks it, and writes new marks at its end. It knows nothing about paint:
+//! whether a tool or a pigment exists is the engine's business.
 
 mod append;
 mod parse;
+mod write;
 
 pub use append::check_append_only;
 pub use kurbo::BezPath;
 pub use parse::parse;
+pub use write::{Preview, append, new_file};
 
 /// Namespace of every attribute the engine reads.
 pub const NAMESPACE: &str = "urn:bottega:painting:1";
@@ -63,6 +65,15 @@ pub struct Pressure {
 }
 
 impl Pressure {
+    /// From stops with rising positions; everything from 0 to 1.
+    pub fn new(stops: Vec<(f64, f64)>) -> Option<Self> {
+        let within = |v: f64| (0.0..=1.0).contains(&v);
+        let valid = !stops.is_empty()
+            && stops.iter().all(|&(p, v)| within(p) && within(v))
+            && stops.windows(2).all(|pair| pair[0].0 < pair[1].0);
+        valid.then_some(Self { stops })
+    }
+
     /// Pressure at a position along the path, straight between stops and flat
     /// outside them.
     pub fn at(&self, position: f64) -> f64 {

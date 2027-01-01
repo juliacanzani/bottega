@@ -53,7 +53,7 @@ fn renders_the_example_the_same_twice_with_visible_relief() {
     // change in brightness is light on ridges.
     let brightness: Vec<u32> = (500..530)
         .map(|y| {
-            let pixel = &pixels[(y * 1600 + 350) * 4..][..3];
+            let pixel = &pixels[(y * 1600 + 350) * 3..][..3];
             assert!(pixel[2] > pixel[0] + 40, "not blue at row {y}: {pixel:?}");
             pixel.iter().map(|&v| u32::from(v)).sum()
         })

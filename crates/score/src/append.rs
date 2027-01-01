@@ -1,6 +1,6 @@
 use crate::{Error, parse};
 
-const END: &str = "</svg>";
+pub(crate) const END: &str = "</svg>";
 
 /// Checks that `after` is `before` with nothing changed and only marks added
 /// at the end. Both must be valid painting files.

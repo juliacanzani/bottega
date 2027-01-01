@@ -4,14 +4,7 @@ use wgpu::util::DeviceExt;
 
 use crate::canvas::Canvas;
 use crate::config::{Light, Medium};
-
-/// Pixels in sRGB with alpha, one per cell, row by row.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Picture {
-    pub width: u32,
-    pub height: u32,
-    pub rgba: Vec<u8>,
-}
+use crate::picture::Picture;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {

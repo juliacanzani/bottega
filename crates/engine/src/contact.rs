@@ -32,6 +32,11 @@ pub struct Footprint {
     pub total: f64,
 }
 
+/// Width of the track a tool leaves at a given pressure, in meters.
+pub fn track_width(tool: &Tool, pressure: f64) -> f64 {
+    2.0 * radius(tool, pressure)
+}
+
 /// Radius of the contact at a given pressure, in meters.
 pub fn radius(tool: &Tool, pressure: f64) -> f64 {
     0.5 * tool.width * spread(tool, pressure)

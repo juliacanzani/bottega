@@ -38,7 +38,10 @@ a line of no length: `M 0.03 0.02 h 0`.
 
 `stroke`, `stroke-width` and the other drawing attributes only shape the
 preview. They repeat what the tool and pigments already say, so the engine
-ignores them.
+ignores them. The studio works them out when it appends a mark: the color of a
+thick layer of the mixture, and the width of the tool's track at the mark's
+mean pressure. The validator does not compare them, because it does not read
+configs.
 
 ## What is checked
 

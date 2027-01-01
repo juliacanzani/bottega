@@ -36,7 +36,6 @@ impl Canvas {
         cell: f64,
         surface: &Surface,
         seed: u64,
-        optics: Vec<Optics>,
     ) -> Self {
         let cells = columns * rows;
         Self {
@@ -46,10 +45,16 @@ impl Canvas {
             support: weave(surface, seed, columns, rows, cell),
             under: vec![0.0; cells],
             backing: vec![surface.color.linear; cells],
-            film: vec![vec![0.0; cells]; optics.len()],
-            optics,
+            film: Vec::new(),
+            optics: Vec::new(),
             laid_by: vec![0; cells],
         }
+    }
+
+    /// Makes room for one more pigment.
+    pub(crate) fn add_pigment(&mut self, optics: Optics) {
+        self.film.push(vec![0.0; self.columns * self.rows]);
+        self.optics.push(optics);
     }
 
     /// Lays paint on a cell, in meters of each pigment.

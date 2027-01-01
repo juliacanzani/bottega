@@ -1,0 +1,105 @@
+use std::fmt::Write;
+
+use kurbo::{BezPath, PathEl, Point};
+
+use crate::append::END;
+use crate::{Header, Mark, NAMESPACE};
+
+/// How a mark looks in the flat preview.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Preview {
+    pub color: [u8; 3],
+    /// In meters.
+    pub width: f64,
+}
+
+/// An empty painting: its header, and the ground of the flat preview.
+pub fn new_file(header: &Header, ground: [u8; 3]) -> String {
+    let Header { width, height, .. } = header;
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:b=\"{NAMESPACE}\" \
+         viewBox=\"0 0 {width} {height}\"\n  b:engine=\"{}\" b:support=\"{}\" b:medium=\"{}\" \
+         b:seed=\"{}\" b:constraints=\"{}\" b:cell=\"{}\">\n  \
+         <rect width=\"{width}\" height=\"{height}\" fill=\"{}\"/>\n{END}\n",
+        escape(&header.engine),
+        escape(&header.support),
+        escape(&header.medium),
+        header.seed,
+        if header.constraints { "on" } else { "off" },
+        header.cell,
+        hex(ground),
+    )
+}
+
+/// Adds marks to the end of a painting file. `text` must be a valid one.
+///
+/// Positions are kept to a micrometer, so perform the marks as they read back
+/// from the file and not as they were passed in.
+pub fn append(text: &str, marks: &[(Mark, Preview)]) -> String {
+    let body = text.trim_end();
+    let mut grown = body.strip_suffix(END).unwrap_or(body).to_owned();
+    for (mark, preview) in marks {
+        write_mark(&mut grown, mark, preview);
+    }
+    grown.push_str(END);
+    grown.push('\n');
+    grown
+}
+
+fn write_mark(out: &mut String, mark: &Mark, preview: &Preview) {
+    let pigments = pairs(
+        mark.pigments
+            .iter()
+            .map(|(name, parts)| (escape(name), *parts)),
+    );
+    let pressure = pairs(mark.pressure.stops.iter().copied());
+    write!(
+        out,
+        "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"round\" \
+         stroke-linejoin=\"round\"\n    b:tool=\"{}\" b:pigments=\"{pigments}\" b:load=\"{:e}\" \
+         b:pressure=\"{pressure}\" b:start=\"{}\"/>\n",
+        micrometers(&mark.path).to_svg(),
+        hex(preview.color),
+        round(preview.width, 1e6),
+        escape(&mark.tool),
+        mark.load,
+        mark.start,
+    )
+    .expect("writing to a string does not fail");
+}
+
+fn pairs<T: std::fmt::Display>(pairs: impl Iterator<Item = (T, f64)>) -> String {
+    pairs
+        .map(|(a, b)| format!("{a} {b}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The path with every coordinate rounded to a micrometer.
+fn micrometers(path: &BezPath) -> BezPath {
+    let near = |p: Point| Point::new(round(p.x, 1e6), round(p.y, 1e6));
+    path.elements()
+        .iter()
+        .map(|element| match *element {
+            PathEl::MoveTo(p) => PathEl::MoveTo(near(p)),
+            PathEl::LineTo(p) => PathEl::LineTo(near(p)),
+            PathEl::QuadTo(a, p) => PathEl::QuadTo(near(a), near(p)),
+            PathEl::CurveTo(a, b, p) => PathEl::CurveTo(near(a), near(b), near(p)),
+            PathEl::ClosePath => PathEl::ClosePath,
+        })
+        .collect()
+}
+
+fn round(value: f64, steps: f64) -> f64 {
+    (value * steps).round() / steps
+}
+
+fn hex([r, g, b]: [u8; 3]) -> String {
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;")
+}

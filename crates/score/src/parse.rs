@@ -151,15 +151,12 @@ fn pressure(element: &Element) -> Result<Pressure, Error> {
     };
     let mut stops: Vec<(f64, f64)> = Vec::new();
     for (position, value) in element.pairs("pressure")? {
-        let position: f64 = position.parse().map_err(|_| bad())?;
-        let value: f64 = value.parse().map_err(|_| bad())?;
-        let rising = stops.last().is_none_or(|&(last, _)| position > last);
-        if !(0.0..=1.0).contains(&position) || !(0.0..=1.0).contains(&value) || !rising {
-            return Err(bad());
-        }
-        stops.push((position, value));
+        stops.push((
+            position.parse().map_err(|_| bad())?,
+            value.parse().map_err(|_| bad())?,
+        ));
     }
-    Ok(Pressure { stops })
+    Pressure::new(stops).ok_or_else(bad)
 }
 
 fn positive(value: f64) -> bool {

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, de::DeserializeOwned};
 
-use crate::optics::{Band, srgb_to_linear};
+use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
 
 /// How material is applied. Owns contact and force.
 #[derive(Debug, Clone, Deserialize)]
@@ -41,6 +41,12 @@ pub struct Pigment {
     pub masstone: Color,
     /// How strongly a layer scatters light, per meter of thickness.
     pub scattering: f32,
+}
+
+impl Pigment {
+    pub(crate) fn optics(&self) -> Optics {
+        Optics::from_masstone(self.masstone.linear, self.scattering)
+    }
 }
 
 /// What receives the material.
@@ -124,6 +130,20 @@ pub struct ConfigError {
 }
 
 impl Library {
+    /// Color in sRGB of a thick layer of a mixture, given pigments and their
+    /// parts. Pigments the library does not hold are left out.
+    pub fn mixture_color(&self, pigments: &[(String, f64)]) -> [u8; 3] {
+        let parts: f64 = pigments.iter().map(|(_, parts)| parts).sum();
+        let mut mixture = Optics::default();
+        for (name, part) in pigments {
+            if let Some(pigment) = self.pigments.get(name) {
+                mixture.add(&pigment.optics(), (part / parts) as f32);
+            }
+        }
+        // A meter thick, which hides any backing.
+        to_bytes(mixture.over([0.0; 3]))
+    }
+
     /// Reads one config and adds it under `name`.
     pub fn add(&mut self, kind: Kind, name: &str, toml: &str) -> Result<(), ConfigError> {
         let name = name.to_owned();
@@ -167,6 +187,11 @@ impl Library {
         }
         Ok(())
     }
+}
+
+/// Linear reflectance as sRGB bytes.
+pub fn to_bytes(linear: Band) -> [u8; 3] {
+    linear.map(|v| (linear_to_srgb(v) * 255.0).round() as u8)
 }
 
 fn read<T: DeserializeOwned>(name: &str, toml: &str) -> Result<T, ConfigError> {

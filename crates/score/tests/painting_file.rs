@@ -1,4 +1,4 @@
-use bottega_score::{Error, check_append_only, parse};
+use bottega_score::{Error, Preview, append, check_append_only, new_file, parse};
 
 const ONE_STROKE: &str = include_str!("../../../examples/one-stroke.svg");
 
@@ -114,4 +114,23 @@ fn rejects_what_the_engine_could_not_perform() {
         let problem = problem(&text);
         assert!(problem.contains(expected), "{to}: {problem}");
     }
+}
+
+#[test]
+fn what_is_written_reads_back_and_only_adds() {
+    let example = parse(ONE_STROKE).unwrap();
+    let empty = new_file(&example.header, [236, 231, 218]);
+    assert_eq!(parse(&empty).unwrap().header, example.header);
+
+    let preview = Preview {
+        color: [79, 90, 184],
+        width: 0.012,
+    };
+    let marks: Vec<_> = example.marks.iter().map(|m| (m.clone(), preview)).collect();
+    let once = append(&empty, &marks);
+    assert_eq!(parse(&once).unwrap(), example);
+    assert!(once.contains("stroke=\"#4f5ab8\""));
+    let twice = append(&once, &marks);
+    assert_eq!(check_append_only(&once, &twice), Ok(()));
+    assert_eq!(parse(&twice).unwrap().marks.len(), 2);
 }
