@@ -318,6 +318,21 @@ the list of loader files. `[read]`
   Luo 1997, Luo 1999, Solomotav 2023, Winquist 2022, X-Rite 2016, Zhao 2009.
   None was opened. None is named for artists' paints.
 
+### 3.5 Munsell and Kubelka-Munk Toolbox (Centore)
+
+http://www.munsellcolourscienceforpainters.com/MunsellAndKubelkaMunkToolbox/MunsellAndKubelkaMunkToolbox.html
+— read: the page's text. `[read]` Found through the awesome-colour list
+(https://github.com/colour-science/awesome-colour), which holds no other
+entry for artists' paint data.
+
+- "A set of open-source Octave/MATLAB routines" by Paul Centore, dated 2017.
+- Its Kubelka–Munk routines estimate concentrations in a mixture from known
+  K and S; estimate "both the concentrations of colorants in mixtures, and
+  the K's and S's for the colorants"; compute a mixture's reflectance from
+  known K and S; and compute the share of light reflected at a paint film's
+  surface.
+- No paint data was seen on the page. The license text was not read.
+
 ---
 
 ## 4. Named to us but not found or not confirmed
