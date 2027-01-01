@@ -191,17 +191,21 @@ fn perform_mark(
             traveled: touch.traveled,
         };
         press(tool, &pose, canvas.cell, seed, &mut footprint);
+        // This touch's part of what a whole pass over the spot does.
+        let part_of = |whole: f64| {
+            if mark.blends {
+                whole * touch.pressure * touch.distance / contact_length(tool, touch.pressure)
+            } else {
+                0.0
+            }
+        };
         let what = Press {
             released: touch.released,
             let_go: 1.0 - (-touch.distance / tool.carry_length).exp(),
-            lift: if mark.blends {
-                let whole = contact_length(tool, touch.pressure);
-                tool.lift * touch.pressure * touch.distance / whole
-            } else {
-                0.0
-            },
+            lift: part_of(tool.lift),
             now: mark.start as f32,
             hiding_thickness: tool.hiding_thickness,
+            stirs: part_of(tool.stirs),
         };
         exchange(canvas, number, load, &what, &footprint, &mut scratch);
     }

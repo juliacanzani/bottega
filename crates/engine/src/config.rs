@@ -26,6 +26,9 @@ pub struct Tool {
     pub width: f64,
     /// Width of the track at the lightest touch, as a fraction of `width`.
     pub light_touch: f64,
+    /// Part of the way from the sides to the middle over which the contact fades
+    /// out, from crisp near 0 to fully soft at 1.
+    pub edge: f64,
     /// Distance between the grooves the hairs leave, in meters.
     pub groove_spacing: f64,
     /// Depth of the grooves, as a fraction of the paint's thickness.
@@ -42,6 +45,12 @@ pub struct Tool {
     /// Distance over which the hairs let go of 63% of the paint they lifted, in
     /// meters.
     pub carry_length: f64,
+    /// How strongly the hairs stir all the wet paint beneath, as a soft brush
+    /// does, in place of lifting some and laying it on top. A pass at full
+    /// pressure leaves e^-stirs of the paint where it was. 0 for a brush that
+    /// lifts.
+    #[serde(default)]
+    pub stirs: f64,
     /// Old paint that stays when the tool is given another color, as a fraction
     /// of a full load.
     pub remnant: f64,
@@ -207,6 +216,9 @@ impl Library {
                 let tool: Tool = read(&name, toml)?;
                 check(&name, "width", tool.width > 0.0)?;
                 check(&name, "light_touch", within_one(tool.light_touch))?;
+                check(&name, "edge", tool.edge > 0.0 && tool.edge <= 1.0)?;
+                check(&name, "lift", tool.lift >= 0.0)?;
+                check(&name, "carry_length", tool.carry_length > 0.0)?;
                 check(&name, "groove_spacing", tool.groove_spacing > 0.0)?;
                 check(&name, "groove_depth", within_one(tool.groove_depth))?;
                 check(&name, "release_length", tool.release_length > 0.0)?;

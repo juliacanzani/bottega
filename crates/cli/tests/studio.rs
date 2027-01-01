@@ -651,6 +651,32 @@ fn a_brush_without_paint_drags_wet_paint_and_leaves_dry_paint_alone() {
 }
 
 #[test]
+fn brushes_can_be_cleaned_during_a_wait() {
+    let mut painter = Painter::start(20);
+    painter.call("paint", band("round-hog 1", "ultramarine", 0));
+    let before = painter.painting();
+    for odd in [
+        json!({ "minutes": 0, "clean": ["round-hog 1"] }),
+        json!({ "minutes": 60, "clean": ["mop 1"] }),
+    ] {
+        assert!(painter.call("wait", odd).failed);
+    }
+    assert!(painter.painting() == before);
+    let waited = painter.call("wait", json!({ "minutes": 60, "clean": ["round-hog 1"] }));
+    assert!(
+        waited
+            .text
+            .starts_with("Cleaned 1 brush. The paint clock is at 1.0 h.")
+    );
+    assert_eq!(brushes(&waited), "All your brushes are clean.");
+    assert!(
+        painter
+            .painting()
+            .contains("<b:clean b:brushes=\"round-hog 1\" b:start=\"0\"/>")
+    );
+}
+
+#[test]
 fn without_constraints_the_painter_says_what_blends() {
     let mut painter = Painter::start_with(9, &["--no-constraints"]);
     painter.call("paint", band("round-hog", "ultramarine", 0));
@@ -692,6 +718,8 @@ fn without_constraints_brushes_are_always_clean() {
             .call("clean", json!({ "brushes": ["round-hog 1"] }))
             .failed
     );
+    let wait = json!({ "minutes": 60, "clean": ["round-hog 1"] });
+    assert!(painter.call("wait", wait).failed);
     let painting = painter.painting();
     assert!(!painting.contains("b:brush") && !painting.contains("b:clean"));
 }

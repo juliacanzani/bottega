@@ -2,6 +2,7 @@
 # thin lines and edges. Everything but the width is set by eye.
 width = 0.004
 light_touch = 0.3
+edge = 0.3
 groove_spacing = 0.0006 # the same bristle as the larger brushes
 groove_depth = 0.75
 release_length = 0.08   # a smaller brush runs out sooner

@@ -273,6 +273,8 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                 "{name} ({}, {} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
                  of {:.0} microliters starts a stroke about 0.1 mm thick)",
                 match tool.shape {
+                    _ if tool.stirs > 0.0 =>
+                        "soft and round, for blending without paint of its own",
                     Shape::Round => "round",
                     Shape::Flat => "flat",
                 },
@@ -339,7 +341,8 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                 "Let time pass on the paint clock, so that paint dries. Painting itself takes no \
                  time. Paint as thick as a full brush lays it blends fully for about a day and \
                  can be painted over cleanly after two; half as thick, in about two thirds of \
-                 that time."
+                 that time. Name brushes in clean to have them cleaned in the meantime, in the \
+                 same turn."
             } else {
                 "Let time pass on the paint clock. Paint does not dry here, so it changes nothing."
             }
@@ -382,6 +385,13 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                     .to_owned(),
             ),
         );
+    } else if let Some(wait) = tools.iter_mut().find(|tool| tool.name == "wait") {
+        // Brushes are always clean here.
+        if let Some(serde_json::Value::Object(takes)) =
+            Arc::make_mut(&mut wait.input_schema).get_mut("properties")
+        {
+            takes.remove("clean");
+        }
     }
     tools
 }

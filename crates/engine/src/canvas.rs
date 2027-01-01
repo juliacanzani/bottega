@@ -96,13 +96,18 @@ impl Canvas {
     }
 
     /// Starts a film for a mark over what a cell holds, if it has none yet.
-    pub(crate) fn open(&mut self, index: usize, mark: u32, now: f32) {
+    /// One that stirs goes on with the newest film as long as that is wet.
+    pub(crate) fn open(&mut self, index: usize, mark: u32, now: f32, stirs: bool) {
         if self.laid_by[index] == mark {
             return;
         }
         self.laid_by[index] = mark;
-        self.even[index] = 0.0;
         let thickness = self.film_thickness(index);
+        if stirs && thickness > 0.0 && self.wetness_of(index, 0, thickness, now) > 0.0 {
+            self.even[index] = thickness;
+            return;
+        }
+        self.even[index] = 0.0;
         if thickness > 0.0 {
             self.under[index] += thickness;
             let room = self.make_room(index, now);
@@ -179,6 +184,37 @@ impl Canvas {
         }
         let lifted = most - left;
         self.under[index] = (self.under[index] - lifted).max(0.0);
+    }
+
+    /// Takes a share of all the wet paint down to the first dry film, and calls
+    /// `into` with each pigment and its thickness.
+    pub(crate) fn stir(
+        &mut self,
+        index: usize,
+        share: f32,
+        now: f32,
+        mut into: impl FnMut(usize, f32),
+    ) {
+        let pigments = self.optics.len();
+        for film in 0..FILMS {
+            let thickness: f32 = self.film(index, film).iter().sum();
+            if thickness <= 0.0 {
+                continue;
+            }
+            let share = share * self.wetness_of(index, film, thickness, now);
+            if share <= 0.0 {
+                break;
+            }
+            let start = (index * FILMS + film) * pigments;
+            for (pigment, held) in self.films[start..start + pigments].iter_mut().enumerate() {
+                let taken = *held * share;
+                *held -= taken;
+                into(pigment, taken);
+            }
+            if film > 0 {
+                self.under[index] = (self.under[index] - thickness * share).max(0.0);
+            }
+        }
     }
 
     fn wetness_of(&self, index: usize, film: usize, thickness: f32, now: f32) -> f32 {
