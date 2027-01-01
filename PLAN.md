@@ -258,6 +258,30 @@ Perform all three before and after each milestone 5 change. On an Apple M4 they
 take 7 to 14 seconds each at 1000 to 1500 strokes, much of it in the large
 brush, so they also show what a change does to speed.
 
+### Side step: a die for ideas
+
+Built. `bottega run` rolls a twelve-sided die and tells the painter the number.
+The painter lists twelve ideas and paints that one (D61). The number is kept in
+`run.toml`.
+
+The two rain paintings shared one idea. Nothing leaks between runs: the whole
+first request, caught on its way out, holds only the instructions, the tools,
+the prompt and what Claude Code adds. The idea is the model's habit. Claude Opus
+5.6, asked six times each way for two sentences on what it would paint for "The
+feeling just before rain":
+
+| Asked to | What came back |
+|---|---|
+| Just paint it | A washing line 6 times, a lone woman 6 times |
+| Think of five and avoid the obvious one | An emptied swimming pool 4 times |
+| Start from a particular place and hour | An allotment 4 times |
+| Use three random words | A washing line 6 times |
+| List twelve and paint the die's number | Six different pictures |
+
+Being told to be original moves a model to its next habit; only a choice made
+outside it does more. With "A lemon and a blue cup on a windowsill, morning
+light" the die gave five different pictures in six.
+
 ### Side step: hiding covered ridges
 
 Built. The ridges of covered strokes showed through everything laid over them

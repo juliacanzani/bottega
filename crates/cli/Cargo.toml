@@ -12,6 +12,7 @@ bottega-engine.workspace = true
 bottega-score.workspace = true
 bottega-studio.workspace = true
 clap = { version = "4.6.10", features = ["derive"] }
+fastrand = "2.5.0"
 kurbo.workspace = true
 jiff = "1.2.0"
 pollster = "1.0.3"
