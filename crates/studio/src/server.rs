@@ -86,13 +86,16 @@ impl Session {
     fn call(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         let started = Instant::now();
         let refused = self.finished || self.used >= self.turns;
+        let mixes = arguments.get("mixes").cloned();
         let result = self.answer(name, arguments);
+        let failed = result.is_error == Some(true);
         self.studio.log(&Call {
             turn: self.used,
             tool: name.to_owned(),
             refused,
-            failed: result.is_error == Some(true),
+            failed,
             seconds: started.elapsed().as_secs_f64(),
+            mixes: mixes.filter(|_| name == "paint" && !failed),
         });
         result
     }

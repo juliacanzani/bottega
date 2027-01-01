@@ -12,6 +12,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::log::{Call, Log, notes_path};
+use crate::mixes::Mixes;
 use crate::passage::{Passage, names};
 use crate::view::{self, Region};
 
@@ -44,6 +45,8 @@ pub struct Studio {
     /// Marks in the file.
     marks: usize,
     performance: Performance<'static>,
+    /// Those the painter named in passages it painted.
+    mixes: Mixes,
     /// The paint clock, in seconds.
     clock: f64,
 }
@@ -127,6 +130,7 @@ impl Studio {
             text,
             marks: 0,
             performance,
+            mixes: Mixes::default(),
             clock: 0.0,
         })
     }
@@ -149,7 +153,7 @@ impl Studio {
 
     /// Appends a passage to the painting, all of it or none.
     pub fn paint(&mut self, passage: &Passage) -> Result<String, String> {
-        let grown = self.with(passage)?;
+        let (grown, mixes) = self.with(passage)?;
         let painting = parse(&grown).map_err(|e| e.to_string())?;
         check_append_only(&self.text, &grown).map_err(|e| e.to_string())?;
         self.store(&grown)?;
@@ -160,17 +164,20 @@ impl Studio {
             self.performance.add(mark).map_err(|e| e.to_string())?;
         }
         self.marks = painting.marks.len();
+        self.mixes = mixes;
+        let mixes = self.mixes.names();
         Ok(format!(
-            "Painted {} strokes at {}. The painting now has {}.",
+            "Painted {} strokes at {}. The painting now has {}.{}",
             new.len(),
             time(self.clock),
-            self.marks
+            self.marks,
+            mixes.map_or(String::new(), |names| format!(" Your mixes: {names}."))
         ))
     }
 
     /// The flat picture with a passage added, which is not kept.
     pub fn preview(&self, passage: &Passage) -> Result<(Picture, String), String> {
-        let painting = parse(&self.with(passage)?).map_err(|e| e.to_string())?;
+        let painting = parse(&self.with(passage)?.0).map_err(|e| e.to_string())?;
         let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
             "Flat preview with the draft on top. Edges are where the paint will land; relief \
@@ -274,10 +281,12 @@ impl Studio {
         Ok("Noted.".to_owned())
     }
 
-    /// The painting's text with a passage at its end.
-    fn with(&self, passage: &Passage) -> Result<String, String> {
-        let marks = passage.marks(&self.header, self.library, self.clock)?;
-        Ok(append(&self.text, &marks))
+    /// The painting's text with a passage at its end, and the mixes there are
+    /// then.
+    fn with(&self, passage: &Passage) -> Result<(String, Mixes), String> {
+        let mixes = self.mixes.with(&passage.mixes, self.library)?;
+        let marks = passage.marks(&self.header, self.library, &mixes, self.clock)?;
+        Ok((append(&self.text, &marks), mixes))
     }
 
     /// Replaces the file in one step, so a crash leaves the old one or the new.

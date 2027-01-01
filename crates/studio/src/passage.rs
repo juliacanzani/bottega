@@ -11,6 +11,8 @@ use kurbo::{CubicBez, ParamCurveArclen, Point};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::mixes::{Mixes, Recipe};
+
 /// How far past the canvas's edge a stroke may go, in millimeters.
 const OVERSHOOT: f64 = 50.0;
 /// More paint than a brush could carry, in microliters.
@@ -21,6 +23,12 @@ const STOPS: f64 = 1.0e4;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Passage {
+    /// Mixes to name, each with its paints and their parts by volume, such as
+    /// {"sky": {"titanium-white": 6, "ultramarine": 1}, "pale-sky": {"sky": 1,
+    /// "titanium-white": 1}}. A name then works wherever a pigment's does, here
+    /// and in later passages. Mixes in a preview are not kept.
+    #[serde(default)]
+    pub mixes: BTreeMap<String, Recipe>,
     /// Groups of strokes, painted in order. Later strokes cover earlier ones.
     pub passage: Vec<Group>,
 }
@@ -30,9 +38,9 @@ pub struct Passage {
 #[serde(deny_unknown_fields)]
 pub struct Group {
     pub tool: String,
-    /// Pigments and their parts by volume, such as {"ultramarine": 1,
+    /// Pigments or named mixes and their parts by volume, such as {"ultramarine": 1,
     /// "titanium-white": 3}.
-    pub pigments: BTreeMap<String, f64>,
+    pub pigments: Recipe,
     /// Paint picked up afresh before each stroke, in microliters.
     pub load: f64,
     pub strokes: Vec<Stroke>,
@@ -74,12 +82,13 @@ impl Passage {
         &self,
         header: &Header,
         library: &Library,
+        mixes: &Mixes,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
         let mut marks = Vec::new();
         for (index, group) in self.passage.iter().enumerate() {
             let group_marks = group
-                .marks(header, library, start)
+                .marks(header, library, mixes, start)
                 .map_err(|problem| format!("passage[{index}]{problem}"))?;
             marks.extend(group_marks);
         }
@@ -95,6 +104,7 @@ impl Group {
         &self,
         header: &Header,
         library: &Library,
+        mixes: &Mixes,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
         let Some(tool) = library.tools.get(&self.tool) else {
@@ -104,27 +114,17 @@ impl Group {
                 names(&library.tools)
             ));
         };
-        for (name, parts) in &self.pigments {
-            if !library.pigments.contains_key(name) {
-                return Err(format!(
-                    ".pigments: there is no pigment named {name}; there are {}",
-                    names(&library.pigments)
-                ));
-            }
-            if *parts <= 0.0 {
-                return Err(format!(".pigments: the parts of {name} must be above 0"));
-            }
-        }
-        if self.pigments.is_empty() {
-            return Err(".pigments: name at least one".to_owned());
-        }
+        let pigments: Vec<(String, f64)> = mixes
+            .pigments(&self.pigments, library)
+            .map_err(|problem| format!(".pigments: {problem}"))?
+            .into_iter()
+            .collect();
         if !(self.load > 0.0 && self.load <= MOST_LOAD) {
             return Err(format!(
                 ".load: must be above 0 and at most {MOST_LOAD} microliters"
             ));
         }
 
-        let pigments: Vec<(String, f64)> = self.pigments.clone().into_iter().collect();
         let color = library.mixture_color(&pigments);
         self.strokes
             .iter()

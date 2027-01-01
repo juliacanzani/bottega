@@ -20,6 +20,7 @@ About color:
 - Alizarin crimson, phthalo blue and ultramarine are transparent: very little paint over something light glows. Cadmiums, ochre and white cover.
 - Neighboring colors mix bright; opposites mix to brown or gray. Blues win in a mix: a neutral gray from ultramarine and burnt umber takes about three parts umber to one of ultramarine, and less umber leaves it blue. Any blue turns ochre and yellow green, even in a pale cream; to quiet a cream use burnt umber.
 - A little of one color in every mix, a mother color, ties a picture together.
+- Name the mixes you mean to use again, in the passage that first needs them, and build the others from them: a sky, then that sky with more white. Related colors then stay related, and you need not repeat the numbers. A name stands for one paint, so one part of a mix and one of white is half white.
 - Preview shows a mix as it looks when thick.
 
 A passage can hold as many strokes as you like for one turn. Painters usually begin with the large masses, over the whole canvas, and come to small things last. Preview is you thinking before a stroke: it shows a passage flat on the canvas before you commit to it. It is free, so think as often as you like. Look at the canvas after a passage, compare it with what you meant, and decide what the picture needs next. Look closely at the parts that matter.

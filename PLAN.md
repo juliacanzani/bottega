@@ -343,7 +343,7 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Designed, not built. It carries out D67 to D73. Questions 19 and 20 below are
+Step 1, named mixes, is built; the rest is designed. It carries out D67 to D73. Questions 19 and 20 below are
 open, and the defaults there are what gets built unless Julia says otherwise.
 
 **What the painter sees.** One new call to start with, one new tool, and small
@@ -368,7 +368,8 @@ Parts are by volume and a named mix counts as one paint, so `sky-light` is half
 sky and half white. Painted passages keep their mixes for later calls; previewed
 ones do not. A name can be given a new recipe, which changes nothing already
 painted, and may not be a pigment's. There is no separate tool for it, so saving
-a color costs no turn.
+a color costs no turn. A mix made from another keeps what it was made of when the
+other is given a new recipe, and none may be made from itself.
 
 **What stays on a brush.** Two rules:
 

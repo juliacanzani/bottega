@@ -360,3 +360,97 @@ fn look_shows_what_render_writes() {
         "a close look and render differ"
     );
 }
+
+#[test]
+fn a_named_mix_works_like_a_pigment() {
+    let mut painter = Painter::start(20);
+    let passage = |mixes: Value, pigments: Value| {
+        json!({ "mixes": mixes, "passage": [{
+            "tool": "round-hog", "pigments": pigments, "load": 100,
+            "strokes": [{ "points": [[50, 50], [90, 50]], "pressure": 1 }],
+        }] })
+    };
+    let sky = json!({ "titanium-white": 3, "ultramarine": 1 });
+
+    // A draft's mixes are gone after it.
+    let draft = passage(json!({ "sky": sky }), json!({ "sky": 1 }));
+    assert!(!painter.call("preview", draft.clone()).failed);
+    let answer = painter.call("paint", passage(json!({}), json!({ "sky": 1 })));
+    assert!(answer.failed && answer.text.contains("no pigment or mix named sky"));
+
+    // Made from each other, whatever order they come in.
+    let both = json!({ "a-pale-sky": { "sky": 1, "titanium-white": 1 }, "sky": sky });
+    let answer = painter.call("paint", passage(both, json!({ "a-pale-sky": 2 })));
+    assert!(!answer.failed, "{}", answer.text);
+    assert!(answer.text.contains("Your mixes: a-pale-sky, sky."));
+    let painting = painter.painting();
+    assert!(
+        painting.contains("titanium-white 1.75, ultramarine 0.25"),
+        "{painting}"
+    );
+    assert!(!painting.contains("sky"), "the file holds only pigments");
+
+    // Kept for later passages, and a new recipe leaves older mixes alone.
+    let warmer = json!({ "sky": { "yellow-ochre": 1 } });
+    for (mixes, pigments, expected) in [
+        (
+            json!({}),
+            json!({ "sky": 1 }),
+            "\"titanium-white 0.75, ultramarine 0.25\"",
+        ),
+        (warmer, json!({ "sky": 1 }), "\"yellow-ochre 1\""),
+        (
+            json!({}),
+            json!({ "a-pale-sky": 1 }),
+            "\"titanium-white 0.875, ultramarine 0.125\"",
+        ),
+        (
+            json!({}),
+            json!({ "titanium-white": 3, "ultramarine": 1 }),
+            "\"titanium-white 3, ultramarine 1\"",
+        ),
+    ] {
+        let answer = painter.call("paint", passage(mixes, pigments));
+        assert!(!answer.failed, "{}", answer.text);
+        let painting = painter.painting();
+        let last = painting.rsplit("<path").next().unwrap();
+        assert!(last.contains(expected), "{last}");
+    }
+
+    let before = painter.painting();
+    for (mixes, problem) in [
+        (
+            json!({ "a": { "b": 1 }, "b": { "a": 1 } }),
+            "made from itself",
+        ),
+        (
+            json!({ "ultramarine": { "ivory-black": 1 } }),
+            "that is a pigment",
+        ),
+        (
+            json!({ "a": { "mauve": 1 } }),
+            "no pigment or mix named mauve",
+        ),
+        (json!({ "a": { "ivory-black": 0 } }), "must be above 0"),
+        (json!({ "a": {} }), "name at least one"),
+        (json!({ " ": { "ivory-black": 1 } }), "needs a name"),
+    ] {
+        let answer = painter.call("paint", passage(mixes, json!({ "ivory-black": 1 })));
+        assert!(
+            answer.failed && answer.text.contains(problem),
+            "{}",
+            answer.text
+        );
+    }
+    assert_eq!(before, painter.painting());
+
+    // The log keeps what was named in painted passages, as it was written.
+    let log = fs::read_to_string(painter.file.with_extension("calls.jsonl")).unwrap();
+    let named: Vec<Value> = log
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap()["mixes"].clone())
+        .filter(|mixes| mixes.as_object().is_some_and(|m| !m.is_empty()))
+        .collect();
+    assert_eq!(named.len(), 2, "{log}");
+    assert_eq!(named[0]["sky"]["titanium-white"], 3);
+}
