@@ -1,11 +1,7 @@
 //! One run: a painter, a painting and the record of how it went.
 
-use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Write};
-use std::path::{Path, PathBuf};
-use std::process::{Child, Stdio};
-use std::sync::mpsc::{self, RecvTimeoutError};
-use std::thread;
+use std::fs;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
@@ -13,7 +9,8 @@ use bottega_engine::STANDARD_LIGHT;
 use bottega_studio::{Call, Log};
 use serde::Serialize;
 
-use crate::harness::{Event, Harness, Painter};
+use crate::harness::{Harness, Painter, Role};
+use crate::sitting::sit;
 
 /// The painting's name in a run's folder.
 const PAINTING: &str = "painting.svg";
@@ -82,14 +79,6 @@ enum Outcome {
     Stopped,
 }
 
-/// How the harness's part of a run went.
-#[derive(Default)]
-struct Sitting {
-    model: Option<String>,
-    version: Option<String>,
-    trouble: Option<String>,
-}
-
 pub fn run(order: &Order) -> Result<()> {
     let now = jiff::ZonedDateTime::now();
     let id = now.strftime("%Y-%m-%d-%H%M%S").to_string();
@@ -133,7 +122,15 @@ pub fn run(order: &Order) -> Result<()> {
     };
 
     let started = Instant::now();
-    let sitting = sit(order, &painter, &folder)?;
+    let command = order.harness.painter(&painter)?;
+    let sitting = sit(
+        order.harness,
+        Role::Painter,
+        command,
+        None,
+        order.limit,
+        &folder,
+    )?;
     let seconds = started.elapsed().as_secs_f64();
 
     let calls = Log::read_closed(&painting)?;
@@ -195,71 +192,4 @@ fn outcome(calls: &[Call], turns: u32, trouble: bool) -> Outcome {
 
 fn tenths(seconds: f64) -> f64 {
     (seconds * 10.0).round() / 10.0
-}
-
-/// Starts the harness and stays until it ends, or has to be stopped. Keeps all
-/// it says.
-fn sit(order: &Order, painter: &Painter, folder: &Path) -> Result<Sitting> {
-    // Somewhere with no files, so none can steer the painter.
-    let empty = tempfile::tempdir()?;
-    let mut command = order.harness.command(painter)?;
-    let mut harness = command
-        .current_dir(empty.path())
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(File::create(folder.join("harness-errors.txt"))?)
-        .spawn()
-        .with_context(|| format!("cannot start {}", command.get_program().display()))?;
-
-    let output = BufReader::new(harness.stdout.take().expect("stdout is piped"));
-    let (send, lines) = mpsc::channel();
-    thread::spawn(move || {
-        for line in output.lines().map_while(Result::ok) {
-            if send.send(line).is_err() {
-                break;
-            }
-        }
-    });
-
-    let mut transcript = File::create(folder.join("transcript.jsonl"))?;
-    let mut sitting = Sitting::default();
-    let end = Instant::now() + order.limit;
-    loop {
-        match lines.recv_timeout(end.saturating_duration_since(Instant::now())) {
-            Ok(line) => {
-                writeln!(transcript, "{line}")?;
-                match order.harness.read(&line) {
-                    Some(Event::Started { model, version }) => {
-                        sitting.model = Some(model);
-                        sitting.version = Some(version);
-                    }
-                    Some(Event::Trouble(problem)) => {
-                        sitting.trouble = Some(problem);
-                        break;
-                    }
-                    None => {}
-                }
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                let minutes = order.limit.as_secs() / 60;
-                sitting.trouble = Some(format!("stopped after {minutes} minutes"));
-                break;
-            }
-            Err(RecvTimeoutError::Disconnected) => break,
-        }
-    }
-    let status = close(harness, sitting.trouble.is_some())?;
-    if sitting.trouble.is_none() && !status.success() {
-        sitting.trouble = Some(format!("the harness ended with {status}"));
-    }
-    Ok(sitting)
-}
-
-/// Ends the harness if it has to be stopped. Its studio closes with it.
-fn close(mut harness: Child, stop: bool) -> Result<std::process::ExitStatus> {
-    if stop {
-        // It may have ended by itself already.
-        let _ = harness.kill();
-    }
-    Ok(harness.wait()?)
 }
