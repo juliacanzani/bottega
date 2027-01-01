@@ -507,7 +507,8 @@ turns, engine 0.5.1:
 
 ### Side step: what painters need before the physics
 
-Seeing mixes is built; the rest is designed. It comes from two sources: the stillwet experiments
+Seeing mixes, the ways of looking and the first facts are built; the rest is
+designed. It comes from two sources: the stillwet experiments
 (`research/stillwet-experiments-and-materials.md`) and an outside test of Bottega,
 24 runs by four models on engine 0.4, in a harness where painters had a shell.
 Questions 21 to 27 below belong to it.
@@ -531,7 +532,7 @@ brush does to them.
 **Notes.** No painter called note in the outside test. Our own painters do: each of
 the last nine runs that finished left one or two. So the wording works here, and the other harness is the likelier cause. See question 22.
 
-**Ways of looking.** `look` would take `"as": "grays"` (the picture without color, to
+**Ways of looking.** `look` takes `"as": "grays"` (the picture without color, to
 judge lights against darks) or `"as": "squint"` (blurred, to judge the large
 masses). Both are made from the picture `look` already has. Mirror and comparing with
 an earlier look wait until these two turn out to be used.
@@ -616,8 +617,8 @@ reason, and a painted one with "Painted". A preview starts with "Flat preview" a
 says that nothing was painted. A failed call that should have brought a picture says
 that there is none.
 
-**Order** (D78), one pull request each: seeing mixes, built; the two ways of looking,
-with the facts; then milestone 5 up to its force step, since every painter of the trial
+**Order** (D78), one pull request each: seeing mixes, and the two ways of looking
+with the facts, both built; then milestone 5 up to its force step, since every painter of the trial
 asked for blending; then generated passages and uneven mixes.
 
 ### 5. Physics refinement

@@ -112,6 +112,71 @@ impl Picture {
     }
 }
 
+impl Picture {
+    /// Without color: each pixel as the gray that is as light.
+    pub fn grays(mut self) -> Self {
+        for pixel in self.rgba.as_chunks_mut::<4>().0 {
+            let [r, g, b] = [pixel[0], pixel[1], pixel[2]].map(linear);
+            let gray = to_byte(0.2126 * r + 0.7152 * g + 0.0722 * b);
+            pixel[..3].fill(gray);
+        }
+        self
+    }
+
+    /// Blurred as by eyes nearly shut, averaging light. `radius` is in pixels.
+    pub fn blurred(self, radius: usize) -> Self {
+        let (width, height) = (self.width as usize, self.height as usize);
+        let pixels = self.rgba.as_chunks::<4>().0.iter();
+        let mut light: Vec<[f32; 3]> = pixels.map(|p| [p[0], p[1], p[2]].map(linear)).collect();
+        // Three averages in a row come close to a smooth blur. Turning the
+        // picture on its side each time does rows and columns alike.
+        for _ in 0..3 {
+            light = averaged(&light, width, radius);
+            light = averaged(&light, height, radius);
+        }
+        let bytes = light.iter().flat_map(|&[r, g, b]| {
+            let [r, g, b] = [r, g, b].map(to_byte);
+            [r, g, b, 255]
+        });
+        Self {
+            rgba: bytes.collect(),
+            ..self
+        }
+    }
+}
+
+fn linear(v: u8) -> f32 {
+    srgb_to_linear(f32::from(v) / 255.0)
+}
+
+fn to_byte(v: f32) -> u8 {
+    (linear_to_srgb(v) * 255.0).round() as u8
+}
+
+/// Averages each pixel of a row with those up to `radius` away, as far as the
+/// row goes, and returns the picture with rows and columns exchanged.
+fn averaged(light: &[[f32; 3]], width: usize, radius: usize) -> Vec<[f32; 3]> {
+    let height = light.len() / width;
+    let mut turned = vec![[0.0; 3]; light.len()];
+    for (y, row) in light.chunks_exact(width).enumerate() {
+        // Sums up to each pixel, so that any stretch is one subtraction.
+        let mut sums = vec![[0.0_f64; 3]];
+        for (x, pixel) in row.iter().enumerate() {
+            let last = sums[x];
+            sums.push(std::array::from_fn(|band| {
+                last[band] + f64::from(pixel[band])
+            }));
+        }
+        for x in 0..width {
+            let (from, to) = (x.saturating_sub(radius), (x + radius + 1).min(width));
+            turned[x * height + y] = std::array::from_fn(|band| {
+                ((sums[to][band] - sums[from][band]) / (to - from) as f64) as f32
+            });
+        }
+    }
+    turned
+}
+
 fn sum(parts: impl Iterator<Item = (f32, [f32; 3])>) -> [f32; 3] {
     parts.fold([0.0; 3], |total, (share, color)| {
         std::array::from_fn(|band| total[band] + share * color[band])
@@ -148,6 +213,35 @@ mod tests {
             height: values.len() as u32 / width,
             rgba: values.iter().flat_map(|&v| [v, v, v, 255]).collect(),
         }
+    }
+
+    #[test]
+    fn grays_keep_how_light_a_color_is() {
+        let pixel = |color: [u8; 3]| Picture {
+            width: 1,
+            height: 1,
+            rgba: [&color[..], &[255]].concat(),
+        };
+        let gray = |color| pixel(color).grays().rgba;
+        assert_eq!(gray([255; 3]), [255; 4]);
+        assert_eq!(gray([90; 3]), [90, 90, 90, 255]);
+        // Yellow is light and blue dark, though both are strong.
+        assert!(gray([255, 220, 0])[0] > 200 && gray([0, 0, 255])[0] < 80);
+    }
+
+    #[test]
+    fn a_blur_spreads_evenly_and_leaves_a_plain_picture_alone() {
+        let plain = gray(7, &[120; 35]);
+        assert_eq!(plain.clone().blurred(2), plain);
+
+        let mut dot = vec![0; 99 * 51];
+        dot[25 * 99 + 49] = 255;
+        let blurred = gray(99, &dot).blurred(3);
+        let at = |x: usize, y: usize| blurred.rgba[4 * (y * 99 + x)];
+        assert!(at(49, 25) < 60 && at(49, 25) > 0);
+        assert_eq!([at(45, 25), at(49, 21)], [at(53, 25), at(49, 29)]);
+        assert_eq!(at(45, 25), at(49, 21));
+        assert_eq!(at(60, 25), 0);
     }
 
     #[test]
