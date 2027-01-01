@@ -21,6 +21,9 @@ pub struct Tool {
     /// Distance over which the tool gives up 63% of its paint at full
     /// pressure, in meters.
     pub release_length: f64,
+    /// Thickness of paint that hides 63% of the relief it is laid over, in
+    /// meters. The hairs press paint into valleys and wipe it off ridges.
+    pub hiding_thickness: f64,
 }
 
 /// What the material is. Will own flow, wicking and setting.
@@ -155,6 +158,7 @@ impl Library {
                 check(&name, "groove_spacing", tool.groove_spacing > 0.0)?;
                 check(&name, "groove_depth", within_one(tool.groove_depth))?;
                 check(&name, "release_length", tool.release_length > 0.0)?;
+                check(&name, "hiding_thickness", tool.hiding_thickness > 0.0)?;
                 self.tools.insert(name, tool);
             }
             Kind::Medium => {

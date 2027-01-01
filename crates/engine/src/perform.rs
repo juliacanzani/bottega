@@ -6,12 +6,15 @@ use kurbo::{PathEl, Point, Vec2};
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
 use crate::contact::{Footprint, Pose, press, radius, spread};
-use crate::force::{Load, deposit};
+use crate::force::{Load, Scratch, deposit};
 use crate::noise::mix;
 
 /// Distance between presses, as a fraction of the contact's radius. Close
 /// enough that the presses do not show.
 const PRESS_SPACING: f64 = 0.1;
+/// Relief is measured against the mean height this far around, in meters. The
+/// hairs give way to anything broader. By eye, and wider than a groove.
+const RELIEF_REACH: f64 = 0.001;
 /// Most cells a canvas may have, which keeps a mistyped cell size from taking
 /// all memory. About 6 GB of state.
 const MOST_CELLS: f64 = 1.0e8;
@@ -123,7 +126,12 @@ fn perform_mark(
 ) {
     let route = Route::new(mark, canvas.cell);
     let mut footprint = Footprint::default();
-    let mut paint = Vec::new();
+    let mut scratch = Scratch::default();
+    let bounds = mark
+        .path
+        .control_box()
+        .inflate(0.5 * tool.width, 0.5 * tool.width);
+    canvas.measure_relief(bounds, RELIEF_REACH);
     let mut traveled = 0.0;
     loop {
         let position = if route.length > 0.0 {
@@ -150,7 +158,15 @@ fn perform_mark(
                 2.0 * radius
             };
             let released = 1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
-            deposit(canvas, number, &mut load, released, &footprint, &mut paint);
+            deposit(
+                canvas,
+                number,
+                &mut load,
+                released,
+                &footprint,
+                tool.hiding_thickness,
+                &mut scratch,
+            );
         }
         traveled += step;
         if traveled >= route.length {
