@@ -79,6 +79,9 @@ Last updated 2027-01-01.
 | 69 | Brushes stay dirty: each remembers the paint on it, and a new color loaded onto a used brush is tinted by what was left. | Julia |
 | 70 | Cleaning is a tool and costs a turn. One call cleans every brush it names, and leaves them fully clean. | Julia |
 | 71 | Dirty brushes and the limit on tubes are constraints, so the constraints flag turns them off (D29, D42). | Julia |
+| 72 | The palette is not finite: painters pick tubes, and amounts may come later. Choosing is the first call and costs a turn. The limit is six tubes, white included, and a painter with room left may add one later for another turn. | Julia agreed |
+| 73 | The starting kit is 4 small rounds, 3 middle rounds, 2 large rounds, 2 flats and 2 hairlines. | Julia agreed |
+| 74 | The even grooves on every surface are not fixed on their own. They wait for the force and flow steps of milestone 5, which may settle them. | Julia |
 
 ## Open
 

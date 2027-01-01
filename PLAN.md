@@ -343,8 +343,8 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Designed, not built. It carries out D67 to D71. Questions 15 to 20 below are open,
-and the defaults there are what gets built unless Julia says otherwise.
+Designed, not built. It carries out D67 to D73. Questions 19 and 20 below are
+open, and the defaults there are what gets built unless Julia says otherwise.
 
 **What the painter sees.** One new call to start with, one new tool, and small
 changes to paint. Everything else stays.
@@ -514,6 +514,10 @@ Checks:
   spacing, in a 100 µm layer) holds when the paint's yield stress is well
   above 120 Pa and levels when it is well below 7 Pa.
 - Flow: total paint volume is unchanged by leveling.
+- Grooves (D74): the same painting before and after the force and flow steps, for
+  Julia to judge. The critic found the grooves too even in every run so far. If
+  they still are, the cause left is the contact step, which gives every stroke of
+  a brush the same groove spacing and the same depth for its thickness.
 - Setting: a stroke over wet paint mixes with it; the same stroke after a
   long wait does not.
 - Force: a clean brush dragged through wet paint comes out carrying that
@@ -585,19 +589,10 @@ keeps its number and points at its decision.
 14. **Where do accepted issues live?** The entries describe runs, and runs stay
    out of the public repository (D64). Default: all of them stay in
    `runs/issues.md`, and an accepted one is acted on through this plan.
-15. **Is the palette finite?** Filling it could mean squeezing out set amounts that
-   run out, or only picking tubes. Default: only picking. The file already holds
-   how much paint each stroke took, so amounts can be added later.
-16. **Does choosing tubes cost a turn, and how many may be chosen?** Default: it is
-   the first call, costs a turn like any other (D13), and the kit sets the limit,
-   at six with white counted. The last five runs used 8 to 10 of the ten. One
-   teacher in `research/color-and-palettes.md` likes 6 to 9, and a paint maker
-   reportedly says five or six teach more than a large set.
-17. **Can the painter add a tube later?** Default: yes, by calling choose_tubes
-   again for a turn, as long as the limit is not passed. None can be put back.
-18. **What is in the starting kit?** Default: 4 small rounds, 3 middle rounds, 2
-   large rounds, 2 flats and 2 hairlines. Small brushes need the most, since they
-   carried 16 to 38 different mixes in the last four runs.
+15. **Is the palette finite?** Answered: D72.
+16. **Does choosing tubes cost a turn, and how many may be chosen?** Answered: D72.
+17. **Can the painter add a tube later?** Answered: D72.
+18. **What is in the starting kit?** Answered: D73.
 19. **How much old paint stays on a brush given a new color?** Default: 5% of a full
    load, by eye, settled when Julia has seen step 2's pictures.
 20. **Do runs with constraints off get named mixes?** They are a help and not a
