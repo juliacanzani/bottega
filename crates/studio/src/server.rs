@@ -284,7 +284,8 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         tool::<Note>(
             "note",
             "Write down something about the process for the people who run the studio. Set \
-             tool_problem if the studio or a tool is at fault."
+             tool_problem if the studio or a tool is at fault, lacks something, or kept you \
+             from painting what you meant to."
                 .to_owned(),
         ),
         tool::<Finish>(

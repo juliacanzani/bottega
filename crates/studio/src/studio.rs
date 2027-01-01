@@ -75,7 +75,8 @@ pub struct Wait {
 #[serde(deny_unknown_fields)]
 pub struct Note {
     pub text: String,
-    /// True if the note is about a fault in the studio or its tools.
+    /// True if the note is about the studio or its tools: a fault, something
+    /// missing, or something they kept you from doing.
     #[serde(default)]
     pub tool_problem: bool,
 }

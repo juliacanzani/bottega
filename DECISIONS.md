@@ -65,6 +65,9 @@ Last updated 2027-01-01.
 | 55 | The first scope gets a second brush, a large round for broad areas, after the first agent painting left stripes with the 12 mm one. Changes decision 50. It is 36 mm, set by eye. | Julia |
 | 56 | A flat preview costs no turn, because it is the artist thinking before a stroke. Looking at the performed painting still costs one. Changes decisions 11 and 13. | Julia |
 | 57 | Phthalo blue, alizarin crimson, burnt sienna and ivory black join the first six pigments, making ten. | Julia |
+| 58 | Fresh paint hides the ridges beneath it: a coat of 60 µm hides 63% of them, for every brush. Lower values hide more but fray the edges of strokes that cross ridges. | Julia agreed |
+| 59 | A third brush, a 4 mm round, for detail, thin lines and edges, after a painter left a face blank because its smallest brush was too wide. Changes decision 55. | Julia agreed |
+| 60 | Painters are asked to file a note whenever the tools make them leave something out or settle for less, not only when a tool is at fault. | Julia agreed |
 
 ## Open
 
