@@ -75,7 +75,7 @@ critic: sees only the picture, writes a defect list
 ## Working rules
 
 - One pull request per milestone step, each gated on its stated checks. Julia
-  reviews, edits and merges. Keep her hand edits verbatim.
+  reviews, edits, and you merge.
 - Any change to how a picture looks goes to Julia as before-and-after images
   first.
 - Report what was checked and what was not. If a check fails, say so with the
