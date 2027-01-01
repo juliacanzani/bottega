@@ -780,3 +780,36 @@ fn mixes_can_be_seen_for_nothing() {
         .collect();
     assert!(painter.call("mix", json!({ "mixes": many })).failed);
 }
+
+#[test]
+fn a_look_can_leave_out_color_or_detail() {
+    let pixels = |picture: Vec<u8>| {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(picture))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let frame = reader.next_frame(&mut pixels).unwrap();
+        (pixels, frame.width as usize)
+    };
+    // The sharpest step between neighbors in a row.
+    let steepest = |(pixels, width): &(Vec<u8>, usize)| {
+        let rows = pixels.chunks(3 * width);
+        let steps = rows.flat_map(|row| row.windows(4).map(|w| w[0].abs_diff(w[3])));
+        steps.max().unwrap()
+    };
+    let mut painter = Painter::start(9);
+    painter.call("paint", band("round-hog 1", "ultramarine", 2));
+    let plain = pixels(painter.call("look", json!({})).picture.unwrap());
+    let grays = painter.call("look", json!({ "as": "grays" }));
+    assert!(grays.text.contains("in grays"));
+    let grays = pixels(grays.picture.unwrap());
+    assert!(grays.0.chunks(3).all(|p| p[0] == p[1] && p[1] == p[2]));
+    let squint = pixels(
+        painter
+            .call("look", json!({ "as": "squint" }))
+            .picture
+            .unwrap(),
+    );
+    assert!(steepest(&squint) * 4 < steepest(&plain));
+    assert!(painter.call("look", json!({ "as": "mirror" })).failed);
+}

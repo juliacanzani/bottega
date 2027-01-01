@@ -311,7 +311,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             "look",
             format!(
                 "See the painting as it stands, with the relief of its paint, or a part of it \
-                 up close. Lights: {}.",
+                 up close. It can be shown in grays, or blurred as by squinting. Lights: {}.",
                 names(&library.lights)
             ),
         ),

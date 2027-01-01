@@ -25,6 +25,8 @@ use crate::view::{self, Region, Swatch};
 const LONGEST: u32 = 1200;
 /// Time it takes to clean one brush, in seconds of paint time. By eye.
 const CLEANING: f64 = 60.0;
+/// The share of a picture's longer side that squinting blurs each way. By eye.
+const SQUINT: u32 = 60;
 /// Mixes shown in one picture.
 const MOST_SWATCHES: usize = 12;
 /// Thickness of a thin film in meters. By eye: at four times this, most mixes
@@ -76,6 +78,17 @@ pub struct Look {
     pub light: Option<String>,
     /// Part of the canvas to look at closely. Leave out for all of it.
     pub region: Option<Region>,
+    /// "grays" takes the color away, to judge lights against darks. "squint"
+    /// blurs, to judge the large shapes. Leave out to see it as it is.
+    #[serde(rename = "as")]
+    pub manner: Option<Manner>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Manner {
+    Grays,
+    Squint,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -324,9 +337,20 @@ impl Studio {
             Some(LONGEST),
         )
         .map_err(|e| e.to_string())?;
+        let (picture, manner) = match look.manner {
+            None => (picture, ""),
+            Some(Manner::Grays) => (picture.grays(), ", in grays"),
+            Some(Manner::Squint) => {
+                let radius = picture.width.max(picture.height) / SQUINT;
+                (
+                    picture.blurred(radius as usize),
+                    ", blurred as by squinting",
+                )
+            }
+        };
         let cell = canvas.cell * 1e3;
         let caption = format!(
-            "The painting under the {name} light, from [{:.1}, {:.1}] mm. {}",
+            "The painting under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
             f64::from(area.left) * cell,
             f64::from(area.top) * cell,
             self.scale(&picture, f64::from(area.width) * cell)
