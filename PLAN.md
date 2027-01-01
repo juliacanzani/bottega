@@ -685,6 +685,10 @@ Bundles replace the strips and, in the end, the grooves: a groove is the gap bet
   from another side. A flat shows one of its two faces. Both are drawn from
   the painting's seed.
   Paint stays with its bundle, so a brush can be dirty on one side.
+- **Lines come from travel.** A brush set down and lifted straight up leaves the uneven
+  print of its tip, with no lines across it, as Julia saw that our dabs have. So a
+  bundle has a place along the tip as well as across it, and draws a line only as the
+  brush moves.
 - **Splitting.** As pressure falls each bundle leaves the surface at its own moment,
   and each runs out of its own paint. Wisps then open near the lift, not in a loaded
   body. A single cutoff on remaining paint broke up strokes that should stay solid.
@@ -739,6 +743,7 @@ Checks, beyond those below:
 - Pickup: each pigment's volume, on brush and canvas together, stays the same apart from
   paint lost over the edge. Shorter steps along the path do not lift more.
 - Pickup: the same pass carries less over setting paint than over wet, and none over dry.
+- Bundles: a dab has no lines across it, and they appear as the brush travels.
 - Bundles: a dense, loaded short stroke stays solid while a longer one splits near its
   lift. Judged by where it splits, not by how much.
 - Every picture is judged in three views: lit, flat color and thickness. A change of light
