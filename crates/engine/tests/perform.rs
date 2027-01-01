@@ -124,15 +124,15 @@ fn a_flat_brush_leaves_square_ends_across_its_path() {
         let [x, y] = [along - across, along + across].map(|v| v * 0.5_f64.sqrt());
         canvas.thickness(at(&canvas, 0.02 + x, 0.01 + y)) > 2e-6
     };
-    // The corner of the first end: a round brush does not reach it.
-    assert!(!covered(&painting, 0.0, 0.0054));
+    // A round end bulges past the first point.
+    assert!(covered(&painting, -0.004, 0.0));
     painting.marks[0].tool = "flat-hog".to_owned();
+    assert!(!covered(&painting, -0.004, 0.0), "the end is not square");
     assert!(covered(&painting, 0.0, 0.0054));
     assert!(covered(&painting, 0.0, -0.0054));
-    assert!(!covered(&painting, -0.002, 0.0), "it ends where it should");
     assert!(
         !covered(&painting, 0.01, 0.0065),
-        "it is no wider than it is"
+        "it is wider than the brush"
     );
 }
 
