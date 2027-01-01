@@ -7,12 +7,13 @@ use bottega_score::{Cleaning, Mark};
 use serde::{Deserialize, Serialize};
 
 use crate::mixes::Mixes;
+use crate::passage::NO_PAINT;
 
 /// How far a tint has to move a color before the painter is told, in CIELAB
 /// units. By eye: about where two patches side by side stop passing for one
 /// color at a glance.
 const PLAIN: f64 = 10.0;
-/// Least share of older paint worth telling of.
+/// Least share of other paint worth telling of.
 const TRACE: f64 = 0.005;
 
 /// The starting condition of a run with constraints on (D67).
@@ -130,7 +131,12 @@ pub fn tinted(
         while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
             brushes.clean(cleaning);
         }
-        library.mixture_color(&brushes.take(mark, &library.tools[&mark.tool], cell))
+        let paint = brushes.take(mark, &library.tools[&mark.tool], cell);
+        if paint.is_empty() {
+            NO_PAINT
+        } else {
+            library.mixture_color(&paint)
+        }
     });
     colors.collect()
 }
@@ -140,15 +146,20 @@ pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library) -> String {
     let used: Vec<String> = brushes
         .used()
         .map(|((tool, number), held)| {
+            if held.recipe.is_empty() {
+                let lifted = describe(&held.mixed(), library);
+                return format!("{tool} {number}: {lifted}, lifted from the canvas");
+            }
             let paint = mixes
                 .name_of(&held.recipe)
                 .unwrap_or_else(|| describe(&held.recipe, library));
-            let older = if held.older >= TRACE {
-                format!(", {:.0}% from before", (held.older * 100.0).max(1.0))
+            let other = held.other();
+            let other = if other >= TRACE {
+                format!(", {:.0}% other paint", (other * 100.0).max(1.0))
             } else {
                 String::new()
             };
-            format!("{tool} {number}: {paint}{older}")
+            format!("{tool} {number}: {paint}{other}")
         })
         .collect();
     if used.is_empty() {

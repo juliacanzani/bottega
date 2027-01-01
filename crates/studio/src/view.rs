@@ -6,7 +6,7 @@ use bottega_engine::{
     Area, Brushes, Canvas, Library, Light, Medium, Picture, RenderError, Renderer, Shape,
     contact_length, track_width,
 };
-use bottega_score::{Header, Mark, Painting};
+use bottega_score::{Header, Mark, Painting, SEE_THROUGH};
 use kurbo::{ParamCurve, ParamCurveArclen, Vec2};
 use resvg::{tiny_skia, usvg};
 use schemars::JsonSchema;
@@ -93,6 +93,11 @@ pub fn flat(painting: &Painting, library: &Library, longest: u32) -> Result<Pict
 
 /// Draws a mark as short pieces, each the outline the brush sweeps there.
 fn draw(svg: &mut String, mark: &Mark, [r, g, b]: [u8; 3], library: &Library) {
+    // See-through as a whole, or its pieces would darken one another.
+    let bare = mark.pigments.is_empty();
+    if bare {
+        write!(svg, "<g opacity=\"{SEE_THROUGH}\">").expect("writing to a string does not fail");
+    }
     let tool = &library.tools[&mark.tool];
     let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
     let mut traveled = 0.0;
@@ -133,6 +138,9 @@ fn draw(svg: &mut String, mark: &Mark, [r, g, b]: [u8; 3], library: &Library) {
             }
         }
         traveled += long;
+    }
+    if bare {
+        svg.push_str("</g>");
     }
 }
 

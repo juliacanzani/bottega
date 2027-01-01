@@ -2,3 +2,8 @@
 default_surface = "primed-canvas"
 refractive_index = 1.48 # linseed oil
 roughness = 0.4         # by eye
+# Drying, from estimates in stillwet's notes and not from measurements.
+touch_dry = 259200.0    # three days
+drying_power = 0.678    # twice the thickness takes 1.6 times as long
+open = 0.3
+set = 0.6

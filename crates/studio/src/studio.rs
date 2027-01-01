@@ -277,8 +277,8 @@ impl Studio {
         let painting = parse(&draft.text).map_err(|e| e.to_string())?;
         let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
-            "Flat preview with the draft on top. Edges are where the paint will land; relief \
-             and thinning paint are not shown. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
+            "Flat preview with the draft on top. Edges are where the paint will land; relief, \
+             thinning paint and blending are not shown. Strokes without paint are see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
              again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,
@@ -381,6 +381,7 @@ impl Studio {
         let area = self.area(probe.region)?;
         let canvas = self.performance.canvas();
         let (mut total, mut most, mut painted) = (0.0, 0.0_f64, 0_usize);
+        let (mut wet, mut set) = (0_usize, 0_usize);
         let mut light = [0.0_f64; 3];
         for row in area.top..area.top + area.height {
             for column in area.left..area.left + area.width {
@@ -388,7 +389,11 @@ impl Studio {
                 let thickness = f64::from(canvas.thickness(index));
                 total += thickness;
                 most = most.max(thickness);
-                painted += usize::from(thickness > 0.0);
+                if let Some(wetness) = canvas.wetness(index, self.clock) {
+                    painted += 1;
+                    wet += usize::from(wetness >= 1.0);
+                    set += usize::from(wetness <= 0.0);
+                }
                 for (sum, band) in light.iter_mut().zip(canvas.color(index)) {
                     *sum += f64::from(band);
                 }
@@ -396,12 +401,25 @@ impl Studio {
         }
         let cells = f64::from(area.width) * f64::from(area.height);
         let [r, g, b] = to_bytes(light.map(|sum| (sum / cells) as f32));
+        let share = |cells: usize| cells as f64 / painted.max(1) as f64 * 100.0;
+        let wetness = if !self.header.constraints {
+            "paint does not dry here; each group of strokes blends or covers, as you say".to_owned()
+        } else if painted == 0 {
+            "there is no paint".to_owned()
+        } else {
+            format!(
+                "{:.0}% of the paint on top is wet and blends, {:.0}% is setting and blends \
+                 less, {:.0}% is set and can be painted over cleanly",
+                share(wet),
+                share(painted - wet - set),
+                share(set)
+            )
+        };
         Ok(format!(
             "Paint thickness: {:.0} micrometers on average, {:.0} at most.\n\
              Covered with paint: {:.0}%.\n\
              Average color, before lighting: #{r:02x}{g:02x}{b:02x}.\n\
-             Wetness: not known. This engine does not simulate drying yet; \
-             every stroke covers what is beneath it without mixing.\n\
+             Wetness: {wetness}.\n\
              Paint clock: {}.",
             total / cells * 1e6,
             most * 1e6,
@@ -506,6 +524,7 @@ impl Studio {
         for (index, group) in passage.passage.iter().enumerate() {
             if let (Some(&color), Some((_, preview))) = (colors.get(first), marks.get(first))
                 && !group.strokes.is_empty()
+                && !preview.bare
                 && kit::plainly_differ(color, preview.color)
             {
                 tints.push_str(&format!(

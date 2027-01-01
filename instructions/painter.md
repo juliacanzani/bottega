@@ -6,7 +6,11 @@ If you are told what the die shows, it chooses your picture. Before your first s
 
 How the paint behaves today:
 
-- Every stroke covers what is beneath it. Colors do not blend on the canvas, so mix them on the brush: name several pigments and their parts.
+- Paint blends while it is wet. A stroke over wet paint lifts a little of it, drags it along for about half the brush's width and lays it down again: yellow over wet blue turns green, and cream over a wet dark goes dirty. Painting takes no time, so everything since your last wait is still wet.
+- To cover cleanly, let what is beneath dry first: wait two days (2880 minutes) after full strokes, longer after thicker ones. Waiting costs one turn however long it is. So lay the large masses, blend them, wait, then paint what stands on top with crisp edges. Probe tells how wet a place is.
+- To soften an edge between two colors, or turn bands into one smooth change, stroke across it while both are wet with a clean brush and no paint: leave out pigments and load. One close zigzag across the edge works best, its turns a quarter of the brush's width apart and reaching three quarters of a width to either side; then a few light strokes along the edge smooth it. Separate strokes up and down leave a comb of fingers. The brush gets dirty from what it lifts. A used brush without fresh paint lays down what is still on it.
+- If the studio says that paint does not dry, each group of strokes covers cleanly unless you give it "blend": true.
+- Mix colors on the brush: name several pigments and their parts.
 - Paint thins as the brush empties, and the ground or the color below starts to show through. Long strokes need more paint or a second stroke.
 - The brush leaves ridges along its path, and they catch the light. The direction of a stroke shows, so let it follow the form.
 - Points say where the middle of the brush goes. A round brush reaches half its width past them on every side, ends included, and leaves round ends. The flat brush is always held across its path: it reaches half its width to either side, and its ends are square and stop just past the last point. To fill a shape cleanly, keep the points half a width inside its edge, or follow the edge with a stroke. The canvas's own border is different: run strokes past it, or it stays bare.
@@ -16,7 +20,7 @@ How the paint behaves today:
 - If the studio numbers your brushes, they stay dirty. A new color on a used brush is tinted by what is left of the old one, and a little dark paint spoils a light color: blue left on the brush turns a cream green. Dark over light hardly shows. So keep some brushes for lights and others for darks, work from light to dark on one brush, or clean it. One call to clean takes as many brushes as you name, so clean several at once. Each result says what is on your brushes, and a preview shows the color you will really get.
 - Ridges of what lies beneath show through thin paint laid over them, and less through thick.
 - The standard light barely changes a color. White paint is slightly warm. It hides a dark color almost fully from about 0.05 mm, half of what a full brush lays; thinner than that, the dark shows.
-- Nothing can be undone. To change something, paint over it.
+- Nothing can be undone. To change something, paint over it once it has dried.
 
 About color:
 

@@ -3,11 +3,13 @@
 use bottega_score::{Cleaning, Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
-use crate::brush::Brushes;
+use crate::brush::{Brushes, Paint};
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
-use crate::contact::{Footprint, Pose, contact_length, farthest, half_length, press, spread};
-use crate::force::{Load, Scratch, deposit};
+use crate::contact::{
+    Footprint, LANES, Pose, contact_length, farthest, half_length, press, spread,
+};
+use crate::force::{Load, Press, Scratch, exchange};
 use crate::noise::mix;
 
 /// Distance between presses, as a fraction of half the contact's length. Close
@@ -44,7 +46,9 @@ impl<'a> Performance<'a> {
     /// Sets up the bare support.
     pub fn new(header: &Header, library: &'a Library) -> Result<Self, PerformError> {
         let surface = find(&library.surfaces, "surface", &header.support)?;
-        find(&library.media, "medium", &header.medium)?;
+        let medium = find(&library.media, "medium", &header.medium)?;
+        // Without constraints nothing dries (D29).
+        let drying = header.constraints.then(|| medium.clone());
         let [columns, rows] =
             [header.width, header.height].map(|side| (side / header.cell).round());
         if columns * rows > MOST_CELLS {
@@ -56,7 +60,7 @@ impl<'a> Performance<'a> {
             seed: header.seed,
             marks: 0,
             pigments: Vec::new(),
-            canvas: Canvas::new(grid, header.cell, surface, header.seed),
+            canvas: Canvas::new(grid, header.cell, surface, drying, header.seed),
             brushes: Brushes::default(),
         })
     }
@@ -68,17 +72,41 @@ impl<'a> Performance<'a> {
         for (name, _) in &mark.pigments {
             find(&self.library.pigments, "pigment", name)?;
         }
-        let paint = self.brushes.take(mark, tool, self.canvas.cell);
+        let paint = self.brushes.load(mark, tool);
+        let pigments = paint.shares.iter();
+        let pigments = pigments
+            .map(|(name, share)| (self.plane(name), *share))
+            .collect();
+        for (name, _) in &paint.lifted {
+            self.plane(name);
+        }
+        let planes = self.pigments.len();
         let mut load = Load {
-            volume: mark.load,
-            pigments: paint
-                .iter()
-                .map(|(name, share)| (self.plane(name), *share))
-                .collect(),
+            volume: paint.volume,
+            pigments,
+            lifted: vec![0.0; LANES * planes],
         };
+        for (name, lanes) in &paint.lifted {
+            let plane = self.plane(name);
+            for (lane, volume) in lanes.iter().enumerate() {
+                load.lifted[lane * planes + plane] = *volume;
+            }
+        }
         self.marks += 1;
         let seed = mix(self.seed, i64::from(self.marks));
         perform_mark(&mut self.canvas, mark, tool, self.marks, seed, &mut load);
+        let lifted = self.pigments.iter().enumerate().map(|(plane, name)| {
+            let lanes = std::array::from_fn(|lane| load.lifted[lane * planes + plane]);
+            (name.clone(), lanes)
+        });
+        let left = Paint {
+            volume: load.volume,
+            shares: paint.shares,
+            lifted: lifted
+                .filter(|(_, lanes): &(_, [f64; LANES])| lanes.iter().any(|&v| v > 0.0))
+                .collect(),
+        };
+        self.brushes.keep(mark, left);
         Ok(())
     }
 
@@ -163,15 +191,19 @@ fn perform_mark(
             traveled: touch.traveled,
         };
         press(tool, &pose, canvas.cell, seed, &mut footprint);
-        deposit(
-            canvas,
-            number,
-            load,
-            touch.released,
-            &footprint,
-            tool.hiding_thickness,
-            &mut scratch,
-        );
+        let what = Press {
+            released: touch.released,
+            let_go: 1.0 - (-touch.distance / tool.carry_length).exp(),
+            lift: if mark.blends {
+                let whole = contact_length(tool, touch.pressure);
+                tool.lift * touch.pressure * touch.distance / whole
+            } else {
+                0.0
+            },
+            now: mark.start as f32,
+            hiding_thickness: tool.hiding_thickness,
+        };
+        exchange(canvas, number, load, &what, &footprint, &mut scratch);
     }
 }
 
@@ -189,6 +221,9 @@ struct Touch {
     /// Distance from the start of the mark, in meters.
     traveled: f64,
     pressure: f64,
+    /// How far the tool drags before the next press, in meters. A dab counts as
+    /// far as its contact is long.
+    distance: f64,
     /// Share of the paint on the tool that it gives up.
     released: f64,
 }
@@ -201,6 +236,7 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
     let yielded =
         |pressure: f64, distance: f64| distance * spread(tool, pressure) / tool.release_length;
     let mut touches = Vec::new();
+    // Distance along the mark, pressure, and distance dragged.
     let mut contact: Vec<(f64, f64, f64)> = Vec::new();
     let mut next = Some(0.0);
     while let Some(traveled) = next {
@@ -214,23 +250,27 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
             } else {
                 contact_length(tool, pressure)
             };
-            contact.push((traveled, pressure, yielded(pressure, distance)));
+            contact.push((traveled, pressure, distance));
         }
         if pressure > 0.0 && next.is_some() {
             continue;
         }
         // The tool has lifted. Touching down gives up paint before any travel,
         // so a contact gives up at least what a dab as firm would.
-        let total: f64 = contact.iter().map(|press| press.2).sum();
+        let total: f64 = contact.iter().map(|press| yielded(press.1, press.2)).sum();
         let dab = contact
             .iter()
             .map(|press| yielded(press.1, contact_length(tool, press.1)))
             .fold(0.0, f64::max);
         let more = if total < dab { dab / total } else { 1.0 };
-        touches.extend(contact.drain(..).map(|(traveled, pressure, given)| Touch {
-            traveled,
-            pressure,
-            released: 1.0 - (-given * more).exp(),
+        touches.extend(contact.drain(..).map(|(traveled, pressure, distance)| {
+            let distance = distance * more;
+            Touch {
+                traveled,
+                pressure,
+                distance,
+                released: 1.0 - (-yielded(pressure, distance)).exp(),
+            }
         }));
     }
     touches

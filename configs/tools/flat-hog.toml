@@ -8,4 +8,6 @@ groove_spacing = 0.0006 # the same bristle as the round hog brushes
 groove_depth = 0.75
 release_length = 0.15
 hiding_thickness = 6.0e-5
+lift = 2.0e-5
+carry_length = 0.006
 remnant = 0.02          # no measurement was found

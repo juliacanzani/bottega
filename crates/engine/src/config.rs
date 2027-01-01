@@ -36,6 +36,12 @@ pub struct Tool {
     /// Thickness of paint that hides 63% of the relief it is laid over, in
     /// meters. The hairs press paint into valleys and wipe it off ridges.
     pub hiding_thickness: f64,
+    /// Wet paint the tool lifts where it touches once at full pressure, in
+    /// meters of thickness.
+    pub lift: f64,
+    /// Distance over which the hairs let go of 63% of the paint they lifted, in
+    /// meters.
+    pub carry_length: f64,
     /// Old paint that stays when the tool is given another color, as a fraction
     /// of a full load.
     pub remnant: f64,
@@ -50,6 +56,23 @@ pub struct Medium {
     pub refractive_index: f32,
     /// Of the paint surface below the size of a cell, 0 to 1.
     pub roughness: f32,
+    /// Time until a layer 100 µm thick is dry to the touch, in seconds.
+    pub touch_dry: f32,
+    /// How that time grows with thickness, as a power of it.
+    pub drying_power: f32,
+    /// Share of that time for which paint stays fully wet.
+    pub open: f32,
+    /// Share of that time after which no brush can lift it.
+    pub set: f32,
+}
+
+impl Medium {
+    /// How wet paint still is, from 1 to 0, by its age in seconds and its
+    /// thickness in meters.
+    pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
+        let dry = self.touch_dry * (thickness / 1.0e-4).powf(self.drying_power);
+        ((self.set - age / dry) / (self.set - self.open)).clamp(0.0, 1.0)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -11,7 +11,7 @@ mod write;
 pub use append::check_append_only;
 pub use kurbo::BezPath;
 pub use parse::parse;
-pub use write::{Preview, append, append_cleaning, new_file};
+pub use write::{Preview, SEE_THROUGH, append, append_cleaning, new_file};
 
 /// Namespace of every attribute the engine reads.
 pub const NAMESPACE: &str = "urn:bottega:painting:1";
@@ -65,12 +65,16 @@ pub struct Mark {
     /// the mark is made with a clean brush.
     pub brush: Option<u32>,
     /// Pigment names and their parts by volume, as mixed. A used brush adds what
-    /// is left on it.
+    /// is left on it. Empty if it was not loaded, and is used as it is.
     pub pigments: Vec<(String, f64)>,
     /// Volume of paint on the tool at contact, in cubic meters, old paint
-    /// included.
+    /// included. 0 if it was not loaded.
     pub load: f64,
     pub pressure: Pressure,
+    /// Whether it lifts wet paint from beneath. With constraints on it always
+    /// does, and time decides what is wet. With them off nothing dries, so each
+    /// mark says.
+    pub blends: bool,
     /// When the mark starts on the paint clock, in seconds.
     pub start: f64,
 }

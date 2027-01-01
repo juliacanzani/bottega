@@ -129,6 +129,7 @@ fn what_is_written_reads_back_and_only_adds() {
         color: [79, 90, 184],
         width: 0.012,
         round: true,
+        bare: false,
     };
     let marks: Vec<_> = example.marks.iter().map(|m| (m.clone(), preview)).collect();
     let once = append(&empty, &marks);
@@ -160,6 +161,7 @@ fn brushes_have_numbers_and_can_be_cleaned() {
         color: [0; 3],
         width: 0.012,
         round: true,
+        bare: false,
     };
     let mut mark = painting.marks[0].clone();
     let early = append(&cleaned, &[(mark.clone(), preview)]);

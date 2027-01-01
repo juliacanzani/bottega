@@ -241,7 +241,10 @@ fn instructions(studio: &Studio, turns: u32) -> String {
         header.support,
         match studio.kit() {
             Some(_) => " Choose your tubes of paint before you preview or paint.",
-            None => "",
+            None => {
+                " Paint does not dry: each group of strokes covers what is beneath it, or blends \
+                 with it if you say so."
+            }
         },
     )
 }
@@ -318,13 +321,19 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         tool::<Probe>(
             "probe",
-            "Measure the paint in a region: thickness, cover and color.".to_owned(),
+            "Measure the paint in a region: thickness, cover, color and how wet it is.".to_owned(),
         ),
         tool::<Wait>(
             "wait",
-            "Let time pass on the paint clock. Painting itself takes no time. Drying is not \
-             simulated yet."
-                .to_owned(),
+            if header.constraints {
+                "Let time pass on the paint clock, so that paint dries. Painting itself takes no \
+                 time. Paint as thick as a full brush lays it blends fully for about a day and \
+                 can be painted over cleanly after two; half as thick, in about two thirds of \
+                 that time."
+            } else {
+                "Let time pass on the paint clock. Paint does not dry here, so it changes nothing."
+            }
+            .to_owned(),
         ),
         tool::<Note>(
             "note",
