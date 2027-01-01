@@ -19,15 +19,12 @@ pub struct Optics {
 
 impl Optics {
     /// From the color of an opaque layer and how strongly it scatters.
-    pub fn from_masstone(masstone: Band, scattering: f32) -> Self {
-        let k = masstone.map(|r| {
-            let r = r.clamp(*REFLECTANCE.start(), *REFLECTANCE.end());
-            scattering * (1.0 - r) * (1.0 - r) / (2.0 * r)
+    pub fn from_masstone(masstone: Band, scattering: Band) -> Self {
+        let k = std::array::from_fn(|band| {
+            let r = masstone[band].clamp(*REFLECTANCE.start(), *REFLECTANCE.end());
+            scattering[band] * (1.0 - r) * (1.0 - r) / (2.0 * r)
         });
-        Self {
-            k,
-            s: [scattering; 3],
-        }
+        Self { k, s: scattering }
     }
 
     pub fn add(&mut self, other: &Self, amount: f32) {
@@ -82,7 +79,7 @@ mod tests {
 
     fn layer(thickness: f32) -> Band {
         let mut sum = Optics::default();
-        sum.add(&Optics::from_masstone(BLUE, 1.0), thickness);
+        sum.add(&Optics::from_masstone(BLUE, [1.0; 3]), thickness);
         sum.over([0.8; 3])
     }
 

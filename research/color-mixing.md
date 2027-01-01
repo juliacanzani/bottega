@@ -2,7 +2,7 @@
 
 Compiled 2027-01-01. Section 1 summarizes one source suggested by Julia, from
 text she supplied; the page itself was not fetched. Section 2 was measured in
-engine 0.2.2 and will change when the engine or its pigments do.
+engine 0.4.0 and will change when the engine or its pigments do.
 
 ## 1. Old Masters Academy, "Basic rules of mixing oil paints"
 
@@ -24,42 +24,80 @@ A teaching article. It gives no measurements or sources. Its advice:
   for underpainting, which is opaque and cooler, and glaze over that.
 - Darken a color with its complement and not with black.
 
-## 2. Measured in engine 0.2.2
+## 2. Measured in engine 0.4.0
 
 Color of a thick layer of each mix, as OKLCh: lightness and chroma times 100.
+Pigments come from measured paints since this version; section 3 says how.
 
 **Tint strength.** Lightness of 1 part pigment in N parts titanium white.
 
 | Pigment | Alone | 1:1 | 1:4 | 1:16 | 1:64 |
 |---|---|---|---|---|---|
-| Ivory black | 22 | 43 | 59 | 75 | 86 |
-| Phthalo blue | 26 | 47 | 62 | 76 | 86 |
-| Alizarin crimson | 27 | 51 | 64 | 77 | 87 |
-| Burnt umber | 29 | 48 | 64 | 78 | 88 |
-| Ultramarine | 31 | 50 | 64 | 78 | 88 |
-| Burnt sienna | 43 | 62 | 75 | 86 | 92 |
-| Cadmium red | 53 | 59 | 66 | 76 | 85 |
-| Yellow ochre | 63 | 77 | 85 | 92 | 95 |
-| Cadmium yellow | 80 | 86 | 90 | 94 | 96 |
+| Phthalo blue | 21 | 36 | 50 | 65 | 77 |
+| Ivory black | 22 | 38 | 54 | 70 | 83 |
+| Burnt umber | 26 | 49 | 65 | 79 | 88 |
+| Ultramarine | 32 | 50 | 62 | 75 | 85 |
+| Alizarin crimson | 37 | 55 | 66 | 78 | 87 |
+| Burnt sienna | 44 | 60 | 73 | 84 | 91 |
+| Cadmium red | 55 | 60 | 67 | 78 | 86 |
+| Yellow ochre | 61 | 70 | 79 | 87 | 92 |
+| Cadmium yellow | 85 | 86 | 88 | 91 | 94 |
 
 **Darkening a green** (phthalo blue 1, cadmium yellow 8).
 
 | Added | Lightness | Chroma | Hue |
 |---|---|---|---|
-| Nothing | 54 | 13 | 138 |
-| Cadmium red, 1 part | 43 | 7 | 124 |
-| Cadmium red, 3 parts | 38 | 4 | 82 |
-| Ivory black, 1 part | 47 | 10 | 136 |
-| Ivory black, 3 parts | 40 | 7 | 132 |
+| Nothing | 64 | 19 | 136 |
+| Cadmium red, 1 part | 59 | 17 | 134 |
+| Cadmium red, 3 parts | 54 | 13 | 131 |
+| Ivory black, 1 part | 60 | 17 | 135 |
+| Ivory black, 3 parts | 54 | 15 | 133 |
 
-At like lightness the complement and black dull this green about equally; the
-complement also turns it toward brown. The advice against black does not hold
-here.
+At like lightness the complement and black dull this green about equally. The
+advice against black does not hold here.
 
-**Number of pigments,** in equal parts: cadmium red alone has chroma 20; with
-cadmium yellow 20; with ultramarine added 4; with all of burnt sienna, phthalo
-blue and alizarin added 1. What is mixed matters more than how many.
+**A gray from ultramarine and burnt umber,** in 8 parts white to 1 of
+ultramarine: chroma 4 with 1 part umber (a teal gray), 2 with 2 parts, 1 with 3.
 
-**Transparency,** by eye from thin strokes over five grounds: alizarin crimson
-and phthalo blue let the ground glow through; cadmium red and titanium white
-mostly cover. Glazing therefore works already, over paint that counts as dry.
+**Number of pigments,** in equal parts: cadmium red alone has chroma 18; with
+cadmium yellow 17; with ultramarine added 8. What is mixed matters more than how
+many.
+
+**Transparency** was judged by eye in engine 0.2.2 and not again since: alizarin
+crimson and phthalo blue let the ground glow through; cadmium red and titanium
+white mostly cover.
+
+## 3. How the pigments were fitted
+
+Data: [data/michael-harding-oils.json](data/michael-harding-oils.json). Each
+masstone is the measured one. Scattering, relative to white, is then the only
+unknown, and the measured color of one part in ten by weight fixes it.
+
+One scattering value for all three bands does not work for transparent paints.
+Their masstones are close to gray, while their tints are vivid: ultramarine has
+a chroma of 17 alone and 65 in a dark tint. The one-tenth mixes then miss by 35
+(CIEDE2000) for phthalo blue, 19 for ultramarine and 6 to 9 for most others.
+A value per band fixes this within three bands:
+
+| Pigment | One tenth, before | One tenth, now | All tints, now |
+|---|---|---|---|
+| Phthalo blue (PB15:3) | 14.4 | 4.6 | 5.9 |
+| Alizarin crimson | 1.4 | 0.1 | 1.0 |
+| Burnt sienna | 11.1 | 0.2 | 1.7 |
+| Burnt umber | 5.5 | 0.1 | 1.2 |
+| Cadmium red | 10.3 | 0.3 | 0.9 |
+| Cadmium yellow | 5.3 | 2.4 | 2.3 |
+| Ivory black | 10.6 | 0.1 | 1.9 |
+| Ultramarine | 9.7 | 0.8 | 3.3 |
+| Yellow ochre | 7.7 | 0.1 | 1.0 |
+
+"All tints" is the mean distance from each measured tint to the nearest mix the
+engine can make, since their shares of paint are not known.
+
+- Phthalo blue and cadmium yellow miss because their colors lie outside sRGB,
+  which the three bands cannot show. Their scattering was also held to at most
+  5 times that of white; beyond that it grows without improving the match.
+- Shares are by weight and the engine mixes by volume. All paints are taken to
+  be equally dense, so parts in a painting file are best read as weights.
+- Only mixes with white were measured. Mixes between colors are the model's
+  guess.

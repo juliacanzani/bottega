@@ -187,7 +187,7 @@ fn configs_refuse_typos_and_bad_values() {
             .unwrap_err()
             .to_string()
     };
-    assert!(problem("masstone = \"#112233\"\nscatering = 1.0").contains("scatering"));
-    assert!(problem("masstone = \"blue\"\nscattering = 1.0").contains("not a color"));
-    assert!(problem("masstone = \"#112233\"\nscattering = -1.0").contains("out of range"));
+    assert!(problem("masstone = \"#112233\"\nscatering = [1, 1, 1]").contains("scatering"));
+    assert!(problem("masstone = \"blue\"\nscattering = [1, 1, 1]").contains("not a color"));
+    assert!(problem("masstone = \"#112233\"\nscattering = [1, -1, 1]").contains("out of range"));
 }

@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "bottega"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-engine"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "bottega-score",
  "bytemuck",
@@ -178,6 +178,7 @@ dependencies = [
  "kurbo",
  "rayon",
  "serde",
+ "serde_json",
  "thiserror",
  "toml",
  "wgpu",
@@ -185,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-score"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "kurbo",
  "roxmltree",
@@ -194,7 +195,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-studio"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "base64",
  "bottega-engine",

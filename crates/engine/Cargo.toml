@@ -16,3 +16,6 @@ serde = { version = "1.0.230", features = ["derive"] }
 thiserror.workspace = true
 toml = "1.2.3"
 wgpu = "31.0.1"
+
+[dev-dependencies]
+serde_json = "1"

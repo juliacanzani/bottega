@@ -1,3 +1,6 @@
-# Set by eye, not measured.
-masstone = "#f7f6f1"
-scattering = 1.2e5
+# Masstone measured: Michael Harding 101 Titanium White No.1 in safflower oil
+# (PW6). Scattering set by eye, and the scale for every other pigment's.
+# Data: research/data/michael-harding-oils.json, CC BY-NC 4.0, measurements by
+# artistpigments.org, paint samples courtesy of Michael Harding.
+masstone = "#f8f3e1"
+scattering = [1.2e5, 1.2e5, 1.2e5]

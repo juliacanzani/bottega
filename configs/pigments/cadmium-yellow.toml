@@ -1,3 +1,7 @@
-# Set by eye, not measured.
-masstone = "#efb02c"
-scattering = 6.0e4
+# Masstone measured: Michael Harding 402 Cadmium Yellow (PY35).
+# Scattering fitted in each band so that one part in ten by weight, the rest
+# white, lands near its measured color, taking all paints to be equally dense.
+# Data: research/data/michael-harding-oils.json, CC BY-NC 4.0, measurements by
+# artistpigments.org, paint samples courtesy of Michael Harding.
+masstone = "#ffc700"
+scattering = [6.00e5, 4.56e5, 7.68e3]
