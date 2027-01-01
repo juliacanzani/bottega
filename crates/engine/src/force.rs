@@ -33,6 +33,8 @@ pub struct Press {
     /// On the paint clock, in seconds.
     pub now: f32,
     pub hiding_thickness: f64,
+    /// How strongly it stirs wet paint in place of covering it, or 0.
+    pub stirs: f64,
 }
 
 /// Room for working out one press, kept so that each press need not ask for
@@ -70,7 +72,7 @@ pub fn exchange(
     shares.extend(footprint.cells.iter().map(|&(x, y, share, lane)| {
         lanes[lane] += share;
         on_canvas(x, y).map_or(share, |index| {
-            canvas.open(index, mark, press.now);
+            canvas.open(index, mark, press.now, press.stirs > 0.0);
             let standing = f64::from(canvas.standing(index));
             share
                 * (-standing / press.hiding_thickness)
@@ -106,12 +108,15 @@ pub fn exchange(
         }
         let lane = lane * pigments..(lane + 1) * pigments;
         let held = &mut load.lifted[lane.clone()];
-        canvas.lift(
-            index,
-            (press.lift * even) as f32,
-            press.now,
-            |pigment, thickness| held[pigment] += f64::from(thickness) * cell_area,
-        );
+        let take = |pigment: usize, thickness: f32| {
+            held[pigment] += f64::from(thickness) * cell_area;
+        };
+        if press.stirs > 0.0 {
+            let share = 1.0 - (-press.stirs * even).exp();
+            canvas.stir(index, share as f32, press.now, take);
+        } else {
+            canvas.lift(index, (press.lift * even) as f32, press.now, take);
+        }
         for (pigment, &thickness) in given[lane].iter().enumerate() {
             if thickness > 0.0 {
                 canvas.lay(index, pigment, thickness * even as f32);

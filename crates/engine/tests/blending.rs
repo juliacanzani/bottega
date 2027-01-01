@@ -14,7 +14,7 @@ fn library() -> Library {
             library.add($kind, $name, text).unwrap();
         )*};
     }
-    add!(Kind::Tool, "tools", "round-hog", "flat-hog");
+    add!(Kind::Tool, "tools", "round-hog", "flat-hog", "soft-blender");
     add!(Kind::Medium, "media", "oil");
     add!(Kind::Surface, "surfaces", "primed-canvas");
     add!(
@@ -178,6 +178,50 @@ fn paint_still_blends_after_many_strokes_over_one_place() {
     };
     let (first, last) = (lifted_after(0), lifted_after(10));
     assert!(last > 0.7 * first, "{last} against {first}");
+}
+
+#[test]
+fn a_soft_brush_evens_out_an_edge_and_loses_no_paint() {
+    let bands = [
+        (
+            "M 0.008 0.014 h 0.044",
+            "ultramarine 1, titanium-white 3",
+            3e-7,
+            2,
+            0.0,
+        ),
+        ("M 0.008 0.026 h 0.044", "titanium-white 1", 3e-7, 3, 0.0),
+    ];
+    // Small circles along the edge, half a brush's width apart.
+    let circles: Vec<String> = (0..=24)
+        .map(|k| {
+            let (sin, cos) = (f64::from(k) * std::f64::consts::FRAC_PI_4).sin_cos();
+            let along = 0.018 + 0.009 * f64::from(k) / 8.0 - 0.005 * cos;
+            format!("{along} {}", 0.02 + 0.005 * sin)
+        })
+        .collect();
+    let circles = format!("M {}", circles.join(" L "));
+    // Steepest change from one millimeter to the next, going down.
+    let steepest = |canvas: &Canvas| {
+        let down: Vec<f32> = (14..28)
+            .map(|y| color(canvas, 0.03, f64::from(y) / 1e3)[0])
+            .collect();
+        down.windows(2)
+            .map(|p| (p[1] - p[0]).abs())
+            .fold(0.0, f32::max)
+    };
+    let mut painting = painting("round-hog", 2e-4, &bands);
+    let (before, _) = run(&painting);
+    let mut blend = painting.marks[0].clone();
+    (blend.tool, blend.brush) = ("soft-blender".to_owned(), Some(1));
+    (blend.pigments, blend.load) = (Vec::new(), 0.0);
+    blend.path = bottega_score::BezPath::from_svg(&circles).unwrap();
+    painting.marks.push(blend);
+    let (after, held) = run(&painting);
+    let (sharp, soft) = (steepest(&before), steepest(&after));
+    assert!(soft < 0.6 * sharp, "{soft} against {sharp}");
+    let total = (after.paint_volume() + held) / before.paint_volume();
+    assert!((total - 1.0).abs() < 1e-3, "{total}");
 }
 
 #[test]

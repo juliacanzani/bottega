@@ -4,6 +4,7 @@
 shape = "flat"
 width = 0.012
 light_touch = 0.75      # a flat narrows little when pressed lightly
+edge = 0.08
 groove_spacing = 0.0006 # the same bristle as the round hog brushes
 groove_depth = 0.75
 release_length = 0.15

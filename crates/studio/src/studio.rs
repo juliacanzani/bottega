@@ -107,6 +107,10 @@ pub struct Probe {
 pub struct Wait {
     /// How long to wait, in minutes of paint time.
     pub minutes: f64,
+    /// Brushes to clean in the meantime, such as ["round-hog 1"]. This takes no
+    /// further turn.
+    #[serde(default)]
+    pub clean: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -445,9 +449,21 @@ impl Studio {
 
     /// Cleans brushes, which takes paint time but lays no mark.
     pub fn clean(&mut self, clean: &Clean) -> Result<String, String> {
-        let kit = self.kit.as_ref().ok_or("there is no such tool")?;
+        let (count, seconds) = self.wash(&clean.brushes)?;
+        self.clock += seconds;
+        Ok(format!(
+            "Cleaned {count}. The paint clock is at {}.{}",
+            time(self.clock),
+            self.state(self.performance.brushes())
+        ))
+    }
+
+    /// Cleans brushes where the clock stands. Returns how many, in words, and
+    /// how long it takes.
+    fn wash(&mut self, names: &[String]) -> Result<(String, f64), String> {
+        let kit = self.kit.as_ref().ok_or("brushes are always clean here")?;
         let mut brushes = Vec::new();
-        for name in &clean.brushes {
+        for name in names {
             let brush = kit.brush(name)?;
             if !brushes.contains(&brush) {
                 brushes.push(brush);
@@ -469,13 +485,8 @@ impl Studio {
             .clean(&cleaning)
             .map_err(|e| e.to_string())?;
         let count = cleaning.brushes.len();
-        self.clock += CLEANING * count as f64;
-        Ok(format!(
-            "Cleaned {count} {}. The paint clock is at {}.{}",
-            if count == 1 { "brush" } else { "brushes" },
-            time(self.clock),
-            self.state(self.performance.brushes())
-        ))
+        let brushes = if count == 1 { "brush" } else { "brushes" };
+        Ok((format!("{count} {brushes}"), CLEANING * count as f64))
     }
 
     /// Moves the paint clock forward.
@@ -485,8 +496,23 @@ impl Studio {
                 "minutes must be above 0 and at most {LONGEST_WAIT}, which is a year"
             ));
         }
-        self.clock += wait.minutes * 60.0;
-        Ok(format!("The paint clock is at {}.", time(self.clock)))
+        let mut seconds = wait.minutes * 60.0;
+        let mut cleaned = String::new();
+        if !wait.clean.is_empty() {
+            let (count, cleaning) = self.wash(&wait.clean)?;
+            cleaned = format!("Cleaned {count}. ");
+            seconds = seconds.max(cleaning);
+        }
+        self.clock += seconds;
+        let brushes = if cleaned.is_empty() {
+            String::new()
+        } else {
+            self.state(self.performance.brushes())
+        };
+        Ok(format!(
+            "{cleaned}The paint clock is at {}.{brushes}",
+            time(self.clock)
+        ))
     }
 
     pub fn note(&self, note: &Note, turn: u32) -> Result<String, String> {

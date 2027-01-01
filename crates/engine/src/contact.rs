@@ -15,10 +15,8 @@ const CLUMP: f64 = 5.0;
 const DRIFT: f64 = 2.5;
 /// Share of a groove's depth that is lost where hairs lie closest. By eye.
 const UNEVENNESS: f64 = 0.7;
-/// Part of the radius over which the edge fades out. By eye.
-const EDGE: f64 = 0.3;
-/// The same for the sides of a flat tool, which are crisper. By eye.
-const FLAT_EDGE: f64 = 0.08;
+/// Part of a flat tool's contact over which its front and back fade out. By eye.
+const FRONT: f64 = 0.3;
 /// Length of a flat tool's contact as a fraction of its width. By eye.
 const FLAT_LENGTH: f64 = 0.25;
 
@@ -103,11 +101,11 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
                 kurbo::Point::new((x as f64 + 0.5) * cell, (y as f64 + 0.5) * cell) - pose.at;
             let fade = |distance: f64, edge: f64| ease(((1.0 - distance) / edge).clamp(0.0, 1.0));
             let edge = match tool.shape {
-                Shape::Round => fade(offset.hypot() / radius, EDGE),
+                Shape::Round => fade(offset.hypot() / radius, tool.edge),
                 Shape::Flat => {
                     let across = pose.heading.cross(offset).abs() / radius;
                     let along = pose.heading.dot(offset).abs() / half_length;
-                    fade(across, FLAT_EDGE) * fade(along, EDGE)
+                    fade(across, tool.edge) * fade(along, FRONT)
                 }
             };
             if edge <= 0.0 {

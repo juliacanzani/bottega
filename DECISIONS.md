@@ -96,6 +96,9 @@ Last updated 2027-01-01.
 | 86 | Once paint blends, brushes get their bundles of hairs before painters get generated strokes, since a passage of many strokes repeats whatever is too regular in one. Adds to decision 80. | Julia agreed |
 | 87 | With constraints off nothing dries, and the painter chooses whether strokes blend with the paint they overlap or cover it. They cover unless told otherwise, and strokes without paint always blend. With constraints on, time decides. | Julia |
 | 88 | Notes cost no turn, and can be left even after the last one, until the painter finishes. Changes decision 13. | Julia |
+| 89 | A soft round brush for blending joins the kit, two of them, after a painter could not get smooth changes from the hog brushes. It stirs a share of the wet paint beneath, where a hog brush lifts some and lays it on top. | Julia agreed |
+| 90 | Painters may clean brushes during a wait, in the same turn. Cleaning on its own still costs one. Adds to decision 70. | Julia agreed |
+| 91 | Painters are told to blend in small overlapping circles, not a zigzag. In trials a zigzag left scallops with either kind of brush and circles left none. | Julia |
 
 ## Open
 
