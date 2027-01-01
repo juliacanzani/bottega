@@ -685,3 +685,40 @@ fn a_painter_has_only_the_tubes_it_chose() {
     let kept = band("round-hog 2", "ultramarine", 1);
     assert!(!painter.call("paint", kept).failed);
 }
+
+#[test]
+fn slips_that_can_only_mean_one_thing_do_not_cost_a_passage() {
+    let mut painter = Painter::start(20);
+    // Far past every border, as a sweep to cover the canvas may go.
+    let mut passage = stroke(json!([[-390, 50], [790, 50], [790, 590], [200, -290]]));
+    passage["passage"][0]["pigments"] = json!({ "ultramarine": 1, "ivory-black": 0 });
+    passage["passage"][0]["strokes"][0]["pressure"] = json!([1, 1.0001, 1.01, 0.5]);
+    for tool in ["preview", "paint"] {
+        let answer = painter.call(tool, passage.clone());
+        assert!(!answer.failed, "{}", answer.text);
+        assert!(answer.text.contains("Paints with 0 parts were left out."));
+        assert!(answer.text.contains("was taken as 1"));
+    }
+    let painting = painter.painting();
+    assert!(painting.contains("b:pigments=\"ultramarine 1\""));
+
+    for (pointer, value) in [
+        ("/passage/0/pigments", json!({ "ultramarine": 0 })),
+        (
+            "/passage/0/pigments",
+            json!({ "ultramarine": 1, "ivory-black": -1 }),
+        ),
+        ("/passage/0/strokes/0/pressure", json!(1.02)),
+        ("/passage/0/strokes/0/pressure", json!([1, 1, 1, -0.001])),
+        ("/passage/0/strokes/0/points", json!([[20, 20], [20, 601]])),
+        (
+            "/passage/0/strokes/0/points",
+            json!([[20, -100], [200, -100]]),
+        ),
+    ] {
+        let mut wrong = passage.clone();
+        *wrong.pointer_mut(pointer).unwrap() = value.clone();
+        assert!(painter.call("paint", wrong).failed, "{pointer} {value}");
+    }
+    assert!(painter.painting() == painting);
+}

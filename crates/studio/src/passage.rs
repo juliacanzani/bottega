@@ -14,8 +14,8 @@ use serde::Deserialize;
 use crate::kit::Kit;
 use crate::mixes::{Mixes, Recipe};
 
-/// How far past the canvas's edge a stroke may go, in millimeters.
-const OVERSHOOT: f64 = 50.0;
+/// Pressure this little above 1 is taken as 1: rounding, and not a mistake.
+const SLIP: f64 = 0.01;
 /// More paint than a brush could carry, in microliters.
 const MOST_LOAD: f64 = 10_000.0;
 /// Places along a stroke where its pressure may be set.
@@ -57,8 +57,8 @@ pub struct Stroke {
     /// stop paint at an edge, stop the points half a width short of it. A flat
     /// brush is always held across its path: it reaches half its width to
     /// either side, and its ends are square and reach only an eighth of its
-    /// width past the last point. Points may lie up to 50 mm off the canvas,
-    /// which is how to cover it to its border. The line between them is
+    /// width past the last point. Points may lie off the canvas, which is how to
+    /// cover it to its border, by as much as the canvas is wide or high. The line between them is
     /// smooth; give a point twice for a sharp corner. One point alone is a dab.
     pub points: Vec<[f64; 2]>,
     /// How hard the brush is pressed, from 0 to 1: one number for the whole
@@ -77,7 +77,47 @@ pub enum Touch {
     PerPoint(Vec<f64>),
 }
 
+impl Touch {
+    fn values_mut(&mut self) -> &mut [f64] {
+        match self {
+            Self::Even(value) => std::slice::from_mut(value),
+            Self::PerPoint(values) => values,
+        }
+    }
+}
+
 impl Passage {
+    /// Sets right what can only have been meant one way, and says what.
+    pub fn tidy(&mut self) -> String {
+        let groups = self.passage.iter_mut();
+        let recipes = self.mixes.values_mut();
+        let mut empty = 0;
+        for recipe in recipes.chain(groups.map(|group| &mut group.pigments)) {
+            // One with nothing in it is still refused.
+            if recipe.values().any(|&parts| parts > 0.0) {
+                let before = recipe.len();
+                recipe.retain(|_, parts| *parts != 0.0);
+                empty += before - recipe.len();
+            }
+        }
+        let mut pressed = 0;
+        let strokes = self.passage.iter_mut().flat_map(|group| &mut group.strokes);
+        for pressure in strokes.flat_map(|stroke| stroke.pressure.values_mut()) {
+            if *pressure > 1.0 && *pressure <= 1.0 + SLIP {
+                *pressure = 1.0;
+                pressed += 1;
+            }
+        }
+        let mut said = String::new();
+        if empty > 0 {
+            said.push_str("\nPaints with 0 parts were left out.");
+        }
+        if pressed > 0 {
+            said.push_str("\nPressure just above 1 was taken as 1, the most there is.");
+        }
+        said
+    }
+
     /// The marks of the passage, all starting at `start`, or what is wrong
     /// with the first stroke that cannot be painted. A kit comes with the tubes
     /// chosen from it.
@@ -187,7 +227,8 @@ impl Stroke {
     /// The path in meters, the pressure along it, and the mean pressure.
     fn line(&self, header: &Header) -> Result<(BezPath, Pressure, f64), String> {
         let [width, height] = [header.width, header.height].map(|side| side * 1e3);
-        let reach = |at: f64, side: f64| (-OVERSHOOT..=side + OVERSHOOT).contains(&at);
+        // Far enough for any sweep past the border, and a typo is still caught.
+        let reach = |at: f64, side: f64| (-side..=2.0 * side).contains(&at);
         for (index, &[x, y]) in self.points.iter().enumerate() {
             if !reach(x, width) || !reach(y, height) {
                 return Err(format!(
