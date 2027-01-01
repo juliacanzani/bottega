@@ -74,6 +74,14 @@ Last updated 2027-01-01.
 | 64 | The repository is public since 2027-01-01. Code and notes are under the MIT license. The Michael Harding paint data, and the pigment configs fitted to it, stay under CC BY-NC 4.0 with credit. Runs stay out of the repository, since transcripts can hold account details. Changes decision 2. | Julia |
 | 65 | Two more brushes, after painters asked for them in their notes: a 12 mm flat for square ends and straight edges, always held across its path, and a 1.5 mm hairline for thin lines, 0.3 mm at the lightest touch. | Julia |
 | 66 | The critic is Claude Opus 5.6, the painters' own model. It lists what is wrong without scores. | Julia agreed |
+| 67 | A run has a kit: which brushes the painter holds and how many of each, and which tubes are on offer. Brushes are single objects, not kinds. The kit is a recorded starting condition (D30). | Julia |
+| 68 | The painter picks its tubes from those on offer, at the start, and fills its palette with them. Everything else in the kit is the run's choice. | Julia |
+| 69 | Brushes stay dirty: each remembers the paint on it, and a new color loaded onto a used brush is tinted by what was left. | Julia |
+| 70 | Cleaning is a tool and costs a turn. One call cleans every brush it names, and leaves them fully clean. | Julia |
+| 71 | Dirty brushes and the limit on tubes are constraints, so the constraints flag turns them off (D29, D42). | Julia |
+| 72 | The palette is not finite: painters pick tubes, and amounts may come later. Choosing is the first call and costs a turn. The limit is six tubes, white included, and a painter with room left may add one later for another turn. | Julia agreed |
+| 73 | The starting kit is 4 small rounds, 3 middle rounds, 2 large rounds, 2 flats and 2 hairlines. | Julia agreed |
+| 74 | The even grooves on every surface are not fixed on their own. They wait for the force and flow steps of milestone 5, which may settle them. | Julia |
 
 ## Open
 
@@ -89,6 +97,7 @@ build are numbered in PLAN.md and move here once answered.
 - A sketchbook of craft notes that carries across runs
 - The EASEL benchmark as an outside yardstick
 - Timelapses
+- A quick wipe of a brush that leaves a trace of the old color, beside full cleaning
 - A public gallery
 - Further media and supports
 - Varnishing: a clear layer applied over a finished, dry painting, for media where it makes sense (oil, perhaps acrylic). It would change gloss and how deep the colors read. It has binder and liquid but no pigment, which decision 34 does not yet allow for.

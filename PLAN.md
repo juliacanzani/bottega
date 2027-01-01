@@ -4,7 +4,7 @@ The build plan for Bottega's first scope, written as a brief for the agent
 that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
 starting. Decisions are cited here as D1, D2 and so on.
 
-Written 2027-01-01. Milestones 1 to 3 are built.
+Written 2027-01-01. Milestones 1 to 4 are built.
 
 ## What Bottega is
 
@@ -341,6 +341,147 @@ Checks:
 Read first: `research/agent-loop.md` (model judges of artwork; pairwise
 against pointwise).
 
+### Side step: a kit, a palette and dirty brushes
+
+Designed, not built. It carries out D67 to D73. Questions 19 and 20 below are
+open, and the defaults there are what gets built unless Julia says otherwise.
+
+**What the painter sees.** One new call to start with, one new tool, and small
+changes to paint. Everything else stays.
+
+| Call | Change |
+|---|---|
+| `choose_tubes` | New. `{"tubes": ["titanium-white", "ultramarine", …]}`. Painting and previewing wait until it has been called. |
+| `paint`, `preview` | `tool` names one brush of the kit, such as `small-round-hog 2`. An optional `mixes` names recipes. |
+| `clean` | New. `{"brushes": ["small-round-hog 2", "flat-hog 1"]}` |
+
+**Named mixes.** A passage may define mixes, and a mix's name then works wherever
+a pigment's does, in strokes and in other mixes:
+
+```json
+{ "mixes": { "sky": { "titanium-white": 6, "ultramarine": 1 },
+             "sky-light": { "sky": 1, "titanium-white": 1 } },
+  "passage": [{ "tool": "large-round-hog 1", "pigments": { "sky-light": 1 }, … }] }
+```
+
+Parts are by volume and a named mix counts as one paint, so `sky-light` is half
+sky and half white. Painted passages keep their mixes for later calls; previewed
+ones do not. A name can be given a new recipe, which changes nothing already
+painted, and may not be a pigment's. There is no separate tool for it, so saving
+a color costs no turn.
+
+**What stays on a brush.** Two rules:
+
+- Loading the color the brush already holds tops it up. What was on it stays.
+- Loading another color first sheds the old paint down to a remnant, as a painter
+  wipes off most of it on the rim of the palette. The rest of the load is new.
+
+Every stroke still starts with the load the painter asked for, so its thickness
+and length are as today. Only the color differs. The remnant leaves as paint is
+used and replaced, so a tint fades over several strokes by itself.
+
+The first rule alone would not work. In the last five runs the middle stroke used
+only 8 to 20% of its paint. If all the rest stayed, a new color would hardly show.
+
+The remnant is the one made-up number. The research notes describe brushes that
+carry old paint (`research/brush.md`, 7.1, 8.3 and 8.4) but none gives a measured
+amount; the nearest is a painting program that refills its brush by 5% per stamp.
+Default, by eye: a remnant of 5% of the brush's full load (0.1 mm thick over its
+width and release length), as a value in each tool's config.
+
+Small amounts matter a great deal, because dark pigments are strong:
+
+| On the brush | Loaded next | Clean | 1% left | 2% | 5% | 10% |
+|---|---|---|---|---|---|---|
+| Ultramarine | White | `#f8f3e1` | `#bfdbe1` | `#abcee0` | `#8bb7df` | `#71a0dc` |
+| Ultramarine and umber, 1:1 | Cream (12 white, 1 ochre) | `#ebca9a` | `#cac398` | `#b9bd96` | `#9dad92` | `#839b8a` |
+| White | Ultramarine and umber, 1:1 | `#302814` | `#312917` | `#312a19` | `#322d20` | `#34312a` |
+
+So going from light to dark is nearly free and dark to light is not, which is
+what real brushes teach.
+
+Five past runs replayed on paper with these rules, never cleaning. A stroke counts
+as visibly off when its color moves by more than 10 units in CIELAB:
+
+| Remnant | Strokes visibly off, one brush of each kind | With the default kit, always using the best brush |
+|---|---|---|
+| 2% | 0 to 7% | 0 to 4% |
+| 5% | 0 to 14% | 0 to 9% |
+| 10% | 2 to 22% | 2 to 16% |
+
+The first column is a painter who pays no attention, as those five had no reason
+to. The second is one who picks the best brush every time but never cleans.
+
+**Where the line is.** Carry-over from the brush's own last load comes now: it
+needs only what is on the brush. Picking paint up from the canvas needs wet paint
+and waits for the force step of milestone 5. That step adds to the same record of
+what a brush holds, so nothing here is thrown away.
+
+**Seeing the brushes.** Results of paint, preview, clean and choose_tubes end with
+one line on the brushes that are not clean, and say nothing of the others:
+
+> On the brushes: large-round-hog 1: sky. small-round-hog 2: cream, 3% from before.
+
+A preview draws each stroke in the color it will really have, working forward from
+the brushes as they are, and names the strokes that are visibly off:
+
+> passage[2] on small-round-hog 2 starts tinted: #9dad92, not the #ebca9a you mixed.
+
+Once milestone 5 lets brushes pick paint up, a flat preview can only show the
+carry-over and will have to say so.
+
+**Cleaning takes time**, one minute of paint time for each brush, by eye. It means
+nothing until paint dries. The file records when it starts.
+
+**Where things are kept** (D41):
+
+- In the painting file: which brush made each mark, and each cleaning. The engine
+  works out the tints from those, so a stroke's recipe stays what the painter asked
+  for, and D28 holds. See "Planned" in [docs/painting-file.md](docs/painting-file.md).
+- In the run record: the kit and the tubes chosen. The suggestion was to put tubes
+  and mixes in the file. They are not needed to perform it, since each mark already
+  spells out its recipe in pigments.
+- In the log of calls: named mixes, so that we can study how painters use them.
+
+**The kit** is a file in `kits/`, chosen with `bottega run --kit`: the brushes and
+how many, the tubes on offer, and how many of them may be chosen. It is not a config
+in the sense of D51, since no picture depends on it. A generated palette becomes a
+kit with its own tubes.
+
+**With constraints off** brushes are always clean and come one of each kind, all
+tubes are there, `choose_tubes` and `clean` are not offered, and marks carry no
+brush number. The same calls give the same file and picture as today. The runner
+gets the flag too; today only `bottega studio` has it.
+
+**Engine version.** Existing files have no brush numbers, and a mark without one is
+made with a clean brush, as now. So every old painting looks the same and this is
+a patch version (D52). Changing the remnant later is a minor one.
+
+**Order.** One pull request each:
+
+1. Named mixes. Useful alone, and touches neither the file nor the engine.
+   Checks: mixes of mixes come to the right parts; a circle of names, an unknown
+   name and a pigment's name are refused; the file holds only pigments.
+2. Brush numbers, cleaning and carry-over in the file and the engine. Checks: old
+   files perform byte for byte as before; a stroke after a cleaning matches one
+   from a new brush; a stroke after another color has the tint worked out by hand;
+   a tint fades with use; volume of paint is unchanged. Julia gets one painting
+   with and without carry-over, at remnants of 2, 5 and 10%.
+3. Kits, the clean tool, the brush line and the tinted preview. Checks: the
+   preview's colors match the performed ones; one call cleans several brushes for
+   one turn; with constraints off the same calls give the same file as today.
+4. Choosing tubes, and the painter's instructions for all of this. Checks: a tube
+   not chosen is refused; the run record holds the kit and the tubes.
+5. A trial: one prompt, without a die, two runs with constraints on and two with
+   them off, by the same model, and one with them on by a weaker model. The critic
+   judges all five. Julia gets the pictures, how many turns went on cleaning, and
+   how often a color came out other than meant.
+
+What could go wrong: painters may spend turns on cleaning that they need for
+painting, or paint around the rule by using each brush for one color only. The
+trial is there to show it. Strokes wholly off the canvas will be refused, since
+they would be a free way to wipe a brush.
+
 ### 5. Physics refinement
 
 Replace the crude steps with the first-scope material model (D43). One pull
@@ -373,6 +514,10 @@ Checks:
   spacing, in a 100 µm layer) holds when the paint's yield stress is well
   above 120 Pa and levels when it is well below 7 Pa.
 - Flow: total paint volume is unchanged by leveling.
+- Grooves (D74): the same painting before and after the force and flow steps, for
+  Julia to judge. The critic found the grooves too even in every run so far. If
+  they still are, the cause left is the contact step, which gives every stroke of
+  a brush the same groove spacing and the same depth for its thickness.
 - Setting: a stroke over wet paint mixes with it; the same stroke after a
   long wait does not.
 - Force: a clean brush dragged through wet paint comes out carrying that
@@ -444,6 +589,15 @@ keeps its number and points at its decision.
 14. **Where do accepted issues live?** The entries describe runs, and runs stay
    out of the public repository (D64). Default: all of them stay in
    `runs/issues.md`, and an accepted one is acted on through this plan.
+15. **Is the palette finite?** Answered: D72.
+16. **Does choosing tubes cost a turn, and how many may be chosen?** Answered: D72.
+17. **Can the painter add a tube later?** Answered: D72.
+18. **What is in the starting kit?** Answered: D73.
+19. **How much old paint stays on a brush given a new color?** Default: 5% of a full
+   load, by eye, settled when Julia has seen step 2's pictures.
+20. **Do runs with constraints off get named mixes?** They are a help and not a
+   constraint, and leaving them out would make the two kinds of run differ in two
+   ways at once. Default: yes, as an option that changes nothing when unused.
 
 ## Maybe later
 
