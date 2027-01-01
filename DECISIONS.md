@@ -99,6 +99,7 @@ Last updated 2027-01-01.
 | 89 | A soft round brush for blending joins the kit, two of them, after a painter could not get smooth changes from the hog brushes. It stirs a share of the wet paint beneath, where a hog brush lifts some and lays it on top. | Julia agreed |
 | 90 | Painters may clean brushes during a wait, in the same turn. Cleaning on its own still costs one. Adds to decision 70. | Julia agreed |
 | 91 | Painters are told to blend in small overlapping circles, not a zigzag. In trials a zigzag left scallops with either kind of brush and circles left none. | Julia |
+| 92 | The first generated strokes are circles along a line, for blending: the painter gives the line and the studio draws the circles. They still come after the bundles of hairs. Adds to decisions 80 and 86. | Julia agreed |
 
 ## Open
 
