@@ -1,0 +1,8 @@
+# Medium linen with a white ground. Thread counts are within the measured range
+# for painting canvases. Weave relief after priming was not found in any
+# source, so it is set by eye.
+color = "#ece7da"
+warp = 1400
+weft = 1250
+relief = 4.0e-5
+irregularity = 0.5

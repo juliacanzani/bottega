@@ -1,0 +1,52 @@
+# The painting file
+
+A painting is an SVG (D9). Attributes in the namespace
+`urn:bottega:painting:1`, written here with the prefix `b:`, say how it was
+painted. The engine reads those, `viewBox` and the path data. Everything else
+is for plain SVG viewers, which show a flat preview.
+
+[one-stroke.svg](../examples/one-stroke.svg) is a complete example.
+
+## Header
+
+On the root `<svg>`, all required.
+
+| Attribute | Holds |
+|---|---|
+| `viewBox` | `0 0 width height`, in meters. Path coordinates are therefore meters from the top left corner. |
+| `b:engine` | Version of the engine the painting was made with |
+| `b:support` | Name of a surface config |
+| `b:medium` | Name of a medium config |
+| `b:seed` | Whole number from 0 up |
+| `b:constraints` | `on` or `off` (D42) |
+| `b:cell` | Side of one simulation cell, in meters |
+
+## Marks
+
+An optional `<rect>` comes first: the ground of the flat preview. After it,
+each mark is a `<path>` with one unbroken line, in layer order (D27). A dab is
+a line of no length: `M 0.03 0.02 h 0`.
+
+| Attribute | Holds |
+|---|---|
+| `b:tool` | Name of a tool config |
+| `b:pigments` | Pigment configs and their parts by volume: `ultramarine 1, titanium-white 3` |
+| `b:load` | Volume of paint on the tool at contact, in cubic meters. `1e-7` is 0.1 ml. |
+| `b:pressure` | Position along the path and pressure, both 0 to 1: `0 0.5, 0.2 1, 1 0.2`. Straight between stops, flat outside them. |
+| `b:start` | When the mark starts on the paint clock, in seconds (D39) |
+
+`stroke`, `stroke-width` and the other drawing attributes only shape the
+preview. They repeat what the tool and pigments already say, so the engine
+ignores them.
+
+## What is checked
+
+`bottega validate <file>` refuses a file that is not well-formed, misses an
+attribute, has one it does not know, holds a value out of range, uses
+`transform`, or lets time run backwards (D40). Whether a named tool or pigment
+exists is checked when the painting is performed.
+
+`bottega validate <file> --since <earlier file>` also checks that nothing in
+the earlier file changed and marks were only added at the end, as Studio mode
+requires (D10). It compares two files because a painting file does not record
+its mode (D41).

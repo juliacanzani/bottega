@@ -1,0 +1,24 @@
+//! Performs a painting file into a picture.
+//!
+//! [`perform`] runs the marks over a grid of cells and leaves a [`Canvas`];
+//! [`Renderer`] lights that canvas into pixels. The crate touches no files and
+//! no network: configs come in as text, pixels go out as bytes.
+
+mod canvas;
+mod config;
+mod contact;
+mod force;
+mod noise;
+mod optics;
+mod perform;
+mod render;
+mod support;
+
+pub use canvas::Canvas;
+pub use config::{ConfigError, Kind, Library, Medium, Pigment, Surface, Tool};
+pub use perform::{PerformError, perform};
+pub use render::{Light, Picture, RenderError, Renderer};
+
+/// Version of the engine. It names the code and the shipped configs together:
+/// a change to either that alters a picture needs a new version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");

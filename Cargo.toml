@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/score", "crates/engine", "crates/cli"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.101"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+bottega-score = { path = "crates/score" }
+bottega-engine = { path = "crates/engine" }
+kurbo = "0.13.2"
+thiserror = "2.0.30"
+
+# The physics loops are far too slow to use unoptimized.
+[profile.dev]
+opt-level = 2

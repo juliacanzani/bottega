@@ -4,8 +4,7 @@ The build plan for Bottega's first scope, written as a brief for the agent
 that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
 starting. Decisions are cited here as D1, D2 and so on.
 
-Written 2027-01-01. Nothing has been built yet: the repository holds only
-notes.
+Written 2027-01-01. Milestone 1 is built.
 
 ## What Bottega is
 
@@ -258,9 +257,18 @@ Numbered. Each has a default the build may proceed on.
    subscription.
 2. **Physical size and resolution of the canvas.** Brushmark spacing near
    0.6 mm needs cells of roughly 0.15 mm or smaller for the flow step to see
-   a ridge, which makes a large canvas a large grid. Default: decide at
-   milestone 1 from measured render times, and keep cell size a header value
-   in the painting file.
+   a ridge, which makes a large canvas a large grid. Cell size is a header
+   value in the painting file. Measured at milestone 1 on an Apple M4, for a
+   400 by 300 mm canvas with 500 short strokes:
+
+   | Cell | Picture | Performing | Lighting | Whole command | Memory |
+   |---|---|---|---|---|---|
+   | 0.2 mm | 2000 × 1500 | 1.6 s | 0.05 s | 2.3 s | 0.3 GB |
+   | 0.15 mm | 2667 × 2000 | 2.8 s | 0.07 s | 4.0 s | 0.5 GB |
+   | 0.1 mm | 4000 × 3000 | 6.3 s | 0.2 s | 9.2 s | 1.1 GB |
+   | 0.075 mm | 5333 × 4000 | 10.7 s | 0.3 s | 15.1 s | 1.9 GB |
+
+   Default: 400 by 300 mm at 0.15 mm.
 3. **Simulation on the processor or the graphics card?** D15 settles GPU
    rendering, not where the physics steps run. Default: physics on the
    processor first, since it makes D28 simple; move a step to the graphics
@@ -272,11 +280,24 @@ Numbered. Each has a default the build may proceed on.
    if painters stop writing notes to save turns.
 6. **Pigment mixing model.** Options are recorded in `research/fluid.md`.
    Default: the simplest one that makes blue and yellow give green, with its
-   license checked before use.
+   license checked before use. Milestone 1 uses Kubelka–Munk in three bands
+   (red, green, blue), written from the published equations, with pigment
+   values set by eye. No outside code or data, so no license applies.
 7. **How the painter sees the picture.** Size and format of what look
    returns, and whether it includes a raking-light view to show relief.
    Default: one image at a size the harness accepts, plus a raking-light
    option on the tool.
+8. **Pressure has no physical unit.** The plan asks for physical units, but no
+   measured bristle stiffness was found, so a force in newtons would be made
+   up. Default: pressure is a fraction of the tool's full working pressure.
+9. **Are configs part of the engine version?** D28 promises the same picture
+   for the same file, seed and engine version, and tuning a config changes the
+   picture too. Default: yes. Changing a shipped config in a way that alters
+   pictures needs a new engine version; adding one does not. A file from
+   another version still renders, with a note.
+10. **How big is the one brush?** It sets the finest detail a painter can
+    reach. Default: a 12 mm round, which makes marks from about 4 mm wide at a
+    light touch to 12 mm at full pressure.
 
 ## Maybe later
 

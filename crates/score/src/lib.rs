@@ -1,0 +1,94 @@
+//! The painting file: an SVG that records how a picture was painted.
+//!
+//! The format is described in `docs/painting-file.md`. This crate reads and
+//! checks it. It knows nothing about paint: whether a tool or a pigment exists
+//! is the engine's business.
+
+mod append;
+mod parse;
+
+pub use append::check_append_only;
+pub use kurbo::BezPath;
+pub use parse::parse;
+
+/// Namespace of every attribute the engine reads.
+pub const NAMESPACE: &str = "urn:bottega:painting:1";
+
+/// A painting file, read and checked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Painting {
+    pub header: Header,
+    /// In document order, which is layer order.
+    pub marks: Vec<Mark>,
+}
+
+/// What is needed to perform the painting, apart from the marks.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Header {
+    /// Version of the engine the painting was made with.
+    pub engine: String,
+    pub support: String,
+    pub medium: String,
+    pub seed: u64,
+    /// Whether drying and failure apply.
+    pub constraints: bool,
+    /// Width of the picture, in meters.
+    pub width: f64,
+    /// Height of the picture, in meters.
+    pub height: f64,
+    /// Side of one simulation cell, in meters.
+    pub cell: f64,
+}
+
+/// One touch of the tool, from contact to lift.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mark {
+    /// Where the tool goes, in meters from the top left corner.
+    pub path: BezPath,
+    pub tool: String,
+    /// Pigment names and their parts by volume.
+    pub pigments: Vec<(String, f64)>,
+    /// Volume of paint on the tool at contact, in cubic meters.
+    pub load: f64,
+    pub pressure: Pressure,
+    /// When the mark starts on the paint clock, in seconds.
+    pub start: f64,
+}
+
+/// Pressure along a mark, as a fraction of the tool's full working pressure.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pressure {
+    /// Position along the path (0 to 1) and pressure (0 to 1), by position.
+    stops: Vec<(f64, f64)>,
+}
+
+impl Pressure {
+    /// Pressure at a position along the path, straight between stops and flat
+    /// outside them.
+    pub fn at(&self, position: f64) -> f64 {
+        let after = self.stops.partition_point(|&(p, _)| p <= position);
+        match (after.checked_sub(1), self.stops.get(after)) {
+            (None, _) => self.stops[0].1,
+            (Some(last), None) => self.stops[last].1,
+            (Some(before), Some(&(p1, v1))) => {
+                let (p0, v0) = self.stops[before];
+                v0 + (v1 - v0) * (position - p0) / (p1 - p0)
+            }
+        }
+    }
+}
+
+/// Why a file was refused. Lines count from 1.
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum Error {
+    #[error("not well-formed: {0}")]
+    Xml(String),
+    #[error("line {line}: {problem}")]
+    Invalid { line: u32, problem: String },
+    #[error("line {line}: time runs backwards, from {before} s to {after} s")]
+    TimeBackwards { line: u32, before: f64, after: f64 },
+    #[error(
+        "line {line}: differs from the earlier file; a Studio painting may only grow at the end"
+    )]
+    NotAppended { line: u32 },
+}
