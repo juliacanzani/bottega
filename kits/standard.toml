@@ -1,0 +1,8 @@
+# What a painter starts with. Small brushes are the most, since they carry the
+# most colors (D73).
+[brushes]
+large-round-hog = 2
+round-hog = 3
+small-round-hog = 4
+flat-hog = 2
+hairline = 2

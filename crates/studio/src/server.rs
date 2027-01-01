@@ -22,9 +22,10 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
+use crate::kit::numbered;
 use crate::log::Call;
 use crate::passage::{Passage, names};
-use crate::studio::{Look, Note, Probe, Studio, Wait};
+use crate::studio::{Clean, Look, Note, Probe, Studio, Wait};
 use crate::view::png;
 
 /// How many of the last turns carry a warning.
@@ -147,6 +148,7 @@ impl Session {
             PREVIEW => studio.preview(&read(arguments)?).map(picture),
             "look" => studio.look(&read(arguments)?).map(picture),
             "probe" => studio.probe(&read(arguments)?).map(Reply::Text),
+            "clean" => studio.clean(&read(arguments)?).map(Reply::Text),
             "wait" => studio.wait(&read(arguments)?).map(Reply::Text),
             "note" => studio.note(&read(arguments)?, self.used).map(Reply::Text),
             "finish" => {
@@ -227,12 +229,16 @@ fn instructions(studio: &Studio, turns: u32) -> String {
 }
 
 fn tools(studio: &Studio) -> Vec<Tool> {
-    let (header, library) = (studio.header(), studio.library());
+    let (header, library, kit) = (studio.header(), studio.library(), studio.kit());
     let brushes: Vec<String> = library
         .tools
         .iter()
-        .map(|(name, tool)| {
-            format!(
+        .filter_map(|(name, tool)| {
+            let name = match kit {
+                Some(kit) => numbered(name, *kit.brushes.get(name)?),
+                None => name.clone(),
+            };
+            Some(format!(
                 "{name} ({}, {} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
                  of {:.0} microliters starts a stroke about 0.1 mm thick)",
                 match tool.shape {
@@ -242,18 +248,25 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                 tool.width * 1e3,
                 tool.width * tool.light_touch * 1e3,
                 full_load(tool) * 1e9,
-            )
+            ))
         })
         .collect();
+    let dirty = if kit.is_some() {
+        " Name one brush by its number, such as \"round-hog 2\". Brushes stay dirty: a new \
+         color on a used brush is tinted by what is left of the old one, until it is used up \
+         or the brush is cleaned. Results say what is on each brush."
+    } else {
+        ""
+    };
     let passage = format!(
         "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. The paint thins as the \
-         brush empties.",
+         brush empties.{dirty}",
         header.width * 1e3,
         header.height * 1e3,
         brushes.join(", "),
         names(&library.pigments),
     );
-    vec![
+    let mut tools = vec![
         tool::<Passage>(
             "paint",
             format!(
@@ -297,7 +310,19 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             "finish",
             "Declare the painting finished. No calls are taken after this.".to_owned(),
         ),
-    ]
+    ];
+    if kit.is_some() {
+        tools.insert(
+            2,
+            tool::<Clean>(
+                "clean",
+                "Clean brushes, as many as you name in one call, so that the next color on them \
+                 is pure."
+                    .to_owned(),
+            ),
+        );
+    }
+    tools
 }
 
 fn tool<T: JsonSchema>(name: &'static str, description: String) -> Tool {

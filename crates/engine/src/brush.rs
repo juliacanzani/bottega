@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use bottega_score::{Cleaning, Mark};
+
 use crate::config::Tool;
-use crate::force::Load;
+use crate::perform::left_on_tool;
 
 /// Thickness that a full load is laid at where a stroke begins, in meters.
 const FULL_THICKNESS: f64 = 1.0e-4;
@@ -16,56 +18,90 @@ pub fn full_load(tool: &Tool) -> f64 {
 }
 
 /// Pigments and their shares, which come to 1.
-type Recipe = Vec<(usize, f64)>;
+pub type Shares = Vec<(String, f64)>;
 
 /// A used brush.
-struct Held {
-    /// What it was last loaded with, before any older paint tinted it.
-    recipe: Recipe,
-    paint: Load,
+#[derive(Debug, Clone)]
+pub struct Held {
+    /// What it was last loaded with, before older paint tinted it.
+    pub recipe: Shares,
+    /// Share of its paint that is older than that.
+    pub older: f64,
+    paint: Shares,
+    volume: f64,
 }
 
 /// The brushes that are not clean, by tool and number.
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Brushes(BTreeMap<(String, u32), Held>);
 
 impl Brushes {
-    /// Loads a brush up to `volume`. The color it was last given is topped up.
-    /// Any other color comes after most of the old paint is shed, and is tinted
-    /// by the remnant.
-    pub fn load(&self, brush: &(String, u32), tool: &Tool, recipe: &Recipe, volume: f64) -> Load {
-        let mut pigments: BTreeMap<usize, f64> = BTreeMap::new();
-        let mut kept = 0.0;
-        if let Some(held) = self.0.get(brush) {
-            kept = held.paint.volume.min(volume);
-            if !same(&held.recipe, recipe) {
+    /// Loads the brush a mark is made with and makes the mark with it, as far as
+    /// the brush is concerned. Returns what the brush was loaded with in the
+    /// end: the mark's recipe, tinted by what was on the brush.
+    ///
+    /// The color it was last given is topped up. Any other color comes after
+    /// most of the old paint is shed. A mark without a brush number is made with
+    /// a clean brush that is not kept.
+    pub fn take(&mut self, mark: &Mark, tool: &Tool, cell: f64) -> Shares {
+        let recipe = shares(&mark.pigments);
+        let Some(number) = mark.brush else {
+            return recipe;
+        };
+        let brush = (mark.tool.clone(), number);
+        let mut paint: BTreeMap<String, f64> = BTreeMap::new();
+        let (mut kept, mut older) = (0.0, 0.0);
+        if let Some(held) = self.0.get(&brush) {
+            kept = held.volume.min(mark.load);
+            if same(&held.recipe, &recipe) {
+                older = held.older;
+            } else {
                 kept = kept.min(tool.remnant * full_load(tool));
+                older = 1.0;
             }
-            for &(pigment, share) in &held.paint.pigments {
-                *pigments.entry(pigment).or_default() += share * kept / volume;
+            kept /= mark.load;
+            older *= kept;
+            for (pigment, share) in &held.paint {
+                *paint.entry(pigment.clone()).or_default() += share * kept;
             }
         }
-        for &(pigment, share) in recipe {
-            *pigments.entry(pigment).or_default() += share * (volume - kept) / volume;
+        for (pigment, share) in &recipe {
+            *paint.entry(pigment.clone()).or_default() += share * (1.0 - kept);
         }
-        Load {
-            volume,
-            pigments: pigments.into_iter().filter(|&(_, s)| s > 0.0).collect(),
+        let paint: Shares = paint.into_iter().filter(|&(_, s)| s > 0.0).collect();
+        let held = Held {
+            recipe,
+            older,
+            paint: paint.clone(),
+            volume: mark.load * left_on_tool(mark, tool, cell),
+        };
+        self.0.insert(brush, held);
+        paint
+    }
+
+    pub fn clean(&mut self, cleaning: &Cleaning) {
+        for brush in &cleaning.brushes {
+            self.0.remove(brush);
         }
     }
 
-    /// Puts a brush down with what a mark left on it.
-    pub fn put_down(&mut self, brush: (String, u32), recipe: Recipe, paint: Load) {
-        self.0.insert(brush, Held { recipe, paint });
-    }
-
-    pub fn clean(&mut self, brush: &(String, u32)) {
-        self.0.remove(brush);
+    /// The brushes with paint on them.
+    pub fn used(&self) -> impl Iterator<Item = (&(String, u32), &Held)> {
+        self.0.iter()
     }
 }
 
-fn same(a: &Recipe, b: &Recipe) -> bool {
-    let within = |a: &Recipe, b: &Recipe| {
+fn shares(pigments: &[(String, f64)]) -> Shares {
+    let parts: f64 = pigments.iter().map(|(_, parts)| parts).sum();
+    pigments
+        .iter()
+        .map(|(name, part)| (name.clone(), part / parts))
+        .collect()
+}
+
+/// Whether two recipes are one color, however they are written.
+pub fn same(a: &Shares, b: &Shares) -> bool {
+    let within = |a: &Shares, b: &Shares| {
         a.iter().all(|(pigment, share)| {
             b.iter()
                 .any(|(p, s)| p == pigment && (s - share).abs() < SAME)

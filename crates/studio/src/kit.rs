@@ -1,0 +1,161 @@
+//! What a painter is given to work with, and what is on each of its brushes.
+
+use std::collections::BTreeMap;
+
+use bottega_engine::{Brushes, Library, Shares};
+use bottega_score::{Cleaning, Mark};
+use serde::{Deserialize, Serialize};
+
+use crate::mixes::Mixes;
+
+/// How far a tint has to move a color before the painter is told, in CIELAB
+/// units. By eye: about where two patches side by side stop passing for one
+/// color at a glance.
+const PLAIN: f64 = 10.0;
+/// Least share of older paint worth telling of.
+const TRACE: f64 = 0.005;
+
+/// The starting condition of a run with constraints on (D67).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Kit {
+    /// How many there are of each kind of brush.
+    pub brushes: BTreeMap<String, u32>,
+}
+
+impl Kit {
+    /// Reads a kit. Every brush in it has to exist.
+    pub fn read(toml: &str, library: &Library) -> Result<Self, String> {
+        let kit: Self = toml::from_str(toml).map_err(|e| e.to_string())?;
+        if kit.brushes.is_empty() {
+            return Err("a kit needs at least one brush".to_owned());
+        }
+        for (tool, count) in &kit.brushes {
+            if !library.tools.contains_key(tool) {
+                return Err(format!("there is no tool named {tool}"));
+            }
+            if *count == 0 {
+                return Err(format!("there are no {tool} brushes; leave it out"));
+            }
+        }
+        Ok(kit)
+    }
+
+    /// Finds a brush by the name a painter gives it, such as `round-hog 2`.
+    pub fn brush(&self, name: &str) -> Result<(String, u32), String> {
+        name.trim()
+            .rsplit_once(' ')
+            .and_then(|(tool, number)| {
+                let number = number.parse().ok()?;
+                let count = *self.brushes.get(tool.trim())?;
+                (1..=count)
+                    .contains(&number)
+                    .then(|| (tool.trim().to_owned(), number))
+            })
+            .ok_or_else(|| {
+                format!(
+                    "there is no brush named {name}; you have {}",
+                    self.names().join(", ")
+                )
+            })
+    }
+
+    /// Every kind of brush with its numbers.
+    pub fn names(&self) -> Vec<String> {
+        let name = |(tool, count): (&String, &u32)| numbered(tool, *count);
+        self.brushes.iter().map(name).collect()
+    }
+}
+
+/// `round-hog 1 to 3`, or `round-hog 1` if there is only one.
+pub fn numbered(tool: &str, count: u32) -> String {
+    match count {
+        1 => format!("{tool} 1"),
+        _ => format!("{tool} 1 to {count}"),
+    }
+}
+
+/// The color each mark really has, working forward from the brushes.
+pub fn tinted(
+    brushes: &mut Brushes,
+    marks: &[Mark],
+    cleanings: &[Cleaning],
+    library: &Library,
+    cell: f64,
+) -> Vec<[u8; 3]> {
+    let mut cleanings = cleanings.iter().peekable();
+    let colors = marks.iter().enumerate().map(|(index, mark)| {
+        while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
+            brushes.clean(cleaning);
+        }
+        library.mixture_color(&brushes.take(mark, &library.tools[&mark.tool], cell))
+    });
+    colors.collect()
+}
+
+/// One line on the brushes that are not clean.
+pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library) -> String {
+    let used: Vec<String> = brushes
+        .used()
+        .map(|((tool, number), held)| {
+            let paint = mixes
+                .name_of(&held.recipe)
+                .unwrap_or_else(|| describe(&held.recipe, library));
+            let older = if held.older >= TRACE {
+                format!(", {:.0}% from before", (held.older * 100.0).max(1.0))
+            } else {
+                String::new()
+            };
+            format!("{tool} {number}: {paint}{older}")
+        })
+        .collect();
+    if used.is_empty() {
+        "All your brushes are clean.".to_owned()
+    } else {
+        format!("On the brushes: {}. The others are clean.", used.join("; "))
+    }
+}
+
+/// A color without a name: the pigment if there is one, or how it looks.
+fn describe(recipe: &Shares, library: &Library) -> String {
+    match &recipe[..] {
+        [(pigment, _)] => pigment.clone(),
+        _ => hex(library.mixture_color(recipe)),
+    }
+}
+
+pub fn hex([r, g, b]: [u8; 3]) -> String {
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// Whether two colors are plainly different to look at.
+pub fn plainly_differ(a: [u8; 3], b: [u8; 3]) -> bool {
+    let (a, b) = (lab(a), lab(b));
+    let squares = a.iter().zip(b).map(|(a, b)| (a - b) * (a - b));
+    squares.sum::<f64>().sqrt() > PLAIN
+}
+
+/// CIELAB under the white that sRGB is made for.
+fn lab(color: [u8; 3]) -> [f64; 3] {
+    let [r, g, b] = color.map(|v| {
+        let v = f64::from(v) / 255.0;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    let [x, y, z] = [
+        (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505,
+        0.2126 * r + 0.7152 * g + 0.0722 * b,
+        (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089,
+    ]
+    .map(|v| {
+        if v > 0.008_856 {
+            v.cbrt()
+        } else {
+            7.787 * v + 16.0 / 116.0
+        }
+    });
+    [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
+}

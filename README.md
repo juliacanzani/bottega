@@ -60,6 +60,10 @@ The painter first lists twelve ideas, and the roll of a die decides which one it
 paints; `--die 3` picks the number yourself and `--no-die` leaves the choice to
 the painter.
 
+Its brushes come from `kits/standard.toml` and stay dirty until it cleans them;
+`--kit` names another file, and `--no-constraints` gives it brushes that are
+always clean.
+
 The run's folder, in `runs/`, ends up with the painting file, the picture, the
 painter's notes and a record of the run. The agent is Claude Code, which must
 be installed and signed in to a subscription; a run stops before it would cost

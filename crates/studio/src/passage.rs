@@ -7,10 +7,11 @@ use std::collections::BTreeMap;
 
 use bottega_engine::{Library, Shape, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
-use kurbo::{CubicBez, ParamCurveArclen, Point};
+use kurbo::{CubicBez, ParamCurveArclen, Point, Rect, Shape as _};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::kit::Kit;
 use crate::mixes::{Mixes, Recipe};
 
 /// How far past the canvas's edge a stroke may go, in millimeters.
@@ -37,6 +38,7 @@ pub struct Passage {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
+    /// The brush, as the studio names it.
     pub tool: String,
     /// Pigments or named mixes and their parts by volume, such as {"ultramarine": 1,
     /// "titanium-white": 3}.
@@ -83,12 +85,13 @@ impl Passage {
         header: &Header,
         library: &Library,
         mixes: &Mixes,
+        kit: Option<&Kit>,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
         let mut marks = Vec::new();
         for (index, group) in self.passage.iter().enumerate() {
             let group_marks = group
-                .marks(header, library, mixes, start)
+                .marks(header, library, mixes, kit, start)
                 .map_err(|problem| format!("passage[{index}]{problem}"))?;
             marks.extend(group_marks);
         }
@@ -105,9 +108,20 @@ impl Group {
         header: &Header,
         library: &Library,
         mixes: &Mixes,
+        kit: Option<&Kit>,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
-        let Some(tool) = library.tools.get(&self.tool) else {
+        // Brushes have numbers only in a kit.
+        let (name, brush) = match kit {
+            Some(kit) => {
+                let (name, number) = kit
+                    .brush(&self.tool)
+                    .map_err(|problem| format!(".tool: {problem}"))?;
+                (name, Some(number))
+            }
+            None => (self.tool.clone(), None),
+        };
+        let Some(tool) = library.tools.get(&name) else {
             return Err(format!(
                 ".tool: there is no tool named {}; there are {}",
                 self.tool,
@@ -133,10 +147,21 @@ impl Group {
                 let (path, pressure, mean) = stroke
                     .line(header)
                     .map_err(|problem| format!(".strokes[{index}]{problem}"))?;
+                // With a used brush it would be a way to wipe it for nothing.
+                let canvas = Rect::new(0.0, 0.0, header.width, header.height);
+                let reach = path
+                    .bounding_box()
+                    .inflate(0.5 * tool.width, 0.5 * tool.width);
+                if kit.is_some() && !canvas.overlaps(reach) {
+                    return Err(format!(
+                        ".strokes[{index}]: it lies wholly off the canvas; to get paint off a \
+                         brush, clean it"
+                    ));
+                }
                 let mark = Mark {
                     path,
-                    tool: self.tool.clone(),
-                    brush: None,
+                    tool: name.clone(),
+                    brush,
                     pigments: pigments.clone(),
                     load: self.load / 1e9,
                     pressure,

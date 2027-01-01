@@ -5,12 +5,16 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use bottega_engine::{
-    Library, PerformError, Performance, Picture, RenderError, Renderer, STANDARD_LIGHT, to_bytes,
+    Brushes, Library, PerformError, Performance, Picture, RenderError, Renderer, STANDARD_LIGHT,
+    to_bytes,
 };
-use bottega_score::{Header, append, check_append_only, new_file, parse};
+use bottega_score::{
+    Cleaning, Header, append, append_cleaning, check_append_only, new_file, parse,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
 use crate::mixes::Mixes;
 use crate::passage::{Passage, names};
@@ -18,6 +22,8 @@ use crate::view::{self, Region};
 
 /// Longest side of a picture the painter is shown, in pixels.
 const LONGEST: u32 = 1200;
+/// Time it takes to clean one brush, in seconds of paint time. By eye.
+const CLEANING: f64 = 60.0;
 /// Longest single wait, in minutes: a year.
 const LONGEST_WAIT: f64 = 525_600.0;
 
@@ -35,6 +41,8 @@ pub enum OpenError {
 
 pub struct Studio {
     library: &'static Library,
+    /// None with constraints off, when brushes are always clean (D71).
+    kit: Option<Kit>,
     renderer: Renderer,
     header: Header,
     file: PathBuf,
@@ -76,12 +84,28 @@ pub struct Wait {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct Clean {
+    /// Every brush to clean, such as ["round-hog 1", "round-hog 2"].
+    pub brushes: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Note {
     pub text: String,
     /// True if the note is about the studio or its tools: a fault, something
     /// missing, or something they kept you from doing.
     #[serde(default)]
     pub tool_problem: bool,
+}
+
+/// A painting with a passage at its end, and how things would then stand.
+struct Draft {
+    text: String,
+    mixes: Mixes,
+    brushes: Brushes,
+    /// A line for each group that starts in plainly another color than mixed.
+    tints: String,
 }
 
 /// A line of the notes file.
@@ -95,11 +119,12 @@ struct NoteLine<'a> {
 
 impl Studio {
     /// Starts a painting in a new file, making its folder if need be. Refuses a
-    /// file that exists.
+    /// file that exists. The kit counts only with constraints on.
     pub fn create(
         file: &Path,
         header: Header,
         library: &'static Library,
+        kit: Option<Kit>,
     ) -> Result<Self, OpenError> {
         let performance = Performance::new(&header, library)?;
         let renderer = pollster::block_on(Renderer::new())?;
@@ -122,6 +147,7 @@ impl Studio {
         })?;
         Ok(Self {
             library,
+            kit: kit.filter(|_| header.constraints),
             renderer,
             header,
             file: file.to_owned(),
@@ -133,6 +159,10 @@ impl Studio {
             mixes: Mixes::default(),
             clock: 0.0,
         })
+    }
+
+    pub fn kit(&self) -> Option<&Kit> {
+        self.kit.as_ref()
     }
 
     pub fn header(&self) -> &Header {
@@ -153,7 +183,12 @@ impl Studio {
 
     /// Appends a passage to the painting, all of it or none.
     pub fn paint(&mut self, passage: &Passage) -> Result<String, String> {
-        let (grown, mixes) = self.with(passage)?;
+        let Draft {
+            text: grown,
+            mixes,
+            tints,
+            ..
+        } = self.with(passage)?;
         let painting = parse(&grown).map_err(|e| e.to_string())?;
         check_append_only(&self.text, &grown).map_err(|e| e.to_string())?;
         self.store(&grown)?;
@@ -166,8 +201,9 @@ impl Studio {
         self.marks = painting.marks.len();
         self.mixes = mixes;
         let mixes = self.mixes.names();
+        let brushes = self.state(self.performance.brushes());
         Ok(format!(
-            "Painted {} strokes at {}. The painting now has {}.{}",
+            "Painted {} strokes at {}. The painting now has {}.{}{tints}{brushes}",
             new.len(),
             time(self.clock),
             self.marks,
@@ -177,12 +213,21 @@ impl Studio {
 
     /// The flat picture with a passage added, which is not kept.
     pub fn preview(&self, passage: &Passage) -> Result<(Picture, String), String> {
-        let painting = parse(&self.with(passage)?.0).map_err(|e| e.to_string())?;
+        let draft = self.with(passage)?;
+        let painting = parse(&draft.text).map_err(|e| e.to_string())?;
         let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
             "Flat preview with the draft on top. Edges are where the paint will land; relief \
-             and thinning paint are not shown. Nothing was painted. {}",
-            self.scale(&picture, self.header.width * 1e3)
+             and thinning paint are not shown. Nothing was painted. {}{}{}",
+            self.scale(&picture, self.header.width * 1e3),
+            draft.tints,
+            match self.kit {
+                Some(_) => format!(
+                    "\nIf you paint this: {}",
+                    kit::state(&draft.brushes, &draft.mixes, self.library)
+                ),
+                None => String::new(),
+            },
         );
         Ok((picture, caption))
     }
@@ -251,6 +296,41 @@ impl Studio {
         ))
     }
 
+    /// Cleans brushes, which takes paint time but lays no mark.
+    pub fn clean(&mut self, clean: &Clean) -> Result<String, String> {
+        let kit = self.kit.as_ref().ok_or("there is no such tool")?;
+        let mut brushes = Vec::new();
+        for name in &clean.brushes {
+            let brush = kit.brush(name)?;
+            if !brushes.contains(&brush) {
+                brushes.push(brush);
+            }
+        }
+        if brushes.is_empty() {
+            return Err("name at least one brush".to_owned());
+        }
+        let cleaning = Cleaning {
+            after: self.marks,
+            brushes,
+            start: self.clock,
+        };
+        let grown = append_cleaning(&self.text, &cleaning);
+        check_append_only(&self.text, &grown).map_err(|e| e.to_string())?;
+        self.store(&grown)?;
+        self.text = grown;
+        self.performance
+            .clean(&cleaning)
+            .map_err(|e| e.to_string())?;
+        let count = cleaning.brushes.len();
+        self.clock += CLEANING * count as f64;
+        Ok(format!(
+            "Cleaned {count} {}. The paint clock is at {}.{}",
+            if count == 1 { "brush" } else { "brushes" },
+            time(self.clock),
+            self.state(self.performance.brushes())
+        ))
+    }
+
     /// Moves the paint clock forward.
     pub fn wait(&mut self, wait: &Wait) -> Result<String, String> {
         if !(wait.minutes > 0.0 && wait.minutes <= LONGEST_WAIT) {
@@ -281,12 +361,49 @@ impl Studio {
         Ok("Noted.".to_owned())
     }
 
-    /// The painting's text with a passage at its end, and the mixes there are
-    /// then.
-    fn with(&self, passage: &Passage) -> Result<(String, Mixes), String> {
-        let mixes = self.mixes.with(&passage.mixes, self.library)?;
-        let marks = passage.marks(&self.header, self.library, &mixes, self.clock)?;
-        Ok((append(&self.text, &marks), mixes))
+    /// The painting with a passage at its end.
+    fn with(&self, passage: &Passage) -> Result<Draft, String> {
+        let (header, library) = (&self.header, self.library);
+        let mixes = self.mixes.with(&passage.mixes, library)?;
+        let kit = self.kit.as_ref();
+        let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
+        let mut brushes = self.performance.brushes().clone();
+        let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
+        let colors = kit::tinted(&mut brushes, &only, &[], library, header.cell);
+
+        let mut tints = String::new();
+        let mut first = 0;
+        for (index, group) in passage.passage.iter().enumerate() {
+            if let (Some(&color), Some((_, preview))) = (colors.get(first), marks.get(first))
+                && !group.strokes.is_empty()
+                && kit::plainly_differ(color, preview.color)
+            {
+                tints.push_str(&format!(
+                    "\npassage[{index}] starts tinted by what was on {}: {}, not the {} you mixed.",
+                    group.tool,
+                    kit::hex(color),
+                    kit::hex(preview.color)
+                ));
+            }
+            first += group.strokes.len();
+        }
+        for ((_, preview), color) in marks.iter_mut().zip(colors) {
+            preview.color = color;
+        }
+        Ok(Draft {
+            text: append(&self.text, &marks),
+            mixes,
+            brushes,
+            tints,
+        })
+    }
+
+    /// A line on the brushes, if they are ever dirty.
+    fn state(&self, brushes: &Brushes) -> String {
+        match self.kit {
+            Some(_) => format!("\n{}", kit::state(brushes, &self.mixes, self.library)),
+            None => String::new(),
+        }
     }
 
     /// Replaces the file in one step, so a crash leaves the old one or the new.
