@@ -31,7 +31,8 @@ An agent paints the prompt inside the turn limit. The run's folder, in `runs/`,
 ends up with the painting file, the picture, the painter's notes and the run
 record, `run.toml`. The agent is Claude Code, which must be installed and signed
 in to a subscription; a run stops before it would cost money. Its instructions
-are in [instructions/painter.md](instructions/painter.md).
+are in [instructions/painter.md](instructions/painter.md), about the studio, and
+[instructions/painter-handbook.md](instructions/painter-handbook.md), about painting.
 
 ## Test paintings
 

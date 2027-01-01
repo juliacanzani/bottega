@@ -207,6 +207,9 @@ As built:
 - A run's folder is `runs/<date and time>/`, kept out of the repository. Beside
   the files the checks name, it holds the instructions as they were, a log of
   every call, and all the harness said.
+- The instructions are two files handed over as one: `painter.md` on the studio,
+  and Julia's handbook on painting, word for word. A run's `instructions.md`
+  holds both as they were.
 - The studio writes the log of calls. Turns used and how the run ended are read
   from it, so they are known even if the harness crashes.
 - The painter gets the studio's tools and nothing else: no files, no shell, no
