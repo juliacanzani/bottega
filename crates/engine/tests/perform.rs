@@ -115,6 +115,58 @@ fn a_dab_leaves_a_mark() {
     assert!(canvas.thickness(at(&canvas, 0.03, 0.02)) > 5e-6);
 }
 
+/// Volume that one mark of a 12 mm brush leaves, in cubic meters.
+fn laid(tool: &str, path: &str, pressure: Pressure) -> f64 {
+    let mut painting = painting(1, &[(path, "ultramarine 1", 1e-7)]);
+    painting.marks[0].tool = tool.into();
+    painting.marks[0].pressure = pressure;
+    perform(&painting, &library()).unwrap().paint_volume()
+}
+
+fn firm() -> Pressure {
+    Pressure::new(vec![(0.0, 1.0)]).unwrap()
+}
+
+#[test]
+fn a_dab_that_slips_lays_as_much_as_one_that_does_not() {
+    for (tool, contact) in [("round-hog", 0.012), ("flat-hog", 0.003)] {
+        let length = |l: f64| laid(tool, &format!("M 0.02 0.02 h {l}"), firm());
+        let dab = length(0.0);
+        for part in [0.0001, 0.05, 0.5, 0.99] {
+            let slipped = length(part * contact);
+            assert!((slipped / dab - 1.0).abs() < 1e-3, "{tool} {part}");
+        }
+        // Beyond its own contact, a stroke lays more the farther it goes.
+        assert!(length(1.5 * contact) > 1.3 * dab, "{tool}");
+    }
+}
+
+#[test]
+fn points_along_a_short_line_change_nothing() {
+    let whole = laid("round-hog", "M 0.02 0.02 h 0.003", firm());
+    let pieces = laid("round-hog", "M 0.02 0.02 h 0.001 h 0.0005 h 0.0015", firm());
+    assert!((pieces / whole - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn each_touch_of_a_lifted_brush_counts() {
+    // Two short touches with the brush lifted between them.
+    let lifted = [
+        (0.0, 1.0),
+        (0.05, 1.0),
+        (0.06, 0.0),
+        (0.94, 0.0),
+        (0.95, 1.0),
+    ];
+    let twice = laid(
+        "flat-hog",
+        "M 0.02 0.02 h 0.02",
+        Pressure::new(lifted.to_vec()).unwrap(),
+    );
+    let once = laid("flat-hog", "M 0.02 0.02 h 0", firm());
+    assert!((twice / once - 2.0).abs() < 0.1, "{}", twice / once);
+}
+
 #[test]
 fn a_flat_brush_leaves_square_ends_across_its_path() {
     // Down and to the right, so that the brush is held aslant to the grid.
