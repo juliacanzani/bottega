@@ -22,23 +22,26 @@ Last updated 2027-01-01.
 | 10 | Two modes. Studio: append-only, no undo or changes. Factory: changes allowed. | Julia |
 | 11 | The flat (unsimulated) SVG preview counts as a look, and may be used on a draft before it is appended. | Julia agreed |
 | 12 | Every run has a turn limit, which may vary between experiments. Each turn the agent is reminded of its progress. | Julia |
-| 13 | One turn is one model response, which may hold several actions. | Julia agreed |
+| 13 | One turn is one call to the studio. A call may carry a whole passage. (Revised from "one model response" once the budget moved into the studio.) | Julia agreed |
 | 14 | The turn limit is a hard stop: the painting is left as it stands, with a warning on the last few turns. | Julia agreed |
 | 15 | Engine language: Rust with GPU rendering, built to run both headless for the agent and in the browser for the viewer. | Default accepted |
 | 16 | Brush model: measured deformation tables, not simulated bristles. | Default accepted |
 | 17 | First scope: oil on primed canvas, one brush, a handful of pigments. | Default accepted |
 | 18 | Before fanning out subagents, state the count and ask which model. | Julia |
+| 19 | Three roles: painter, critic and toolmaker. The engine starts small and grows when a tool problem is raised. The toolmaker is Julia and Claude. | Julia agreed |
+| 20 | The critic sees only the picture and lists defects, each marked as a craft problem or a tool problem. There are no numeric scores in the loop. | Julia |
+| 21 | Painters can file process notes, and can flag a note as a tool problem. | Julia |
+| 22 | Issues are extracted by a set of agent instructions run manually over a batch of runs. Output is dated entries that reference run ids. Julia and Claude accept or reject them. | Julia |
+| 23 | Pairwise comparison of pictures is a separate evaluation process, not part of making a picture. | Julia |
+| 24 | The studio is an MCP server and the budget lives in it: it counts calls, adds the progress reminder to every result, and refuses calls after the limit. | Julia agreed |
+| 25 | Provider-agnostic: any agent harness that speaks MCP can paint. The runner only launches a harness and records the run, including which harness and model were used. | Julia agreed |
+| 26 | Runs use subscriptions or local models. No paid API usage. | Julia |
 
 ## Proposed, not yet confirmed
 
 These were put forward in discussion and not objected to, but never explicitly
 agreed.
 
-- The product is a loop with three roles (painter, critic, toolmaker), and the
-  engine grows when a critic names a tool problem.
-- The critic compares pairs of pictures instead of giving absolute scores.
-- A small custom runner owns the loop, because the turn limit and reminder
-  need one.
 - Finishing early is allowed, and unused turns are not a failure.
 - Three separate clocks: turns (the agent's budget), paint time (simulated,
   drives drying) and compute time.
@@ -58,6 +61,8 @@ agreed.
 ## Maybe later
 
 - A council of several critics
+- Deterministic flagging of related notes across runs (same tags, similar wording)
+- A measure of whether the whole system is improving over time
 - A sketchbook of craft notes that carries across runs
 - The EASEL benchmark as an outside yardstick
 - Timelapses
