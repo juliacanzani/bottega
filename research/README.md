@@ -19,6 +19,7 @@ plan and no recommendations.
 | [particles-in-porous-surfaces.md](particles-in-porous-surfaces.md) | A particle-laden liquid meeting a porous surface: wicking, filtration, pore structure, sizing, pressure-driven penetration, spread, staining | 6,600 |
 | [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
+| [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 750 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.
