@@ -1,0 +1,80 @@
+--- a/crates/engine/src/perform.rs
++++ b/crates/engine/src/perform.rs
+@@ -60,6 +60,11 @@
+     /// Performs the next mark. Changes nothing if the mark names a tool or
+     /// pigment that does not exist.
+     pub fn add(&mut self, mark: &Mark) -> Result<(), PerformError> {
++        self.probe_add(mark, false)
++    }
++
++    /// Apply the gap experiment to the last mark only, leaving the ground intact.
++    pub fn probe_add(&mut self, mark: &Mark, gaps: bool) -> Result<(), PerformError> {
+         let tool = find(&self.library.tools, "tool", &mark.tool)?;
+         for (name, _) in &mark.pigments {
+             find(&self.library.pigments, "pigment", name)?;
+@@ -76,7 +81,7 @@
+             pigments,
+         };
+         let seed = mix(self.seed, i64::from(self.marks));
+-        perform_mark(&mut self.canvas, mark, tool, self.marks, seed, load);
++        perform_mark(&mut self.canvas, mark, tool, self.marks, seed, load, gaps);
+         Ok(())
+     }
+
+@@ -123,6 +128,7 @@
+     number: u32,
+     seed: u64,
+     mut load: Load,
++    gaps: bool,
+ ) {
+     let route = Route::new(mark, canvas.cell);
+     let mut footprint = Footprint::default();
+@@ -148,6 +154,11 @@
+                 heading,
+                 pressure,
+                 traveled,
++                coverage: if gaps {
++                    load.volume / (tool.width * tool.release_length * tool.hiding_thickness)
++                } else {
++                    1.0
++                },
+             };
+             press(tool, &pose, canvas.cell, seed, &mut footprint);
+             // A dab gives up what a stroke as long as its contact would.
+--- a/crates/engine/src/contact.rs
++++ b/crates/engine/src/contact.rs
+@@ -25,6 +25,8 @@
+     pub pressure: f64,
+     /// Distance traveled since the mark began, in meters.
+     pub traveled: f64,
++    /// Estimated mean available layer relative to the tool's hiding thickness.
++    pub coverage: f64,
+ }
+
+ /// Share of the paint each cell under the tool receives.
+@@ -106,7 +108,13 @@
+             let across = pose.heading.cross(offset) / spread;
+             let along = pose.traveled + pose.heading.dot(offset);
+             let groove = smooth(seed, across / tool.groove_spacing, along / GROOVE_LENGTH);
+-            let share = edge * (1.0 - tool.groove_depth * groove);
++            // Diagnostic only. Thinly loaded hairs lose contact first at
++            // deep grooves. The envelope follows the brush rather than the grid.
++            const GAP_RANGE: f64 = 0.55;
++            let sparse = (1.0 - pose.coverage).clamp(0.0, 1.0);
++            let cutoff = 1.0 - GAP_RANGE * sparse;
++            let gap = ease(((groove - cutoff) / 0.10).clamp(0.0, 1.0));
++            let share = edge * (1.0 - tool.groove_depth * groove) * (1.0 - gap);
+             footprint.cells.push((x, y, share));
+             footprint.total += share;
+         }
+--- a/crates/cli/examples/stroke_probe.rs
++++ b/crates/cli/examples/stroke_probe.rs
+@@ -57,7 +57,7 @@
+         Ok(canvas.paint_volume())
+     };
+     let before = record(performance.canvas(), "before")?;
+-    performance.add(last)?;
++    performance.probe_add(last, true)?;
+     let after = record(performance.canvas(), "after")?;
+     let metadata = json!({
+         "engine": VERSION, "device": renderer.device_name, "light": STANDARD_LIGHT,

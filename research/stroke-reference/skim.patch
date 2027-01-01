@@ -1,0 +1,68 @@
+--- a/crates/cli/examples/stroke_probe.rs
++++ b/crates/cli/examples/stroke_probe.rs
+@@ -57,6 +57,7 @@
+         Ok(canvas.paint_volume())
+     };
+     let before = record(performance.canvas(), "before")?;
++    performance.skim();
+     performance.add(last)?;
+     let after = record(performance.canvas(), "after")?;
+     let metadata = json!({
+--- a/crates/engine/src/perform.rs
++++ b/crates/engine/src/perform.rs
+@@ -93,6 +93,11 @@
+
+     pub fn brushes(&self) -> &Brushes {
+         &self.brushes
++    }
++
++    /// Diagnostic only. The prefix must be identical to the original engine.
++    pub fn skim(&mut self) {
++        self.canvas.skim = true;
+     }
+
+     pub fn canvas(&self) -> &Canvas {
+--- a/crates/engine/src/canvas.rs
++++ b/crates/engine/src/canvas.rs
+@@ -13,6 +13,7 @@
+ /// keeps its pigments apart; what is beneath is known only by its height and
+ /// color.
+ pub struct Canvas {
++    pub(crate) skim: bool,
+     pub columns: usize,
+     pub rows: usize,
+     /// Side of a cell, in meters.
+@@ -31,7 +32,7 @@
+     laid_by: Vec<u32>,
+     /// How far each cell stood above its surroundings when the present mark
+     /// began, in meters. Only known where that mark can reach.
+-    relief: Vec<f32>,
++    pub(crate) relief: Vec<f32>,
+     /// What the film's thickness would be had the mark met a level surface.
+     even: Vec<f32>,
+ }
+@@ -45,6 +46,7 @@
+     ) -> Self {
+         let cells = columns * rows;
+         Self {
++            skim: false,
+             columns,
+             rows,
+             cell,
+--- a/crates/engine/src/force.rs
++++ b/crates/engine/src/force.rs
+@@ -51,6 +51,14 @@
+     shares.clear();
+     shares.extend(footprint.cells.iter().map(|&(x, y, share)| {
+         on_canvas(x, y).map_or(share, |index| {
++            if canvas.skim {
++                // Use the relief at touchdown to avoid amplifying new ridges
++                // on subsequent samples of the same pass. Keep total release.
++                const SCALE_UM: u32 = 20;
++                let height = f64::from(canvas.relief[index]) * 1e6;
++                let ratio = (height / f64::from(SCALE_UM)).clamp(-20.0, 20.0);
++                return share / (1.0 + (-ratio).exp());
++            }
+             let standing = f64::from(canvas.standing(index, mark));
+             share
+                 * (-standing / hiding_thickness)
