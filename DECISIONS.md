@@ -1,8 +1,6 @@
 # Decisions
 
-A record of what has been decided for Bottega, what has been proposed but not
-confirmed, and what is still open. This is not a plan: it says nothing about
-order of work or how anything will be built.
+A record of what has been decided for Bottega and what is still open. This is not a plan; the plan is in [PLAN.md](PLAN.md).
 
 Last updated 2027-01-01.
 
@@ -48,27 +46,18 @@ Last updated 2027-01-01.
 | 36 | Three configs. A tool describes how material is applied and owns the contact and force steps. A medium describes the material (pigment, liquid, binder and their ratio) and owns the flow, wicking and setting steps. A surface describes what receives it and supplies the values those steps read. The steps that run for a mark are the tool's plus the medium's. A stick is a tool made of its own medium. (Revised from "steps switched on per tool".) | Julia agreed |
 | 38 | Compatibility between medium and surface is not listed; it follows from the physics. Each medium names a default surface. | Julia agreed |
 | 37 | Further research passes on the material model run on Sonnet, three at a time, with no nested helpers. | Julia |
-
-## Proposed, not yet confirmed
-
-These were put forward in discussion and not objected to, but never explicitly
-agreed.
-
-- Timing is stored as a start time on the paint clock for each mark. Waits are
-  the gaps between those times and are not stored separately.
-- The studio stamps the times; the painter moves the clock by waiting.
-- Time never runs backwards down the file.
-- The file holds what is needed to perform the painting (support, medium,
-  seed, engine version, constraints flag). A separate run record holds what is
-  needed to compare runs (prompt, mode, turn limit, harness, model) and points
-  at the file. No value is stored in both.
-- The constraints switch is a single on/off flag per run.
+| 39 | Timing is stored as a start time on the paint clock for each mark. Waits are the gaps between those times and are not stored separately. | Julia agreed |
+| 40 | The studio stamps the times; the painter moves the clock by waiting. Time never runs backwards down the file. | Julia agreed |
+| 41 | The painting file holds what is needed to perform the painting (support, medium, seed, engine version, constraints flag). A separate run record holds what is needed to compare runs (prompt, mode, turn limit, harness, model) and points at the file. No value is stored in both. | Julia agreed |
+| 42 | The constraints switch is a single on/off flag per run. | Julia agreed |
+| 43 | First-scope material model (oil, primed canvas, one brush). Contact: the brush footprint comes from the deformation table and is pressed onto the paint height field. Force: the brush deposits, picks up and plows paint in both directions, so colors mix on the canvas and on the brush. Flow: paint stays where the brush left it unless local stress exceeds its yield stress, which is derived from the pigment and the oil ratio; a thresholded leveling pass, not a fluid solver. Wicking: off. Setting: each mark goes from wet to tacky to touch-dry on the paint clock, by thickness and oil content; wet paint mixes, tacky paint drags, dry paint is painted over. | Julia agreed |
+| 44 | Build order: file format and renderer showing one stroke; the studio server with the turn budget; the painter loop; the critic; physics refinement. A painter loops on a crude engine before the physics is refined. | Julia agreed |
+| 45 | Research is closed for the first scope. The plan lives in PLAN.md and the build is handed to an Opus agent. | Julia |
 
 ## Open
 
-1. The material model in detail. The framing is settled (decisions 34 to 36);
-   what each step computes is not, and may need something new. Research is
-   under way.
+Nothing is open at the level of this record. Questions that arise during the
+build are numbered in PLAN.md and move here once answered.
 
 ## Maybe later
 

@@ -1,0 +1,283 @@
+# Plan
+
+The build plan for Bottega's first scope, written as a brief for the agent
+that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
+starting. Decisions are cited here as D1, D2 and so on.
+
+Written 2027-01-01. Nothing has been built yet: the repository holds only
+notes.
+
+## What Bottega is
+
+A local studio where an AI agent paints a picture with simulated physical
+media, through tools, inside a fixed budget of turns. A second agent
+criticizes the result. Julia and Claude read what the critic and painter
+report and improve the studio.
+
+The goal is the same quality as
+[claude-paint](https://github.com/aliceisjustplaying/claude-paint) or higher,
+from a leaner, quicker system (D3). Nothing in claude-paint is taken as
+gospel, and the engine is written from scratch (D4): do not copy its code.
+
+## First scope
+
+Oil paint on primed canvas, one brush, a handful of pigments (D17). Studio
+mode only (append-only, D10). One painter harness. One critic.
+
+Not in this plan: Factory mode, other media and supports, failure modes
+beyond what milestone 5 names, pairwise comparison (D23), the browser viewer
+(see Q4), and everything under "Maybe later" in DECISIONS.md. Build nothing
+for them, but do not make choices that rule them out: the model in D34 to D36
+and D38 is the shape everything must fit.
+
+## How the pieces fit
+
+```
+painter harness ──MCP──> studio ──appends──> painting file (SVG)
+                           │                       │
+                           │ calls                 │ read by
+                           ▼                       ▼
+                         engine ──────────────> picture (PNG)
+                           
+runner: launches the harness, writes the run record
+critic: sees only the picture, writes a defect list
+```
+
+- **Painting file.** An SVG with extended attributes (D9). It is the score:
+  what was done, in document order (D27), with a paint-clock start time on
+  each mark (D39). It holds what is needed to perform the painting and
+  nothing else (D41). A plain SVG viewer shows it as the flat preview (D11).
+- **Engine.** Performs the file into a picture. Deterministic on one machine
+  for the same file, seed and engine version (D28). Physics is separate steps
+  over shared state (D35), selected by tool, medium and surface configs (D36).
+- **Studio.** An MCP server (D24). It owns the painting file, the turn budget
+  and the paint clock. One call is one turn (D13).
+- **Runner.** Launches a harness pointed at the studio and records the run
+  (D25, D30, D32). It knows nothing about painting.
+- **Critic.** A separate harness run that sees only the picture and lists
+  defects, each marked craft or tool (D20). No scores.
+
+## Constraints on the build
+
+- Rust, with GPU rendering, able to run headless and in the browser (D15).
+  The engine crate must compile for `wasm32-unknown-unknown` from milestone 1
+  on, checked in CI, even though nothing uses that build yet. The engine does
+  no file or network access itself.
+- Runs use subscriptions or local models only. No paid API calls, in the
+  product or in tests (D26).
+- Local only (D1). No telemetry, no hosted services.
+- US spelling in the repository. No local machine paths in any committed
+  file.
+- Every parameter with a physical meaning is stored in physical units
+  (meters, pascals, seconds on the paint clock), so values from the research
+  notes can be used directly.
+
+## Working rules
+
+- One pull request per milestone step, each gated on its stated checks. Julia
+  reviews, edits and merges. Keep her hand edits verbatim.
+- Any change to how a picture looks goes to Julia as before-and-after images
+  first.
+- Report what was checked and what was not. If a check fails, say so with the
+  output.
+- When something here turns out wrong or undecided, do not settle it
+  silently. Add it to "Open questions" below, use the stated default if there
+  is one, and carry on. When Julia answers, record it in DECISIONS.md.
+- Before starting subagents, say how many and ask which model (D18).
+- Check facts about harnesses, crates and licenses against their current
+  documentation, not from memory.
+- The research notes are a neutral collection. Their tags say how far each
+  claim was verified; most were not re-checked. Treat numbers from them as
+  starting values to tune, not as truth.
+
+## Suggested layout
+
+A default, not a decision. Change it if the work shows a better shape, and
+say so in the pull request.
+
+| Crate | Holds |
+|---|---|
+| `bottega-score` | Reading, validating and appending to the painting file |
+| `bottega-engine` | Shared state, the physics steps, the configs, the renderer |
+| `bottega-studio` | The MCP server: tools, turn budget, paint clock |
+| `bottega` | Command line: render a file, start a run, run the critic |
+
+Configs (tools, media, surfaces) are data files, not code. Adding a pigment
+or a brush should not need a recompile.
+
+## Milestones
+
+The order is decided (D44). Its point is that a painter loops on a crude
+engine before the physics is refined: the largest unknown is whether an agent
+can paint well at all (see `research/agent-loop.md` on the EASEL benchmark,
+where the best agent scored 0.535 against 0.534 for a flat fill of the mean
+color).
+
+### 1. File format and renderer, one stroke
+
+Build:
+- The painting file format: header (support, medium, seed, engine version,
+  constraints flag; D41, D42) and marks as SVG paths with extended attributes
+  (tool, pigment load, pressure along the path, start time).
+- A validator: well-formed, times never run backwards (D40), and in Studio
+  mode a file may only grow at the end.
+- A crude engine: state grids for the support height, paint height and
+  pigment amounts; a stroke deposits paint along its path; a renderer lights
+  the height field and turns pigment into color.
+- `bottega render <file>` writing a PNG, headless.
+
+Keep the physics crude on purpose. Contact is a stamped footprint, force is
+deposit only, flow and setting do nothing yet.
+
+Checks:
+- A hand-written file with one stroke renders to a PNG that shows a stroke
+  with visible relief.
+- The same file renders to identical bytes twice on the same machine.
+- The validator rejects a file with a time running backwards and a Studio
+  file edited in the middle.
+- The file opens in a browser as a recognizable flat preview.
+- CI runs formatting, lints, tests and the wasm build of the engine.
+- Render time for the test file is printed and recorded in the pull request.
+
+Read first: `research/engines.md` (how ten engines structure this),
+`research/fluid.md` (height-field paint layers, Kubelka–Munk, pigment
+mixing), `research/surfaces.md` (canvas structure).
+
+### 2. The studio
+
+Build:
+- An MCP server over stdio holding one painting.
+- Tools, as a starting set: paint (append a passage of marks), look (the
+  performed picture), preview (the flat picture of a draft passage, before
+  appending; D11), probe (numbers about a region: paint thickness, wetness,
+  color; D33), wait (move the paint clock forward; D40), note (a process
+  note, optionally flagged as a tool problem; D21), finish.
+- The budget: every call counts as a turn (D13); every result carries the
+  progress reminder and says the painter may finish at any time (D12, D31);
+  the last few turns carry a warning; calls after the limit are refused and
+  the painting is left as it stands (D14).
+- The studio stamps mark times from the paint clock (D40).
+
+Checks:
+- A scripted MCP client makes calls up to the limit: each result carries the
+  right turn count, the warning appears when it should, and the next call is
+  refused without changing the file.
+- A passage sent to paint appears at the end of the file with stamped times,
+  and the file still validates.
+- Nothing the client can send changes or removes an earlier mark.
+- look returns the same picture as `bottega render` on the same file.
+
+Read first: `research/agent-loop.md` (tool designs that worked and failed
+elsewhere), `research/engines.md` (the four engines with agent interfaces).
+
+### 3. The painter loop
+
+Build:
+- `bottega run`: takes a prompt, a turn limit and a harness name; starts the
+  studio; launches the harness with the studio attached; waits; writes the
+  run record.
+- The run record (D30, D32, D41): run id, date, prompt, mode, turn limit,
+  turns used, harness, model, compute time, and a pointer to the painting
+  file. It repeats nothing the painting file holds.
+- One harness adapter, for a harness that runs on Julia's subscription (Q1).
+  The adapter is the only harness-specific code (D25).
+- The painter's instructions, as a file in the repository.
+
+Checks:
+- One command produces a run folder holding the painting file, the picture,
+  the painter's notes and the run record, from a real harness run.
+- The run ends cleanly in three cases: the painter finishes early, the
+  painter hits the limit, the harness crashes.
+- Three runs of the same prompt go to Julia as pictures. This is the first
+  look at blind spot one; expect the pictures to be poor.
+
+Read first: `research/agent-loop.md` in full.
+
+### 4. The critic
+
+Build:
+- `bottega critique <run>`: launches a harness that is given only the picture
+  and the prompt, and writes a defect list into the run folder. Each defect
+  has a description, where it is, and a mark of craft or tool (D20). No
+  numeric scores.
+- The issue-extraction instructions (D22): a file of instructions run
+  manually over a batch of runs. It reads defect lists and painter notes and
+  writes dated entries that cite run ids. Julia and Claude accept or reject
+  them.
+
+Checks:
+- The critic's harness has no access to the painting file, the notes or the
+  studio.
+- The defect list parses and every defect carries a craft or tool mark.
+- Extraction over the runs from milestone 3 produces entries that cite real
+  run ids.
+
+Read first: `research/agent-loop.md` (model judges of artwork; pairwise
+against pointwise).
+
+### 5. Physics refinement
+
+Replace the crude steps with the first-scope material model (D43). One pull
+request per step, each with before-and-after pictures of the same painting
+files, since the score does not change when the engine does.
+
+| Step | Build | Read first |
+|---|---|---|
+| Contact | The brush footprint from a deformation table (D16), by pressure, tilt and direction. No measured bristle stiffness was found, so the first table is authored by hand and tuned by eye. | `research/brush.md` |
+| Force | Two-way transfer: the brush deposits, picks up and plows paint, so color mixes on the canvas and on the brush. | `research/brush.md` (pickup maps), `research/fluid.md` |
+| Flow | A thresholded leveling pass. Paint moves only where local stress exceeds its yield stress. Yield stress comes from the medium config: pigment, and the ratio of pigment to oil. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
+| Setting | Each mark moves from wet to tacky to touch-dry on the paint clock, by thickness and oil content. Wet paint mixes, tacky paint drags, dry paint is painted over. | `research/pigment-and-liquid.md`, `research/deformation-and-failure.md` (time constraints) |
+
+Wicking stays off for primed canvas.
+
+Checks:
+- Flow: a ridge of the size measured on a Van Gogh (85 µm deep, 0.6 mm
+  spacing, in a 100 µm layer) holds when the paint's yield stress is well
+  above 120 Pa and levels when it is well below 7 Pa.
+- Flow: total paint volume is unchanged by leveling.
+- Setting: a stroke over wet paint mixes with it; the same stroke after a
+  long wait does not.
+- Force: a clean brush dragged through wet paint comes out carrying that
+  paint's pigment.
+- Every step: determinism still holds, and time per look is reported against
+  milestone 1.
+- The probe reports wetness and thickness that match the engine's state.
+
+The flow step has no published precedent for thick paint on a canvas height
+field. It is new work and will need tuning by eye; plan for several rounds
+with Julia.
+
+After milestone 5, repeat the three prompts from milestone 3 and send Julia
+both sets side by side.
+
+## Open questions
+
+Numbered. Each has a default the build may proceed on.
+
+1. **Which harness first?** Default: Claude Code, run headless on Julia's
+   subscription.
+2. **Physical size and resolution of the canvas.** Brushmark spacing near
+   0.6 mm needs cells of roughly 0.15 mm or smaller for the flow step to see
+   a ridge, which makes a large canvas a large grid. Default: decide at
+   milestone 1 from measured render times, and keep cell size a header value
+   in the painting file.
+3. **Simulation on the processor or the graphics card?** D15 settles GPU
+   rendering, not where the physics steps run. Default: physics on the
+   processor first, since it makes D28 simple; move a step to the graphics
+   card only when its measured time calls for it.
+4. **When does the browser viewer arrive?** D15 requires that the engine can
+   run there; no milestone builds it. Default: after milestone 5; until then
+   Julia looks at PNGs and the flat SVG.
+5. **Do notes cost a turn?** D13 says every call does. Default: yes. Revisit
+   if painters stop writing notes to save turns.
+6. **Pigment mixing model.** Options are recorded in `research/fluid.md`.
+   Default: the simplest one that makes blue and yellow give green, with its
+   license checked before use.
+7. **How the painter sees the picture.** Size and format of what look
+   returns, and whether it includes a raking-light view to show relief.
+   Default: one image at a size the harness accepts, plus a raking-light
+   option on the tool.
+
+## Maybe later
+
+Kept in DECISIONS.md under the same heading.
