@@ -194,7 +194,7 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
     let draft = || stroke(json!([[50, 50], [150, 60]]));
     let last = |answer: Answer| answer.text.lines().last().unwrap().to_owned();
 
-    // Calls that fail cost a turn like any other. Previews cost none.
+    // Calls that fail cost a turn like any other. Notes and previews cost none.
     let calls = [
         ("choose_tubes", tubes()),
         ("wait", json!({ "minutes": 10 })),
@@ -206,6 +206,8 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
         ),
         ("preview", draft()),
         ("paint", draft()),
+        ("paint", draft()),
+        ("note", json!({ "text": "I ran out of turns." })),
     ];
     let expected = [
         "Turn 1 of 6. You may finish at any time.",
@@ -213,20 +215,26 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
         "Turn 3 of 6. You may finish at any time.",
         "Turn 4 of 6. Warning: 2 turns left, then the painting stands as it is. \
          You may finish at any time.",
+        "This was free. Turn 4 of 6. Warning: 2 turns left, then the painting stands as it \
+         is. You may finish at any time.",
+        "This was free. Turn 4 of 6. Warning: 2 turns left, then the painting stands as it \
+         is. You may finish at any time.",
         "Turn 5 of 6. Warning: 1 turn left, then the painting stands as it is. \
          You may finish at any time.",
-        "This was free. Turn 5 of 6. Warning: 1 turn left, then the painting stands as it \
-         is. You may finish at any time.",
-        "Turn 6 of 6. That was the last turn. The painting stands as it is.",
+        "Turn 6 of 6. That was the last turn. The painting stands as it is. You may still \
+         leave notes.",
+        "This was free. Turn 6 of 6. That was the last turn. The painting stands as it is. \
+         You may still leave notes.",
     ];
     for ((tool, arguments), expected) in calls.into_iter().zip(expected) {
         assert_eq!(last(painter.call(tool, arguments)), expected, "{tool}");
     }
 
     let notes = fs::read_to_string(painter.file.with_extension("notes.jsonl")).unwrap();
-    let note: Value = serde_json::from_str(&notes).unwrap();
+    assert_eq!(notes.lines().count(), 2);
+    let note: Value = serde_json::from_str(notes.lines().next().unwrap()).unwrap();
     let expected =
-        json!({ "turn": 5, "clock": 600.0, "tool_problem": true, "text": "The brush sheds." });
+        json!({ "turn": 4, "clock": 600.0, "tool_problem": true, "text": "The brush sheds." });
     assert_eq!(note, expected);
 
     let before = painter.painting();
