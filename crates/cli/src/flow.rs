@@ -232,6 +232,7 @@ impl Plan {
                     color: library.mixture_color(&pigments),
                     width: track_width(tool, 0.5 * (from + to)),
                     round: true,
+                    bare: false,
                 };
                 let mark = Mark {
                     path,
@@ -240,6 +241,7 @@ impl Plan {
                     pigments,
                     load: layer.load,
                     pressure: Pressure::new(vec![(0.0, from), (1.0, to)]).expect("in range"),
+                    blends: true,
                     start: 0.0,
                 };
                 marks.push((mark, preview));

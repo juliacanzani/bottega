@@ -13,7 +13,12 @@ pub struct Preview {
     pub width: f64,
     /// Whether the ends are round or cut off straight.
     pub round: bool,
+    /// Drawn see-through, since the brush was not loaded.
+    pub bare: bool,
 }
+
+/// How strongly the flat preview draws a stroke of a brush that was not loaded.
+pub const SEE_THROUGH: f64 = 0.35;
 
 /// An empty painting: its header, and the ground of the flat preview.
 pub fn new_file(header: &Header, ground: [u8; 3]) -> String {
@@ -40,8 +45,10 @@ pub fn new_file(header: &Header, ground: [u8; 3]) -> String {
 pub fn append(text: &str, marks: &[(Mark, Preview)]) -> String {
     let body = text.trim_end();
     let mut grown = body.strip_suffix(END).unwrap_or(body).to_owned();
+    // Only then does a mark say whether it blends.
+    let free = body.contains("b:constraints=\"off\"");
     for (mark, preview) in marks {
-        write_mark(&mut grown, mark, preview);
+        write_mark(&mut grown, mark, preview, free);
     }
     grown.push_str(END);
     grown.push('\n');
@@ -65,26 +72,38 @@ pub fn append_cleaning(text: &str, cleaning: &Cleaning) -> String {
     )
 }
 
-fn write_mark(out: &mut String, mark: &Mark, preview: &Preview) {
-    let pigments = pairs(
-        mark.pigments
-            .iter()
-            .map(|(name, parts)| (escape(name), *parts)),
-    );
+fn write_mark(out: &mut String, mark: &Mark, preview: &Preview, blends_written: bool) {
+    let pigments = match &mark.pigments[..] {
+        [] => String::new(),
+        pigments => format!(
+            " b:pigments=\"{}\"",
+            pairs(pigments.iter().map(|(name, parts)| (escape(name), *parts)))
+        ),
+    };
     let pressure = pairs(mark.pressure.stops.iter().copied());
     write!(
         out,
         "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"{}\" \
-         stroke-linejoin=\"round\"\n    b:tool=\"{}\"{} b:pigments=\"{pigments}\" b:load=\"{:e}\" \
-         b:pressure=\"{pressure}\" b:start=\"{}\"/>\n",
+         stroke-linejoin=\"round\"{}\n    b:tool=\"{}\"{}{pigments} b:load=\"{:e}\" \
+         b:pressure=\"{pressure}\"{} b:start=\"{}\"/>\n",
         micrometers(&mark.path).to_svg(),
         hex(preview.color),
         round(preview.width, 1e6),
         if preview.round { "round" } else { "butt" },
+        if preview.bare {
+            format!(" stroke-opacity=\"{SEE_THROUGH}\"")
+        } else {
+            String::new()
+        },
         escape(&mark.tool),
         mark.brush
             .map_or(String::new(), |number| format!(" b:brush=\"{number}\"")),
         mark.load,
+        if blends_written && mark.blends {
+            " b:blends=\"on\""
+        } else {
+            ""
+        },
         mark.start,
     )
     .expect("writing to a string does not fail");

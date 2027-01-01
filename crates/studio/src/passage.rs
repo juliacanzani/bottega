@@ -18,6 +18,8 @@ use crate::mixes::{Mixes, Recipe};
 const SLIP: f64 = 0.01;
 /// More paint than a brush could carry, in microliters.
 const MOST_LOAD: f64 = 10_000.0;
+/// How a stroke of a clean brush without paint is drawn in a preview.
+pub const NO_PAINT: [u8; 3] = [0x80; 3];
 /// Places along a stroke where its pressure may be set.
 const STOPS: f64 = 1.0e4;
 
@@ -111,9 +113,18 @@ pub struct Group {
     pub tool: String,
     /// Pigments or named mixes and their parts by volume, such as {"ultramarine": 1,
     /// "titanium-white": 3}.
+    /// Leave out pigments and load both to stroke with the brush as it is. A
+    /// clean one then softens and drags the wet paint beneath it.
+    #[serde(default)]
     pub pigments: Recipe,
     /// Paint picked up afresh before each stroke, in microliters.
+    #[serde(default)]
     pub load: f64,
+    /// Whether the strokes blend with the paint beneath them, as if it were wet,
+    /// or cover it, as if it were dry. Only for a studio where paint does not
+    /// dry. Strokes cover if you leave it out, and always blend without paint.
+    #[serde(default)]
+    pub blend: Option<bool>,
     pub strokes: Vec<Stroke>,
 }
 
@@ -246,18 +257,41 @@ impl Group {
                 names(&library.tools)
             ));
         };
-        let pigments: Vec<(String, f64)> = mixes
-            .pigments(&self.pigments, library, kit.map(|(_, tubes)| tubes))
-            .map_err(|problem| format!(".pigments: {problem}"))?
-            .into_iter()
-            .collect();
-        if !(self.load > 0.0 && self.load <= MOST_LOAD) {
+        let bare = self.pigments.is_empty() && self.load == 0.0;
+        let blends = match self.blend {
+            Some(_) if header.constraints => {
+                return Err(
+                    ".blend: leave it out; here paint blends while it is wet and \
+                            covers once what is beneath has dried"
+                        .to_owned(),
+                );
+            }
+            Some(false) if bare => {
+                return Err(".blend: strokes without paint can only blend".to_owned());
+            }
+            chosen => chosen.unwrap_or(header.constraints || bare),
+        };
+        let pigments: Vec<(String, f64)> = if bare {
+            Vec::new()
+        } else {
+            mixes
+                .pigments(&self.pigments, library, kit.map(|(_, tubes)| tubes))
+                .map_err(|problem| format!(".pigments: {problem}"))?
+                .into_iter()
+                .collect()
+        };
+        if !bare && !(self.load > 0.0 && self.load <= MOST_LOAD) {
             return Err(format!(
-                ".load: must be above 0 and at most {MOST_LOAD} microliters"
+                ".load: must be above 0 and at most {MOST_LOAD} microliters; to stroke without \
+                 fresh paint, leave out pigments and load both"
             ));
         }
 
-        let color = library.mixture_color(&pigments);
+        let color = if bare {
+            NO_PAINT
+        } else {
+            library.mixture_color(&pigments)
+        };
         self.strokes
             .iter()
             .enumerate()
@@ -283,6 +317,7 @@ impl Group {
                     pigments: pigments.clone(),
                     load: self.load / 1e9,
                     pressure,
+                    blends,
                     start,
                 };
                 let width = track_width(tool, mean);
@@ -293,6 +328,7 @@ impl Group {
                         color,
                         width,
                         round,
+                        bare,
                     },
                 ))
             })

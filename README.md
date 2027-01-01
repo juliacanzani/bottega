@@ -30,12 +30,13 @@ when the medium pushes back?
 
 ## Status
 
-Working today: the painting file, deposit-only paint with relief, the gallery
+Working today: the painting file, paint with relief that blends while it is wet and
+dries on a simulated clock, the gallery
 and raking lights, the studio, a runner that lets an agent paint a prompt from
 start to finish, and a critic that lists what is wrong with the picture. Pigment
 colors are fitted to measured oil paints.
 
-Not built yet: paint that flows, blends or dries. [PLAN.md](PLAN.md) has the
+Not built yet: paint that flows or levels. [PLAN.md](PLAN.md) has the
 milestones and [DECISIONS.md](DECISIONS.md) records what was decided and why.
 
 ## Running it

@@ -102,9 +102,11 @@ fn the_brush_gives_up_paint_and_never_makes_any() {
         "{laid} against {expected}"
     );
 
-    // A second mark adds to the first, and paint off the edge is lost.
+    // A second mark adds to the first, though its brush leaves with a little of
+    // the wet paint. Paint off the edge is lost.
     let twice = [(ACROSS, "ultramarine 1", load); 2];
-    assert!((paint(1, &twice).paint_volume() / expected - 2.0).abs() < 1e-3);
+    let twice = paint(1, &twice).paint_volume() / expected;
+    assert!(twice > 1.9 && twice < 2.0, "{twice}");
     let off_edge = paint(1, &[("M 0.01 0 h 0.04", "ultramarine 1", load)]).paint_volume();
     assert!(off_edge > 0.4 * expected && off_edge < 0.6 * expected);
 }

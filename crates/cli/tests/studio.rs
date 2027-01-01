@@ -599,6 +599,71 @@ fn one_call_cleans_several_brushes() {
     assert_eq!(before, painter.painting());
 }
 
+/// A stroke without paint, straight down across [100, 20] mm.
+fn bare(tool: &str) -> Value {
+    json!({ "passage": [{
+        "tool": tool, "strokes": [{ "points": [[100, 10], [100, 60]], "pressure": 1 }],
+    }] })
+}
+
+#[test]
+fn a_brush_without_paint_drags_wet_paint_and_leaves_dry_paint_alone() {
+    let mut painter = Painter::start(20);
+    painter.call("paint", band("round-hog 1", "ultramarine", 0));
+    let region = json!({ "region": { "left": 98, "top": 18, "width": 4, "height": 4 } });
+    let probed = painter.call("probe", region.clone()).text;
+    assert!(
+        probed.contains("100% of the paint on top is wet"),
+        "{probed}"
+    );
+
+    let preview = painter.call("preview", bare("round-hog 2"));
+    assert!(brushes(&preview).ends_with("round-hog 1: ultramarine. The others are clean."));
+    let painted = painter.call("paint", bare("round-hog 2"));
+    assert!(
+        brushes(&painted).contains("round-hog 2: ultramarine, lifted from the canvas"),
+        "{}",
+        painted.text
+    );
+    let painting = painter.painting();
+    let last = painting.rsplit("<path").next().unwrap();
+    assert!(last.contains("b:load=\"0e0\"") && !last.contains("b:pigments"));
+    assert!(last.contains("stroke-opacity"), "{last}");
+
+    painter.call("wait", json!({ "minutes": 7200 }));
+    let probed = painter.call("probe", region).text;
+    assert!(probed.contains("100% is set"), "{probed}");
+    let dry = painter.call("paint", bare("round-hog 3"));
+    assert!(!brushes(&dry).contains("round-hog 3"), "{}", dry.text);
+
+    let mut chosen = band("round-hog 1", "ultramarine", 1);
+    chosen["passage"][0]["blend"] = json!(true);
+    let refused = painter.call("paint", chosen);
+    assert!(refused.failed && refused.text.contains("blends while it is wet"));
+}
+
+#[test]
+fn without_constraints_the_painter_says_what_blends() {
+    let mut painter = Painter::start_with(9, &["--no-constraints"]);
+    painter.call("paint", band("round-hog", "ultramarine", 0));
+    let mut white = band("round-hog", "titanium-white", 0);
+    assert!(!painter.call("paint", white.clone()).failed);
+    assert!(!painter.painting().contains("b:blends"));
+    white["passage"][0]["blend"] = json!(true);
+    assert!(!painter.call("paint", white).failed);
+    assert_eq!(painter.painting().matches("b:blends=\"on\"").count(), 1);
+
+    let mut covering = bare("round-hog");
+    assert!(!painter.call("paint", covering.clone()).failed);
+    covering["passage"][0]["blend"] = json!(false);
+    assert!(
+        painter
+            .call("paint", covering)
+            .text
+            .contains("can only blend")
+    );
+}
+
 #[test]
 fn without_constraints_brushes_are_always_clean() {
     let tools = |painter: &mut Painter| painter.request("tools/list", json!({})).to_string();
@@ -867,6 +932,6 @@ fn groups_of_the_last_preview_can_be_used_again() {
         painter
             .call("paint", odd)
             .text
-            .contains("missing field `pigments`")
+            .contains("passage[0].pigments: name at least one")
     );
 }

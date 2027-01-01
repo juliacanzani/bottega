@@ -3,13 +3,17 @@
 use kurbo::Rect;
 use rayon::prelude::*;
 
-use crate::config::Surface;
+use crate::config::{Medium, Surface};
 use crate::optics::{Band, Optics};
 use crate::support::weave;
 
 /// Films of paint in a cell that keep their pigments: the newest, and those of
 /// the marks before it. Older ones are known only by their height and color.
 const FILMS: usize = 3;
+
+/// Thickest film that joins the one beside it when a cell runs out of room for
+/// films, in meters. By eye: thin enough that the picture hardly changes.
+const THIN: f32 = 1.5e-5;
 
 /// The picture's surface as a grid of cells, row by row from the top left.
 ///
@@ -29,6 +33,10 @@ pub struct Canvas {
     /// Thickness of each pigment in meters, film by film from the newest, cell
     /// by cell.
     films: Vec<f32>,
+    /// When each film was laid, in seconds on the paint clock, in that order.
+    laid_at: Vec<f32>,
+    /// What decides how paint dries, if it does.
+    drying: Option<Medium>,
     /// K and S of each pigment, per meter.
     optics: Vec<Optics>,
     /// The mark that laid each cell's newest film, counting from 1.
@@ -45,6 +53,7 @@ impl Canvas {
         (columns, rows): (usize, usize),
         cell: f64,
         surface: &Surface,
+        drying: Option<Medium>,
         seed: u64,
     ) -> Self {
         let cells = columns * rows;
@@ -56,6 +65,8 @@ impl Canvas {
             under: vec![0.0; cells],
             backing: vec![surface.color.linear; cells],
             films: Vec::new(),
+            laid_at: vec![0.0; cells * FILMS],
+            drying,
             optics: Vec::new(),
             laid_by: vec![0; cells],
             relief: vec![0.0; cells],
@@ -79,34 +90,114 @@ impl Canvas {
         }
     }
 
-    /// Lays paint on a cell, in meters of each pigment.
-    ///
-    /// Paint from an earlier mark counts as set: the new mark covers it and
-    /// does not mix with it.
-    pub(crate) fn lay(&mut self, index: usize, mark: u32, paint: &[(usize, f32)]) {
-        if self.laid_by[index] != mark {
-            self.cover(index);
-            self.laid_by[index] = mark;
-        }
-        let film = index * FILMS * self.optics.len();
-        for &(pigment, thickness) in paint {
-            self.films[film + pigment] += thickness;
-        }
+    /// Adds paint to a cell's newest film, in meters of one pigment.
+    pub(crate) fn lay(&mut self, index: usize, pigment: usize, thickness: f32) {
+        self.films[index * FILMS * self.optics.len() + pigment] += thickness;
     }
 
-    /// Starts an empty film on a cell. The oldest joins what is beneath.
-    fn cover(&mut self, index: usize) {
-        self.even[index] = 0.0;
-        let thickness = self.film_thickness(index);
-        if thickness <= 0.0 {
+    /// Starts a film for a mark over what a cell holds, if it has none yet.
+    pub(crate) fn open(&mut self, index: usize, mark: u32, now: f32) {
+        if self.laid_by[index] == mark {
             return;
         }
-        self.under[index] += thickness;
-        self.backing[index] = self.optics_of(index, FILMS - 1).over(self.backing[index]);
+        self.laid_by[index] = mark;
+        self.even[index] = 0.0;
+        let thickness = self.film_thickness(index);
+        if thickness > 0.0 {
+            self.under[index] += thickness;
+            let room = self.make_room(index, now);
+            let pigments = self.optics.len();
+            let cell = &mut self.films[index * FILMS * pigments..][..FILMS * pigments];
+            cell.copy_within(..room * pigments, pigments);
+            cell[..pigments].fill(0.0);
+            self.laid_at[index * FILMS..][..=room].copy_within(..room, 1);
+        }
+        self.laid_at[index * FILMS] = now;
+    }
+
+    /// Empties one of a cell's films and returns which, by what changes least:
+    /// one that is empty already, a thin wet one joined to a wet neighbor, or
+    /// the oldest, which then counts as set.
+    fn make_room(&mut self, index: usize, now: f32) -> usize {
+        let thick: [f32; FILMS] = std::array::from_fn(|film| self.film(index, film).iter().sum());
+        if let Some(empty) = thick.iter().position(|&t| t <= 0.0) {
+            return empty;
+        }
         let pigments = self.optics.len();
-        let cell = &mut self.films[index * FILMS * pigments..][..FILMS * pigments];
-        cell.copy_within(..(FILMS - 1) * pigments, pigments);
-        cell[..pigments].fill(0.0);
+        let wet = |film: usize| self.wetness_of(index, film, thick[film], now) >= 1.0;
+        let pair = (1..FILMS)
+            .filter(|&film| wet(film - 1) && wet(film))
+            .map(|film| (thick[film - 1].min(thick[film]), film))
+            .filter(|&(thin, _)| thin <= THIN)
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        let room = pair.map_or(FILMS - 1, |(_, film)| film);
+        if pair.is_some() {
+            let [upper, lower] = [room - 1, room].map(|film| (index * FILMS + film) * pigments);
+            for pigment in 0..pigments {
+                self.films[upper + pigment] += self.films[lower + pigment];
+            }
+            let times = &mut self.laid_at[index * FILMS..][..FILMS];
+            times[room - 1] = (times[room - 1] * thick[room - 1] + times[room] * thick[room])
+                / (thick[room - 1] + thick[room]);
+        } else {
+            self.backing[index] = self.optics_of(index, room).over(self.backing[index]);
+        }
+        room
+    }
+
+    /// Lifts up to `most` meters of wet paint from beneath the newest film, from
+    /// the top down, and calls `into` with each pigment and its thickness.
+    pub(crate) fn lift(
+        &mut self,
+        index: usize,
+        most: f32,
+        now: f32,
+        mut into: impl FnMut(usize, f32),
+    ) {
+        let pigments = self.optics.len();
+        let mut left = most;
+        for film in 1..FILMS {
+            let thickness: f32 = self.film(index, film).iter().sum();
+            if thickness <= 0.0 {
+                continue;
+            }
+            let wet = self.wetness_of(index, film, thickness, now);
+            let share = (left * wet / thickness).min(1.0);
+            let start = (index * FILMS + film) * pigments;
+            for (pigment, held) in self.films[start..start + pigments].iter_mut().enumerate() {
+                if *held > 0.0 {
+                    let taken = *held * share;
+                    *held -= taken;
+                    into(pigment, taken);
+                }
+            }
+            left -= thickness * share;
+            // Paint that stays shields what is beneath it.
+            if share < 1.0 {
+                break;
+            }
+        }
+        let lifted = most - left;
+        self.under[index] = (self.under[index] - lifted).max(0.0);
+    }
+
+    fn wetness_of(&self, index: usize, film: usize, thickness: f32, now: f32) -> f32 {
+        self.drying.as_ref().map_or(1.0, |medium| {
+            medium.wetness(now - self.laid_at[index * FILMS + film], thickness)
+        })
+    }
+
+    /// How wet the topmost paint of a cell is at a time on the paint clock, from
+    /// 1 to 0, or none if there is no paint.
+    pub fn wetness(&self, index: usize, now: f64) -> Option<f32> {
+        if self.thickness(index) <= 0.0 {
+            return None;
+        }
+        let top = (0..FILMS).find_map(|film| {
+            let thickness: f32 = self.film(index, film).iter().sum();
+            (thickness > 0.0).then(|| self.wetness_of(index, film, thickness, now as f32))
+        });
+        Some(top.unwrap_or(0.0))
     }
 
     /// Thickness of each pigment in one film of a cell, the newest being 0.
@@ -182,12 +273,8 @@ impl Canvas {
 
     /// How far a cell now stands above its surroundings, leaving out what the
     /// present mark's own grooves make of it, in meters.
-    pub(crate) fn standing(&self, index: usize, mark: u32) -> f32 {
-        if self.laid_by[index] == mark {
-            self.relief[index] + self.film_thickness(index) - self.even[index]
-        } else {
-            self.relief[index]
-        }
+    pub(crate) fn standing(&self, index: usize) -> f32 {
+        self.relief[index] + self.film_thickness(index) - self.even[index]
     }
 
     /// Notes what the present mark would have laid on a level surface.

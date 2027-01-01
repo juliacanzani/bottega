@@ -22,6 +22,10 @@ const FLAT_EDGE: f64 = 0.08;
 /// Length of a flat tool's contact as a fraction of its width. By eye.
 const FLAT_LENGTH: f64 = 0.25;
 
+/// Strips across the tool that carry lifted paint apart from one another. By
+/// eye.
+pub const LANES: usize = 32;
+
 /// The tool at one point of its path.
 pub struct Pose {
     /// Where it touches, in meters.
@@ -37,8 +41,8 @@ pub struct Pose {
 /// Share of the paint each cell under the tool receives.
 #[derive(Default)]
 pub struct Footprint {
-    /// Column, row and share. Cells may lie outside the canvas.
-    pub cells: Vec<(i64, i64, f64)>,
+    /// Column, row, share and lane. Cells may lie outside the canvas.
+    pub cells: Vec<(i64, i64, f64, usize)>,
     /// Sum of the shares.
     pub total: f64,
 }
@@ -119,7 +123,9 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
             let groove = smooth(seed, across + DRIFT * clump, along);
             let depth = tool.groove_depth * (1.0 - UNEVENNESS * ease(clump));
             let share = edge * (1.0 - depth * groove);
-            footprint.cells.push((x, y, share));
+            let side = 0.5 + 0.5 * pose.heading.cross(offset) / radius;
+            let lane = ((side * LANES as f64) as usize).min(LANES - 1);
+            footprint.cells.push((x, y, share, lane));
             footprint.total += share;
         }
     }

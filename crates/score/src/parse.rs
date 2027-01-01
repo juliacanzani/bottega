@@ -35,7 +35,7 @@ pub fn parse(text: &str) -> Result<Painting, Error> {
             // The ground of the flat preview. The engine draws its own.
             element.only(&[])?;
         } else if node.has_tag_name((SVG, "path")) {
-            let mark = mark(&element)?;
+            let mark = mark(&element, header.constraints)?;
             on_time(&element, mark.start)?;
             if mark.brush.is_some() && !header.constraints {
                 return Err(element.invalid("with constraints off, brushes have no numbers"));
@@ -108,14 +108,28 @@ fn header(root: &Element) -> Result<Header, Error> {
     })
 }
 
-fn mark(element: &Element) -> Result<Mark, Error> {
-    element.only(&["tool", "brush", "pigments", "load", "pressure", "start"])?;
+fn mark(element: &Element, constraints: bool) -> Result<Mark, Error> {
+    element.only(&[
+        "tool", "brush", "pigments", "load", "pressure", "blends", "start",
+    ])?;
+    let blends = match element.0.attribute((NAMESPACE, "blends")) {
+        Some(_) if constraints => {
+            return Err(element.invalid("with constraints on, wet paint always blends"));
+        }
+        Some("on") => true,
+        Some("off") => false,
+        Some(_) => return Err(element.invalid("blends must be \"on\" or \"off\"")),
+        None => constraints,
+    };
     if element.0.children().any(|c| c.is_element()) {
         return Err(element.invalid("a mark cannot contain other elements"));
     }
     let load = element.number("load")?;
-    if !positive(load) {
-        return Err(element.invalid("load must be above zero, in cubic meters"));
+    let named = element.0.has_attribute((NAMESPACE, "pigments"));
+    if load < 0.0 || named != (load > 0.0) {
+        return Err(element.invalid(
+            "load must be above zero, in cubic meters, or zero for a mark without pigments",
+        ));
     }
     let brush = element
         .0
@@ -126,9 +140,14 @@ fn mark(element: &Element) -> Result<Mark, Error> {
         path: path(element)?,
         tool: element.required("tool")?.to_owned(),
         brush,
-        pigments: pigments(element)?,
+        pigments: if named {
+            pigments(element)?
+        } else {
+            Vec::new()
+        },
         load,
         pressure: pressure(element)?,
+        blends,
         start: start(element)?,
     })
 }
