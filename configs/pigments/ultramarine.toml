@@ -1,3 +1,9 @@
-# Set by eye, not measured.
-masstone = "#1c2270"
-scattering = 2.0e4
+# Masstone measured: Michael Harding 113 Ultramarine Blue (PB29).
+# Scattering fitted in each band so that one part in ten by weight, the rest
+# white, lands near its measured color, taking all paints to be equally dense.
+# Transparent, so the white paper shows a little in the measured masstone and a
+# thick opaque layer would be darker.
+# Data: research/data/michael-harding-oils.json, CC BY-NC 4.0, measurements by
+# artistpigments.org, paint samples courtesy of Michael Harding.
+masstone = "#302e48"
+scattering = [1.65e5, 3.82e4, 2.40e3]

@@ -1,3 +1,9 @@
-# Set by eye, not measured. A warm, weakly tinting black.
-masstone = "#1b1918"
-scattering = 1.5e4
+# Masstone measured: Michael Harding 129 Ivory Black (PBk9).
+# Scattering fitted in each band so that one part in ten by weight, the rest
+# white, lands near its measured color, taking all paints to be equally dense.
+# Transparent, so the white paper shows a little in the measured masstone and a
+# thick opaque layer would be darker.
+# Data: research/data/michael-harding-oils.json, CC BY-NC 4.0, measurements by
+# artistpigments.org, paint samples courtesy of Michael Harding.
+masstone = "#1b1b1b"
+scattering = [3.35e4, 2.54e4, 1.86e4]

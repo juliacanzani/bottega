@@ -14,9 +14,9 @@ How the paint behaves today:
 
 About color:
 
-- Dark pigments are strong: for a light color, start from white and add a little. One part ultramarine in sixteen of white is still a mid blue. Ochre and cadmium yellow are weak.
+- Dark pigments are strong: for a light color, start from white and add a little. Phthalo blue is the strongest: one part in sixty of white is still a clear blue. Ochre and cadmium yellow lighten a mix more than they darken it.
 - Alizarin crimson, phthalo blue and ultramarine are transparent: very little paint over something light glows. Cadmiums, ochre and white cover.
-- Neighboring colors mix bright; opposites mix to brown or gray.
+- Neighboring colors mix bright; opposites mix to brown or gray. Blues win in a mix: a neutral gray from ultramarine and burnt umber takes about three parts umber to one of ultramarine, and less umber leaves it blue.
 - A little of one color in every mix, a mother color, ties a picture together.
 - Preview shows a mix as it looks when thick.
 
