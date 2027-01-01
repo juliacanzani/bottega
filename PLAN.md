@@ -213,6 +213,12 @@ As built:
   settings, memory or instructions of whoever runs it. Claude Code still adds
   the account's email address and a few lines about the computer, which it
   offers no way to leave out.
+- A stroke's points are the middle of the brush, so its paint reaches half a
+  width past them, round ends included. Painters were not told this at first and
+  drew scalloped edges; the tool and the instructions now say so. The studio's
+  preview follows the pressure along a stroke, so its edges match the painting's.
+- No painter in the first seven trials used the preview. Watch whether the
+  larger model does.
 - No API key is passed on. A run stops itself when the subscription's allowance
   is used up, because Claude Code would go on at a cost (D26).
 

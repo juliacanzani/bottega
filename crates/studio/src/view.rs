@@ -1,6 +1,12 @@
 //! Pictures as a viewer gets them: a part of the canvas, at a limited size.
 
-use bottega_engine::{Area, Canvas, Light, Medium, Picture, RenderError, Renderer};
+use std::fmt::Write;
+
+use bottega_engine::{
+    Area, Canvas, Library, Light, Medium, Picture, RenderError, Renderer, track_width,
+};
+use bottega_score::{Header, Mark, Painting};
+use kurbo::{ParamCurve, ParamCurveArclen};
 use resvg::{tiny_skia, usvg};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -44,9 +50,25 @@ pub fn look(
     })
 }
 
-/// The flat picture a plain SVG viewer would show of a painting file.
-pub fn flat(text: &str, longest: u32) -> Result<Picture, String> {
-    let tree = usvg::Tree::from_str(text, &usvg::Options::default(), &usvg::Resolvers::default())
+/// Longest piece of a mark drawn at one width, in meters.
+const PIECE: f64 = 0.001;
+
+/// The painting as flat shapes: where each mark reaches and its color, without
+/// performing it. The file's own preview gives a mark one width; this follows
+/// the pressure, so the edges are where the paint will land.
+pub fn flat(painting: &Painting, library: &Library, longest: u32) -> Result<Picture, String> {
+    let Header { width, height, .. } = painting.header;
+    let [r, g, b] = library.surfaces[&painting.header.support].color.srgb;
+    let mut svg = format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\">\
+         <rect width=\"{width}\" height=\"{height}\" fill=\"#{r:02x}{g:02x}{b:02x}\"/>"
+    );
+    for mark in &painting.marks {
+        draw(&mut svg, mark, library);
+    }
+    svg.push_str("</svg>");
+
+    let tree = usvg::Tree::from_str(&svg, &usvg::Options::default(), &usvg::Resolvers::default())
         .map_err(|e| e.to_string())?;
     let size = tree.size();
     let scale = longest as f32 / size.width().max(size.height());
@@ -59,6 +81,40 @@ pub fn flat(text: &str, longest: u32) -> Result<Picture, String> {
         height,
         rgba: pixels.take(),
     })
+}
+
+/// Draws a mark as short round-ended pieces, each as wide as the brush there.
+fn draw(svg: &mut String, mark: &Mark, library: &Library) {
+    let [r, g, b] = library.mixture_color(&mark.pigments);
+    let tool = &library.tools[&mark.tool];
+    let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
+    let mut traveled = 0.0;
+    for segment in mark.path.segments() {
+        let long = segment.arclen(1e-6);
+        let pieces = (long / PIECE).ceil().max(1.0) as u32;
+        for piece in 0..pieces {
+            let [from, middle, to] =
+                [0.0, 0.5, 1.0].map(|part| (f64::from(piece) + part) / f64::from(pieces));
+            let position = if length > 0.0 {
+                (traveled + middle * long) / length
+            } else {
+                0.0
+            };
+            let pressure = mark.pressure.at(position);
+            if pressure > 0.0 {
+                let (a, z) = (segment.eval(from), segment.eval(to));
+                let width = track_width(tool, pressure);
+                write!(
+                    svg,
+                    "<path d=\"M{} {} L{} {}\" stroke=\"#{r:02x}{g:02x}{b:02x}\" \
+                     stroke-width=\"{width}\" stroke-linecap=\"round\"/>",
+                    a.x, a.y, z.x, z.y
+                )
+                .expect("writing to a string does not fail");
+            }
+        }
+        traveled += long;
+    }
 }
 
 /// A picture as a PNG file. Pictures are opaque, so it holds no alpha.

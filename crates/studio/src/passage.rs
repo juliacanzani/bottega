@@ -41,8 +41,11 @@ pub struct Group {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Stroke {
-    /// [x, y] points the brush passes through, in millimeters from the top
-    /// left corner. The line between them is smooth; give a point twice for a
+    /// [x, y] points the middle of the brush passes through, in millimeters
+    /// from the top left corner. The mark is round-ended and reaches half the
+    /// brush's width past every point on all sides, the ends included: to stop
+    /// paint at an edge, stop the points half a width short of it. Points may lie up to 50 mm
+    /// off the canvas, which is how to cover it to its border. The line between them is smooth; give a point twice for a
     /// sharp corner. One point alone is a dab.
     pub points: Vec<[f64; 2]>,
     /// How hard the brush is pressed, from 0 to 1: one number for the whole

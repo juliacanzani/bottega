@@ -111,6 +111,57 @@ impl Drop for Painter {
     }
 }
 
+/// The columns a picture differs from another in, as the first and one past
+/// the last.
+fn changed(before: &[u8], after: &[u8]) -> (usize, usize) {
+    let pixels = |file: &[u8]| {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(file.to_vec()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let width = reader.next_frame(&mut pixels).unwrap().width as usize;
+        (pixels, width)
+    };
+    let ((before, width), (after, _)) = (pixels(before), pixels(after));
+    let columns = before
+        .chunks(3)
+        .zip(after.chunks(3))
+        .enumerate()
+        .filter(|(_, (a, b))| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 60))
+        .map(|(index, _)| index % width);
+    let (first, last) = columns.fold((width, 0), |(f, l), c| (f.min(c), l.max(c)));
+    (first, last + 1)
+}
+
+#[test]
+fn a_preview_shows_where_the_paint_will_land() {
+    // At 3 pixels to a millimeter. Half the 36 mm brush reaches past each end
+    // at full pressure, and 37% of that at a tenth of it.
+    for (pressure, left, right) in [
+        (json!([1, 0.1]), 82.0, 306.7),
+        (json!([0.1, 1]), 93.3, 318.0),
+    ] {
+        let mut painter = Painter::start(5);
+        let mut passage = stroke(json!([[100, 150], [300, 150]]));
+        passage["passage"][0]["tool"] = json!("large-round-hog");
+        passage["passage"][0]["load"] = json!(5000);
+        passage["passage"][0]["pigments"] = json!({ "ultramarine": 1 });
+        passage["passage"][0]["strokes"][0]["pressure"] = pressure;
+        let blank = painter.call("look", json!({})).picture.unwrap();
+        let preview = painter.call("preview", passage.clone()).picture.unwrap();
+        painter.call("paint", passage);
+        let painted = painter.call("look", json!({})).picture.unwrap();
+        for (kind, picture) in [("preview", preview), ("painting", painted)] {
+            let (first, last) = changed(&blank, &picture);
+            let (first, last) = (first as f64 / 3.0, last as f64 / 3.0);
+            assert!(
+                (first - left).abs() < 3.0 && (last - right).abs() < 3.0,
+                "{kind} reaches from {first} to {last} mm, not {left} to {right}"
+            );
+        }
+    }
+}
+
 fn stroke(points: Value) -> Value {
     json!({ "passage": [{
         "tool": "round-hog",

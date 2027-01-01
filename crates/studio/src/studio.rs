@@ -166,10 +166,11 @@ impl Studio {
 
     /// The flat picture with a passage added, which is not kept.
     pub fn preview(&self, passage: &Passage) -> Result<(Picture, String), String> {
-        let picture = view::flat(&self.with(passage)?, LONGEST)?;
+        let painting = parse(&self.with(passage)?).map_err(|e| e.to_string())?;
+        let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
-            "Flat preview with the draft on top: position, color and width only, no relief, \
-             no thinning paint. Nothing was painted. {}",
+            "Flat preview with the draft on top. Edges are where the paint will land; relief \
+             and thinning paint are not shown. Nothing was painted. {}",
             self.scale(&picture, self.header.width * 1e3)
         );
         Ok((picture, caption))

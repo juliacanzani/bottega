@@ -7,8 +7,9 @@ How the paint behaves today:
 - Every stroke covers what is beneath it. Colors do not blend on the canvas, so mix them on the brush: name several pigments and their parts.
 - Paint thins as the brush empties, and the ground or the color below starts to show through. Long strokes need more paint or a second stroke.
 - The brush leaves ridges along its path, and they catch the light. The direction of a stroke shows, so let it follow the form.
+- Points say where the middle of the brush goes. The paint reaches half the brush's width past them on every side, ends included, and ends are round. To fill a shape cleanly, keep the points half a width inside its edge, or follow the edge with a stroke. The canvas's own border is different: run strokes past it, or it stays bare.
 - Less pressure makes a narrower stroke. The large brush is for broad areas; the small one is for form and detail.
-- Strokes laid side by side leave a gap unless they overlap by about a third of the brush's width.
+- Strokes laid side by side join up when their points are no more than two thirds of the brush's width apart: 24 mm for the large brush, 8 mm for the small one, at full pressure.
 - Nothing can be undone. To change something, paint over it.
 
 A passage can hold as many strokes as you like for one turn. Painters usually begin with the large masses, over the whole canvas, and come to small things last. Look at the canvas after a passage, compare it with what you meant, and decide what the picture needs next. Look closely at the parts that matter.

@@ -40,7 +40,8 @@ a line of no length: `M 0.03 0.02 h 0`.
 preview. They repeat what the tool and pigments already say, so the engine
 ignores them. The studio works them out when it appends a mark: the color of a
 thick layer of the mixture, and the width of the tool's track at the mark's
-mean pressure. The validator does not compare them, because it does not read
+mean pressure. The studio's own preview follows the pressure along the mark
+instead, so it can show a tapering mark's true edges. The validator does not compare them, because it does not read
 configs.
 
 ## What is checked
