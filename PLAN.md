@@ -343,7 +343,7 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Steps 1 to 4 are built; the trial is left. It carries out D67 to D73, D76 and D77.
+Built, and tried in five runs. It carries out D67 to D73, D76 and D77.
 
 **What the painter sees.** One new call to start with, one new tool, and small
 changes to paint. Everything else stays.
@@ -482,6 +482,116 @@ painting, or paint around the rule by using each brush for one color only. The
 trial is there to show it. Strokes wholly off the canvas are refused, since
 they would be a free way to wipe a brush.
 
+**The trial.** "A lemon and a blue cup on a windowsill, morning light", no die, 40
+turns, engine 0.5.1:
+
+| Run (2027-01-01-) | Constraints | Painter | Turns | Of those, tubes and cleaning | Strokes | Strokes visibly off |
+|---|---|---|---|---|---|---|
+| 170651 | on | Claude Opus 5.6 | 20 | 6 | 237 | 0 |
+| 170654 | on | Claude Opus 5.6 | 17 | 3 | 234 | 0 |
+| 170652 | off | Claude Opus 5.6 | 13 | | 221 | |
+| 170656 | off | Claude Opus 5.6 | 15 | | 226 | |
+| 170658 | on | Claude Haiku 5.5 | 19 | 1 | 50 | 0 |
+
+- No color came out visibly other than meant, and no preview had to warn of one.
+  The painters planned around the rule: Opus cleaned several brushes at once, and
+  Haiku spread its colors over ten brushes and never cleaned.
+- No turn limit was near, so cleaning took nothing from the painting. It would at a
+  tighter limit.
+- The critic found 11 and 12 defects with constraints on, 13 and 11 with them off,
+  and no defect of color in any. With two runs of each, no difference in the pictures
+  can be told.
+- The four by Opus again share one picture, down to the lemon at the left of the mug.
+- All five painters left notes, and all five asked for the same thing: soft edges, or
+  blending on the canvas. That is the force step of milestone 5.
+
+### Side step: what painters need before the physics
+
+Designed, not built. It comes from two sources: the stillwet experiments
+(`research/stillwet-experiments-and-materials.md`) and an outside test of Bottega,
+24 runs by four models on engine 0.4, in a harness where painters had a shell.
+Every item waits for its question below, 21 to 27.
+
+**Seeing a mix before painting with it.** Painters in the outside test were
+surprised by their mixes after painting: darker and stronger than expected, or green
+where a sky was meant. One painter of our trial found its pale blues far too strong, and
+caught it in a preview. Preview shows a mix only as it looks when thick, and only
+inside a passage. A new call, `mix`, would show up to twelve recipes as swatches,
+each thick and thin over a light and a dark ground, with its color in numbers:
+
+```json
+{ "mixes": { "sky": { "titanium-white": 6, "ultramarine": 1 }, "deep-sky": { … } } }
+```
+
+It paints nothing and keeps no names, as with preview. Thin is 20 µm, as a stroke is
+when its brush runs low, and the optics that paint the canvas work it out. With a kit
+it shows clean mixes of the painter's own tubes; the preview still tells what a dirty
+brush does to them.
+
+**Notes.** No painter called note in the outside test. Our own painters do: each of the last nine runs that finished left one or two. So the
+wording works here, and the other harness is the likelier cause. See question 22.
+
+**Ways of looking.** `look` would take `"as": "grays"` (the picture without color, to
+judge lights against darks) or `"as": "squint"` (blurred, to judge the large
+masses). Both are made from the picture `look` already has. Mirror and comparing with
+an earlier look wait until these two turn out to be used.
+
+**Uneven mixes.** Every load of one recipe is now exactly the same color. Stillwet
+varies each load by about 6%. Here the amount would be a value in the tool's config,
+drawn from the seed and the mark's place in the file, so a picture still repeats
+(D28). It changes every picture, so it is a minor engine version, and Julia sees one
+painting with and without it first.
+
+**What paint does here.** A short list of facts in `instructions/painter.md`, each
+checked against the engine before it goes in, with no advice and no subjects. The
+first three:
+
+- Ridges of an underlayer show through thin paint laid over them, and less through
+  thick.
+- Paint thinner than about 0.05 mm shows what is beneath it. White over ultramarine is
+  `#dbdad4` at 0.02 mm and `#edece0` at 0.05 mm.
+- The standard light barely changes a color. Thick titanium white measures `#f8f3e1`
+  before the light and `#f6f2e0` under it.
+
+The third answers a report that whites look muted. The light is not at fault: the
+paint is a warm white, and thin coats of it show the ground.
+
+**How painters make strokes.** In the outside test the model that wrote small
+programs to generate its strokes laid 2,846 strokes per million tokens and made the
+most paint-like pictures; the one that wrote them by hand laid 39. That is one
+comparison between different models, so how much is due to the programs is not known.
+Our painters have only the studio and write every stroke by hand.
+
+| Way | What it takes | What it risks |
+|---|---|---|
+| By hand, as now | Nothing | Few strokes for the tokens, so sparse surfaces |
+| A passage tool: fill this area with strokes along these angles | One tool and its settings, and a new one for each kind of passage | The tool's hand shows in every picture, and looks digital |
+| A small language inside `paint`, with loops, arithmetic and seeded chance | A sandboxed interpreter with limits on time and strokes, its manual in the instructions, and errors a painter can act on | Patterns that are too regular; runs no longer compare with older ones; weaker models may write it badly |
+
+In the third, a program only makes the same strokes a painter could write out. It
+runs in the studio, the file holds the strokes and not the program, and the log keeps
+the program. Every model and harness gets the same language.
+
+It can be tried before anything is built: one painter with a shell writes programs
+that print passages, one writes by hand, same model and prompt. If the pictures do
+not differ, there is no need for it.
+
+**Picking up a run that died.** Not possible today. The painting file holds everything
+up to the last call, but the studio refuses a file that exists, and the clock, the
+turns used, named mixes and chosen tubes are not read back. The log holds the last
+three and the file nearly gives the first. It waits until a run is lost: they take
+minutes, so starting again is cheap.
+
+**Plain answers.** Checked: every failed call starts with "… did nothing:" and the
+reason, and a painted one with "Painted". A preview starts with "Flat preview" and
+says that nothing was painted. A failed preview does not yet say that there is no
+picture; that goes in with the first of these to be built.
+
+**Order.** Every painter of the trial asked for blending, and none for anything in this
+list, so seeing mixes and the ways of looking come first, being small, and then
+milestone 5 starts. The rest waits until after its force step. One pull request each: seeing mixes; the two ways of looking, with the
+plain answers and the facts; the trial of generated strokes; uneven mixes.
+
 ### 5. Physics refinement
 
 Replace the crude steps with the first-scope material model (D43). One pull
@@ -528,6 +638,23 @@ Checks:
 - Gloss: a fresh stroke beside a dry one of the same paint is visibly
   shinier under the standard light, and the difference fades as it dries.
 
+From stillwet, as starting points for the setting step. Its own notes call them
+estimates:
+
+- The clock moves only with work and waiting, never while the painter thinks: 2.5 s
+  to load a brush, 20 s to make a mix, a stroke by its length and width. Cleaning
+  already takes a minute here.
+- Paint is open for the first 30% of its time to touch-dry, setting until 60%, then
+  tacky. Twice the thickness takes 1.6 times as long. Each pigment has its own rate.
+- Painting in several sittings, each a new session with a journal from the last, is
+  worth trying only once paint sets.
+
+Thinning paint with medium does not need the layered canvas. The engine already
+works out a thin film over the color beneath it, so a share of medium that weakens the
+paint gives transparent strokes, and perhaps a glow, now. It needs an attribute in
+the file and has no effect on ridges or drying until the steps above exist. See
+question 27.
+
 The flow step has no published precedent for thick paint on a canvas height
 field. It is new work and will need tuning by eye; plan for several rounds
 with Julia.
@@ -558,8 +685,7 @@ keeps its number and points at its decision.
 4. **When does the browser viewer arrive?** D15 requires that the engine can
    run there; no milestone builds it. Default: after milestone 5; until then
    Julia looks at PNGs and the flat SVG.
-5. **Do notes cost a turn?** D13 says every call does. Default: yes. Revisit
-   if painters stop writing notes to save turns.
+5. **Do notes cost a turn?** Reopened as question 22.
 6. **Pigment mixing model.** Options are recorded in `research/fluid.md`.
    Default: the simplest one that makes blue and yellow give green, with its
    license checked before use. Milestone 1 uses Kubelka–Munk in three bands
@@ -595,6 +721,21 @@ keeps its number and points at its decision.
 18. **What is in the starting kit?** Answered: D73.
 19. **How much old paint stays on a brush given a new color?** Answered: D76.
 20. **Do runs with constraints off get named mixes?** Answered: D77.
+21. **Does looking at mixes cost a turn?** Default: no, like preview (D56). It is the
+   artist thinking.
+22. **How do notes get easier to leave?** Free, or an optional field on `finish`, or
+   both. Default: neither for now, since our painters leave them as it is. A change
+   would alter D13, so it is Julia's to decide.
+23. **Do grays and squint cost a turn?** Default: yes, as any look does.
+24. **Do mixes vary from load to load?** Default: yes, if Julia prefers the picture with
+   it, starting at 6%.
+25. **Who may add a fact to what paint does here?** Default: Claude proposes each in a
+   pull request with the check that shows it, and Julia merges it.
+26. **May painters generate strokes?** Default: run the trial first, and stay with
+   strokes by hand until Julia has seen it. If it wins, a small language inside
+   `paint`, not a passage tool.
+27. **Does thinning with medium come before the force step of milestone 5?** Default:
+   no. It could, but blending is what painters ask for.
 
 ## Maybe later
 

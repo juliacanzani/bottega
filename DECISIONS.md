@@ -97,12 +97,15 @@ build are numbered in PLAN.md and move here once answered.
 - Switching individual constraints on and off, instead of all together
 - Deterministic flagging of related notes across runs (same tags, similar wording)
 - A measure of whether the whole system is improving over time
-- A sketchbook of craft notes that carries across runs
+- A sketchbook of craft notes that carries across runs. Each would say where it still looks wrong, and only Julia adds one. In the stillwet experiments a painter took such notes as orders.
 - The EASEL benchmark as an outside yardstick
 - Timelapses
 - A quick wipe of a brush that leaves a trace of the old color, beside full cleaning
 - A public gallery
 - Further media and supports
+- A scratch canvas with its own clock, for trying real paint
+- A rag that lifts wet paint, and a palette whose mixes drift into one another
+- Picking up a run whose harness died
 - Varnishing: a clear layer applied over a finished, dry painting, for media where it makes sense (oil, perhaps acrylic). It would change gloss and how deep the colors read. It has binder and liquid but no pigment, which decision 34 does not yet allow for.
 - A tool that lets the painter lay a passage along a coarse grid of angles, which the studio expands into strokes. It waits until Julia has seen the milestone 3 runs.
 - Shadows cast by thick paint, and light bouncing between ridges
