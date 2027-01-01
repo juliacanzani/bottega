@@ -45,7 +45,8 @@ Last updated 2027-01-01.
 | 33 | Failure modes are included when they follow from surface state, are gradual and visible before they bite, and make overworking costly. The numeric probe reports surface condition so the painter can perceive the risk. | Julia agreed |
 | 34 | Every medium is made of three ingredients: pigment, liquid and binder. Any of the last two may be absent. | Julia agreed |
 | 35 | Physics is a set of separate steps over shared state (contact, force, flow, wicking, setting), not one solver. Only the relevant steps run. | Julia agreed |
-| 36 | Steps are switched on per tool. Each tool is a config holding its name, the physics steps to run and their parameters, and either the surfaces it is compatible with or just a default surface. | Julia |
+| 36 | Three configs. A tool describes how material is applied and owns the contact and force steps. A medium describes the material (pigment, liquid, binder and their ratio) and owns the flow, wicking and setting steps. A surface describes what receives it and supplies the values those steps read. The steps that run for a mark are the tool's plus the medium's. A stick is a tool made of its own medium. (Revised from "steps switched on per tool".) | Julia agreed |
+| 38 | Compatibility between medium and surface is not listed; it follows from the physics. Each medium names a default surface. | Julia agreed |
 | 37 | Further research passes on the material model run on Sonnet, three at a time, with no nested helpers. | Julia |
 
 ## Proposed, not yet confirmed
@@ -68,10 +69,6 @@ agreed.
 1. The material model in detail. The framing is settled (decisions 34 to 36);
    what each step computes is not, and may need something new. Research is
    under way.
-2. Whether a tool config lists compatible surfaces or only a default.
-3. Whether some steps belong to the material instead of the tool. Contact and
-   force happen while the tool touches the surface; flow, wicking and setting
-   carry on after it has left.
 
 ## Maybe later
 
