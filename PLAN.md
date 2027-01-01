@@ -597,6 +597,10 @@ give a field that turns between them. Spacing, length and angle vary a little fr
 stroke to stroke, by the seed. The preview shows the strokes before they are painted,
 and the file holds them like any others, so the engine does not change.
 
+Before `fill` comes a smaller one (D92): circles along a line, for blending. A painter
+gives the line, and the studio draws the small overlapping circles along it. By hand,
+two passes along an edge take about eight points for every 9 mm.
+
 To judge it: the same prompt by the same model with and without `fill`, side by side
 for Julia, with the critic's list, the tokens with cache included, and the number of steps. A small language is worth building only if
 painters want passages that this cannot make.
