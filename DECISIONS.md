@@ -68,6 +68,7 @@ Last updated 2027-01-01.
 | 58 | Fresh paint hides the ridges beneath it: a coat of 60 µm hides 63% of them, for every brush. Lower values hide more but fray the edges of strokes that cross ridges. | Julia agreed |
 | 59 | A third brush, a 4 mm round, for detail, thin lines and edges, after a painter left a face blank because its smallest brush was too wide. Changes decision 55. | Julia agreed |
 | 60 | Painters are asked to file a note whenever the tools make them leave something out or settle for less, not only when a tool is at fault. | Julia agreed |
+| 61 | By default a run rolls a twelve-sided die: the painter lists twelve ideas and paints the one with that number. The number can be set or the die left out. Without it, paintings of an open prompt share one idea. | Julia agreed |
 
 ## Open
 
