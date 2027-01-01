@@ -18,15 +18,19 @@ plan and no recommendations.
 | [pigment-and-liquid.md](pigment-and-liquid.md) | Pigment particles in a liquid: viscosity against solids fraction, pigment volume concentration, how artists change the ratio, drying and curing, particle motion in a drying film | 6,700 |
 | [particles-in-porous-surfaces.md](particles-in-porous-surfaces.md) | A particle-laden liquid meeting a porous surface: wicking, filtration, pore structure, sizing, pressure-driven penetration, spread, staining | 6,600 |
 | [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
+| [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.
 
 ## How these were compiled
 
-- Ten separate research passes, one per file, each run by an AI agent. Some of
+- Ten separate research passes, one per file for the first ten files, each run by an AI agent. Some of
   the first seven delegated sections to further passes; the last three
   (pigment and liquid, porous surfaces, dry particles) did not.
+- `yield-stress-and-leveling.md` was compiled separately, from six PDFs
+  supplied for reading, with no delegated passes. Earlier files point to it
+  where it supersedes a "not accessible" entry.
 - Sources were read as full text where accessible. Every file states per
   source whether it was read in full, in part, as an abstract only, or not
   reached.
@@ -50,7 +54,12 @@ read, and a list of what was not found or not accessible.
 - Nothing else has been independently re-checked. Tags set by delegated passes
   were not re-verified by the pass that assembled each file.
 - `other-media.md` flags three formulas as garbled in extraction, in place.
-- No PDF figures or images were viewed for `agent-loop.md`.
+- `yield-stress-and-leveling.md` holds two formulas rebuilt after garbled
+  extraction. The brushmark yield-stress formula was checked against the
+  paper's two worked examples (0.12 Pa and about 120 Pa) and reproduces both.
+  The slump-shape formula was restored from its dimensions only.
+- No PDF figures or images were viewed for `agent-loop.md` or
+  `yield-stress-and-leveling.md`.
 
 ## Gaps remaining across all files
 
@@ -64,9 +73,13 @@ Fluid
 - No graphics paper found that applies a Bingham or Herschel–Bulkley law to a
   canvas height field.
 - Van Laerhoven and Van Reeth 2005: not accessible; secondary only.
-- Measured rheology of artists' oil paint: one study found (Salvant Plisson et
-  al. 2014), not accessible; its values come from search snippets.
-- Weidner 2020 (leveling of a drying film): abstract only.
+- Measured rheology of artists' oil paint: one study (Salvant Plisson et al.
+  2014), now read; white paints only, figures not viewed.
+- Weidner 2020 (leveling of a drying film): manuscript read in part; its
+  yield stresses stop at about 0.04 Pa, far below the 4–540 Pa measured for
+  artists' white oil paints.
+- Orchard 1962, Overdiep 1986, Eley's review, Kristiansen 1992, Seeler et al.
+  2017, You et al. 2013: not obtained.
 
 Surfaces
 - Weave relief height; roughness of primed canvas or grounds.
@@ -114,9 +127,11 @@ Agent loop
   for images.
 
 Pigment and liquid
-- Salvant Plisson et al. 2014 (rheology of white oil paints): still not
-  accessible.
-- No flow curve against pigment loading for any artists' paint.
+- Salvant Plisson et al. 2014 (rheology of white oil paints): now read; see
+  yield-stress-and-leveling.md. It gives yield stress against pigment loading
+  for zinc white and lead white as power-law exponents; the curves themselves
+  are in figures that were not viewed.
+- No flow curve against pigment loading for any other artists' paint.
 - No composition data for gouache, artists' acrylic or bottled ink.
 - No through-dry or wrinkling thresholds; no pigment settling speeds.
 - No simulation found that derives rheology from pigment volume fraction.

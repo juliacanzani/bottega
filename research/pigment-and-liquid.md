@@ -259,7 +259,8 @@ Particle sizes:
   modulus and yield stress. `[read]` (de Viguerie 2018)
 - A reference white oil paint of 40 vol% pigment and 60 vol% linseed oil, and
   yield stresses of about 120 Pa for high impasto and 7 Pa for a smooth
-  surface. `[secondary]` (Salvant Plisson; see fluid.md)
+  surface. `[read]` (Salvant Plisson; full notes in
+  yield-stress-and-leveling.md)
 - Salvant Plisson et al.: lead and zinc white paints behave similarly with a
   solid-to-fluid transition; zinc white has much higher yield stress and
   elastic modulus at all concentrations studied, allowing higher impasto at
@@ -628,7 +629,7 @@ Thickness and skin:
 | Stand oil LEM 577 | viscosity, 20 °C | 57–63 | dPa·s | Oleon |
 | Litharge-cooked oil (≥20 wt%) | yield stress | about 200 | Pa | de Viguerie 2009 |
 | Megilp | yield stress | about 40 | Pa | de Viguerie 2009 |
-| White oil paint thresholds | yield stress | 120 and 7 | Pa | Salvant Plisson `[secondary]` |
+| White oil paint thresholds | yield stress | 120 and 7 | Pa | Salvant Plisson `[read]`; measured values in yield-stress-and-leveling.md |
 | Lead white | oil absorption | about 8 | wt% | de Viguerie 2018 |
 | Common oil pigments | OA, density, CPVC | table B3 | | Sands 2016 |
 | Artists' pigments | specific gravity | table B4 | | Golden |
@@ -731,8 +732,9 @@ Opened; only the sections needed were read.
 
 ## Gaps remaining
 
-- Full text of Salvant Plisson et al. 2014: flow curves, model fits, exact
-  compositions.
+- Salvant Plisson et al. 2014 has since been read (see
+  yield-stress-and-leveling.md); its figures, including the flow curves and the
+  yield stress against volume fraction plot, were not viewed.
 - A flow curve or yield stress versus PVC series for any artists' paint (oil,
   watercolor, gouache, acrylic, ink) measured on the same pigment.
 - Any suspension law fitted to pigments in linseed oil or gum arabic solution,

@@ -636,17 +636,9 @@ Read: partial (abstract, excerpts of §1–3 and §6.1). The supplemental materi
 
 J. Salvant Plisson, L. de Viguerie, L. Tahroucht, M. Menu, G. Ducouret. "Rheology of white paints: How Van Gogh achieved his famous impasto." Colloids and Surfaces A 458 (2014) 134–141. DOI 10.1016/j.colsurfa.2014.02.055.
 Link: https://hal.sorbonne-universite.fr/hal-01516143v1/file/plisson.pdf
-Read: **not accessible.** The HAL repository served an automated-access block page. ScienceDirect returned HTTP 403. Bibliographic data is from Crossref.
+Read: not reached in this pass (HAL and ScienceDirect blocked automated access). The full text was read later from a supplied copy; see [yield-stress-and-leveling.md](yield-stress-and-leveling.md), section 1, for measured yield stresses, the power-law exponents, the method and the leveling estimate behind the 120 Pa and 7 Pa limits (120 Pa: high impasto, mark depth 85 µm or more; 7 Pa: smooth surface, mark depth 5 µm or less).
 
-All of the following is [secondary], from search-result snippets of the paper and pages describing it:
-
-- Measures yield stress and elastic modulus of reconstructed lead white and zinc white oil paints as a function of pigment volume fraction.
-- A reference mixture of 40% pigment and 60% linseed oil by volume is mentioned.
-- Zinc white paints showed much higher yield stress and elastic modulus (at 1 Hz) than lead white at all concentrations studied.
-- "These limit yield stress values (respectively 120 Pa and 7 Pa) have been reported on the figure". The snippet ties these limits to separating strong impasto from smooth surfaces. Which limit is which, and how they were derived, was not verified.
-- Adding calcite is suggested as a way impasto could have been obtained with lead white.
-
-Actual yield-stress curves, rheometer protocol, and viscosities: not obtained.
+One claim recorded earlier from search snippets, that adding calcite is suggested as a way impasto could have been obtained with lead white, does not appear in the text read; it stays [secondary] (de Viguerie 2018, in pigment-and-liquid.md, reports calcite raising yield stress).
 
 ## G6. Coatings literature on brushmark leveling
 
@@ -873,12 +865,12 @@ Not found with a primary source: measured viscosity or flow curve of an artists'
 1. **Van Laerhoven & Van Reeth 2005** (source 5): full text not accessible (repository restricted, journal closed, third-party copy blocked). Only secondary descriptions recorded. The author's 2006 thesis and the CGI 2004 precursor were also not obtained.
 2. **Baxter dissertation:** the URL in the brief returns 404; the author's own copy was used. Chapters 1–3, 8, 9 and the appendices were not read.
 3. **MoXi supplementary material** (GPU precision notes, more implementation detail): not read. The project host was unreachable; the paper came from an Internet Archive snapshot.
-4. **Salvant Plisson et al. 2014** (oil paint yield stress): blocked at HAL and ScienceDirect. The 120 Pa and 7 Pa figures are unverified.
-5. **Weidner 2020** and **Seeler et al. 2017** (paint film leveling, Journal of Coatings Technology and Research): paywalled. Abstract-level snippets only.
-6. **Orchard 1962; Smith, Orchard & Rhind-Tutt 1961; Overdiep 1986; Eley's review:** not obtained. The Orchard equation is recorded only as the Malvern paper describes it in words.
+4. **Salvant Plisson et al. 2014** (oil paint yield stress): since read from a supplied copy; see [yield-stress-and-leveling.md](yield-stress-and-leveling.md). Its supporting information and figures were not read.
+5. **Weidner 2020**: the author's manuscript has since been read in part; see [yield-stress-and-leveling.md](yield-stress-and-leveling.md). **Seeler et al. 2017**: paywalled; abstract-level snippets only.
+6. **Orchard 1962; Smith, Orchard & Rhind-Tutt 1961; Overdiep 1986; Eley's review:** not obtained. Orchard's solution is recorded as restated by Gilormini & Teyssèdre 2013; see [yield-stress-and-leveling.md](yield-stress-and-leveling.md), section 3.
 7. **TA Instruments application note AAN036e** (paints and coatings): the server did not respond.
 8. **Fei et al. 2019 supplement** (Herschel–Bulkley parameters used for "oil paint"): not read.
-9. **Balmforth & Craster 1999; Liu & Mei 1989; Balmforth, Frigaard & Ovarlez 2014:** cited by G1 and G2 as the basis of viscoplastic thin-film theory; not read.
+9. **Balmforth & Craster 1999; Liu & Mei 1989:** cited by G1 and G2 as the basis of viscoplastic thin-film theory; not read. **Balmforth, Frigaard & Ovarlez 2014** has since been read in part; see [yield-stress-and-leveling.md](yield-stress-and-leveling.md), section 4.
 10. **Cockshott, Patterson & England 1992** ("Modelling the texture of paint", the "wet & sticky" model): referenced by sources 1, 2, 4 and 8; not read.
 11. **Bochkarev et al. 2009** (cited by Fei et al. for paint as Herschel–Bulkley): not read.
 12. **Giorgiutti-Dauphiné & Pauchard 2016** (painting cracks): not read.

@@ -1,0 +1,444 @@
+# Yield stress, leveling and thin films: notes from papers read directly
+
+Compiled 2027-01-01 from six PDFs supplied for reading. A neutral collection of
+what the sources say; no plan and no recommendations.
+
+These notes fill items that [fluid.md](fluid.md) lists as not accessible
+(Salvant Plisson et al. 2014, Weidner 2020, Orchard's leveling solution,
+Balmforth et al. 2014) and add one paper not previously found (Herson et al.
+2026). A sixth paper, on pencil cores, is noted at the end.
+
+## How to read these notes
+
+- `[read]`: seen in the paper's text.
+- `[read, reconstructed]`: the formula was garbled by text extraction and has
+  been rebuilt; the entry says how it was checked.
+- `[as extracted]`: a value or table cell whose layout was damaged in
+  extraction; the reading given is the most direct one and may be wrong.
+- No figure in any of these papers was viewed. Values that appear only in
+  figures are not recorded.
+- Unit conversions (dyne/cm² to Pa, cm to µm) are marked "converted".
+
+---
+
+## 1. Salvant Plisson et al. 2014: rheology of white oil paints
+
+J. Salvant Plisson, L. de Viguerie, L. Tahroucht, M. Menu, G. Ducouret,
+"Rheology of white paints: How Van Gogh achieved his famous impasto",
+*Colloids and Surfaces A* 458 (2014) 134–141. DOI 10.1016/j.colsurfa.2014.02.055.
+Open copy: https://hal.sorbonne-universite.fr/hal-01516143
+
+Read: full text of the HAL copy. Supporting information not read. Tables 1 and
+2 were partly damaged in extraction.
+
+**What was made.** Reconstructions of 19th-century oil paints, ground by hand
+with a muller on glass (each third ground 120 s, recombined, then 40 s), 10–20 g
+per batch. [read]
+
+- Pigments: zinc white (Kremer 46300), lead white (Natural Pigments, mainly
+  hydrocerussite, Dutch stack process), cobalt blue (Kremer 45710). Densities
+  listed as 5.6, 6.5 and 4.3 in that order. [as extracted]
+- Oils: linseed "cat. A" (cold-pressed, purified, Laverdure); linseed "cat. B"
+  (cold-pressed, refined, Laverdure); poppy (refined, Kremer). Oil viscosity
+  "measured and estimated at c.a. 5 × 10⁻² Pa·s". Linseed oil density taken as
+  0.93 g/cm³. [read]
+- Pigment content: zinc white paints 19.9–48.5 vol%; lead white paints
+  35–59.1 vol%. Two-pigment mixtures were fixed at 60 vol% oil, "estimated as
+  the usual concentration in Van Gogh white paints" by PIXE and RBS. [as extracted]
+- "Some formulations were unstable over few days and released oil." Some lead
+  white formulations "get spontaneously more fluent within a short time" at
+  rest; not seen for zinc white or cobalt blue. Paints were measured the day
+  they were made. [read]
+
+**Method.** Rheometry at 25 °C, rough or serrated geometries. Yield stress from
+shear-rate sweeps, 0.001 to 200 s⁻¹. [read]
+
+**General behavior.** [read]
+
+- "All the paints studied exhibit viscoelastic properties, characteristic of
+  pastes suspensions." Below a critical strain the paint is elastic; beyond it
+  "the paint flows".
+- "The evolution of the stress in function of shear rate follows the
+  Herschel-Bulkley model."
+- A slow sweep (about 80 min) is reversible. A fast sweep (about 6 min) shows
+  hysteresis, "a slight thixotropic behaviour".
+- Reproducibility: "a dispersion of about 20% for all the formulations
+  (except linseed oil A)".
+- Ageing: after a fluidizing step, the elastic modulus rises with waiting time
+  (tested at 10, 100, 1000 and 10,000 s). Values are in a figure.
+
+**Effect of the oil** (zinc white at 37 vol%, Table 3). [read]
+
+| Oil | G′ at 1 Hz (Pa) | Yield stress (Pa) |
+|---|---|---|
+| Linseed cat. A (purified) | 108,000 | 430 |
+| Linseed cat. B (refined) | 15,300 | 155 |
+| Poppy (refined) | 52,000 | 540 |
+
+The oils alone have similar viscosities; the paints differ widely. The authors
+say the effect of oil type and treatment "is particularly true in the case of
+lead white and much less important for pigments such as vine black or umber".
+
+**Effect of pigment and concentration.** [read]
+
+- "At all studied concentrations, the yield stress and the elastic modulus at
+  1 Hz are much higher in the case of zinc white based paints."
+- Both follow power laws in pigment volume fraction. Exponents: zinc white 5.6
+  (elastic modulus) and 5.5 (yield stress); lead white 4.1 and 7.3.
+- At 40 vol%, "the yield stress is about 30 times higher for zinc white than
+  for lead white. Zinc white paint is pasty while lead white paint is fluid."
+- Particle shape: lead white "hexagonal platelet shaped pigments of about
+  1–2 µm"; zinc white "more isotropic grains of smaller size (<1 µm)".
+
+**Effect of a second pigment** (40 vol% pigment, 60 vol% linseed oil). [read]
+
+- Zinc white alone: 210 Pa. With 1 vol% of the pigment replaced by cobalt blue:
+  110 Pa. The high yield stress of zinc white "is not preserved when zinc white
+  is mixed with another pigment, even when present in minor amount".
+- Lead white mixtures: "around 4–7 Pa" whatever the cobalt blue content.
+
+**Leveling estimate.** [read, reconstructed]
+
+- The paper's Eq. 1 is Orchard's general expression for the decay of roughness
+  amplitude (garbled in extraction; see section 3 for the solution).
+- Its Eq. 2 gives the maximum shear stress, which is the yield stress that
+  leaves a brushmark of depth d: `τ = 4π³ · σ · d · h / λ³`, with σ the
+  surface tension, h the layer thickness and λ the brushmark spacing. The
+  extracted text reads only "4 3 dh / 3"; the form above reproduces both of
+  the paper's worked examples (below) to two figures.
+- Assumptions stated: gravity neglected; "evaporation effect is not relevant
+  for oil paint"; time dependence of viscosity neglected; small amplitude
+  (d ≪ λ) and thin film (h ≪ λ). The paper cites Kristiansen (1992) for the
+  Orchard equation being "still accurate when a/h < 0.2".
+- Worked example, thin glaze: h = 5 µm, λ = 0.5 mm, σ = 25 mN/m "at the
+  interface oil–air", d = 1 µm ("the minimum value for a visible brush mark")
+  gives 0.12 Pa, "too low to be measured" on their equipment.
+- Worked example, Van Gogh: h = 100 µm, λ = 0.6 mm. Limits: about 120 Pa for
+  high impasto (d ≥ 85 µm) and about 7 Pa for a smooth surface (d ≤ 5 µm).
+- The authors: "we are close to the limit conditions of the used
+  approximation... This exact value has to be taken cautiously."
+
+**Measurements on a painting** (*Le train bleu*, 1888). [read]
+
+- Brushstroke depth: 85 µm average. Distance between brushstrokes: about 0.6 mm.
+- Layer thickness across Van Gogh cross-sections: 20–600 µm, average about
+  100 µm.
+- Profilometry: 25 mm × 25 mm area, 50 µm step.
+
+**Stated limits.** "It is not possible to predict behaviour of paint
+formulations after application with precision: only an estimation of their
+levelling properties can be provided." The paper also notes, citing Eley's
+review, "the failure in obtaining a general predictive method useful in paint
+industry". [read]
+
+---
+
+## 2. Weidner 2020: leveling of a paint film with a yield stress
+
+D. E. Weidner, "Leveling of a model paint film with a yield stress",
+*Journal of Coatings Technology and Research* 17, 851–863 (2020).
+DOI 10.1007/s11998-019-00260-z.
+
+Read: the author's manuscript dated 22 September 2019. Abstract, introduction,
+symbol list, parameter values, results passages found by keyword, and
+conclusions. The derivation of the flux regimes was not read through.
+
+**Model.** [read]
+
+- A drying film as "a binary mixture with one volatile component, solvent, and
+  one nonvolatile component, resin", following a Herschel–Bulkley law (power
+  law with a yield stress).
+- Where solvent and resin differ in surface tension, evaporation creates
+  surface tension gradients that "can potentially overcome the yield stress".
+- Lubrication approximation; "the presence of the yield stress causes several
+  distinct flow regimes", whose fluxes are summed; a height evolution equation
+  follows from continuity.
+- Solved by finite differences, with high-order derivatives treated implicitly,
+  "allowing for large time steps".
+
+**Background given in the introduction.** [read]
+
+- Orchard's result: for a sinusoidal profile the crest height decays
+  exponentially; "surface tension and gravity both encourage the leveling
+  process while viscosity hinders it, and waves with long wavelengths level
+  more slowly than those with shorter wavelengths".
+- Overdiep (mid 1980s) found that for solvent-based alkyd paints "Orchard's
+  equation failed to give even a qualitative description": the profile became
+  flat and then reversed, crests becoming troughs. He attributed this to
+  surface tension gradients from uneven solvent loss, since thin regions gain
+  resin concentration faster.
+- The "lubrication paradox" for yield-stress fluids, and its resolution by
+  asymptotic analysis (Balmforth), are noted.
+
+**Parameters used**, "typical of an alkyd paint applied with a brush as
+considered by Overdiep". [read; conversions added]
+
+| Quantity | Value |
+|---|---|
+| Mean film thickness | 0.006 cm (60 µm, converted) |
+| Substrate length (one wavelength) | 0.2 cm (2 mm, converted) |
+| Initial resin concentration | 0.5 |
+| Surface tension | 27.0 dyne/cm (27 mN/m, converted) |
+| Resin minus solvent surface tension | 7.5 dyne/cm |
+| Density | 0.77 g/cm³ |
+| Resin diffusion | 1.8 × 10⁻⁶ cm²/s |
+| Viscosity coefficient | 5.5 poise (0.55 Pa·s, converted) |
+| Evaporation rate | 1.3 × 10⁻⁶ cm/s |
+| Yield stress, cases without evaporation | 0.0 to 0.405 dyne/cm² (0 to 0.0405 Pa, converted); nondimensional 0.0 to 0.003 |
+
+The initial amplitude is given as a multiple of the film thickness. [as extracted]
+
+**Findings.** [read]
+
+- "The presence of a yield stress greatly effects the leveling behavior of the
+  coating."
+- With evaporation, "critical yield stresses exist which can cause maximal
+  leveling". For the parameters above the best nondimensional yield stress is
+  about 0.022; at half the evaporation rate it is about 0.032.
+- "There are also a range of τ0 values that result in maximum 'de-leveling.'"
+- Surface tension gradients from evaporation "promote substantial leveling
+  compared to coatings with no surface tension gradient effects".
+- Suggested use: inferring a yield stress by matching a measured static
+  profile to the simulation.
+
+---
+
+## 3. Gilormini & Teyssèdre 2013: Orchard's leveling solution, with slip
+
+P. Gilormini and H. Teyssèdre, "On using the levelling of the free surface of
+a Newtonian fluid to measure viscosity and Navier slip length", *Proc. R. Soc.
+A* 469: 20130457 (2013). DOI 10.1098/rspa.2013.0457.
+
+Read: abstract, introduction and section 2 (the analytical solution). Sections
+3 to 5 by keyword only. Read as a route to Orchard's 1962 solution, which it
+restates and extends.
+
+Orchard's original paper, as cited by Weidner: S. E. Orchard, "On the
+levelling in viscous liquids and gels", *Applied Scientific Research A* 11,
+451–464 (1962). Not read.
+
+**Setting.** A Newtonian, incompressible layer of mean thickness h on a flat
+substrate, with a sinusoidal free surface of wavelength w (wavenumber
+k = 2π/w) and amplitude a. Surface tension γ drives the flow; viscosity η
+resists it. Gravity is neglected in this analysis. [read]
+
+**Result.** [read]
+
+- "The amplitude follows an exponential decrease with a relaxation time"
+  `τ = 2η / (γ k f̃) = η w / (π γ f̃)`.
+- With slip length b at the substrate:
+  `f̃ = [−2k(h + b) + 2kb·cosh 2kh + sinh 2kh] / [1 + 2k²h(h + 2b) + cosh 2kh + 2kb·sinh 2kh]`.
+- For no slip (b = 0) this "coincide[s] with the f and g functions obtained by
+  Orchard".
+- For an infinitely thick layer the result "recovers the classical expression
+  τ = ηw/(πγ)... which is always exceeded for finite thicknesses".
+- Slip shortens the relaxation time, most for thin films: a ratio of 8.9
+  between extreme slip conditions at h/w = 0.05, and 3.2 at h/w below 0.1.
+- Validity: "provided that the amplitude of the profile is infinitesimal"
+  (a·k ≪ 1). Section 3 tests finite amplitudes numerically.
+- A caution on simplified formulas: de Gennes et al., "using a simplified
+  analysis, missed the leading constant and overestimated the relaxation time
+  by a factor of 520" in one worked application.
+
+---
+
+## 4. Balmforth, Frigaard & Ovarlez 2014: review of viscoplastic fluids
+
+N. J. Balmforth, I. A. Frigaard, G. Ovarlez, "Yielding to Stress: Recent
+Developments in Viscoplastic Fluid Mechanics", *Annual Review of Fluid
+Mechanics* 46, 121–146 (2014). DOI 10.1146/annurev-fluid-010313-141424.
+
+Read: abstract; the openings of sections 2.1 and 5; section 2.3 (thin-film
+and lubrication theories); part of section 4.2 (free-surface flows and
+slumps). Sections 3 and the rest of 4 not read.
+
+- Definition: "if the material is not sufficiently stressed, it behaves like a
+  solid, but once the yield stress is exceeded, the material flows like a
+  fluid". The Bingham model is "a crude oversimplification of true rheological
+  behavior" whose popularity "is in its apparent simplicity". [read]
+- Computation: the challenge is "to correctly reproduce the rigid structure of
+  the plug regions... and to track the yield surfaces". Two families of
+  method: augmented Lagrangian (an optimization) and regularization of the
+  constitutive law. [read]
+- Thin films: viscoplastic lubrication theory "dates back to the 1950s". The
+  "lubrication paradox" is resolved: the problem regions "are actually
+  slightly above the yield stress" and are termed pseudoplugs. "There is
+  therefore no lubrication paradox." [read]
+- Other free-surface problems named with viscoplastic versions: gravity
+  currents on an inclined plane, surface-tension-driven fingering, and the
+  pinch-off, bending and buckling of sheets and filaments. [read]
+- Slumps: "In free-surface flows, the yield stress ensures that motion
+  eventually grinds to a halt. The shape of the final deposit therefore
+  reflects the yield stress." [read]
+- Final shape of a shallow axisymmetric deposit on a horizontal plane:
+  `h(r) = sqrt( 2·τY·(R − r) / (ρ·g) )`, with R the maximum radius. The
+  square root was lost in extraction and is restored from the dimensions.
+  [read, reconstructed]
+- A Carbopol slump test in the paper implies a yield stress of about 50 Pa. [read]
+- Thixotropy: "a great many" yield-stress fluids "deviate from this ideal
+  rheology". A thixotropic material is one "with a microstructure that slowly
+  builds up" at rest. [read]
+- Conclusion: "most real fluids are far from idealized... In many
+  applications, the purist's approach may not be the most cost-effective."
+  When timescales are short, "viscoelasticity can be more important than
+  idealized yield-stress behavior". [read]
+
+---
+
+## 5. Herson, Paris & Michel 2026: dripping thin films for digital painting
+
+Z. Herson, A. Paris, É. Michel (Adobe), "Dripping Thin Films for Real-time
+Digital Painting", *Computer Graphics Forum* 45(2), Eurographics 2026. Open
+access under a Creative Commons Attribution license.
+
+Read: sections 1 to 4, the performance paragraph, section 6.2 and the
+limitations. Section 5 (validation) and section 6.1 (pigment) by keyword.
+Supplemental material not read. Not previously in these notes.
+
+**Scope.** "A real-time method to capture and simulate the dynamic behavior of
+watercolor painting", built on a thin-film model reparameterized to control
+"the length, thickness, and frequency of dripping". [read]
+
+**What the authors say about other media.** Methods that simulate paint
+motion around the brush are "a fine approximation for viscous paint (oil,
+acrylic) for which paint motion is entirely driven by the brush-canvas
+interaction. However, this is not enough for watercolor painting where
+pigments move and mix without restraint inside the fluid." [read]
+
+**Model.** [read]
+
+- Thin-film (lubrication) assumptions: film height small against in-plane
+  length; normal velocity negligible; low Reynolds number.
+- State: fluid height h per cell. The fluid is Newtonian, with dynamic
+  viscosity µ, surface tension γ and density ρ.
+- Mean in-plane velocity scales with h²/(3µ) and has three drivers: a term in
+  the height gradient from gravity normal to the canvas plus a custom normal
+  force; a surface tension term in the gradient of the Laplacian of h; and
+  in-plane gravity. Inserting it into mass conservation gives a fourth-order
+  equation for h. The formulas were garbled in extraction.
+- New term: a "custom force along the normal direction of the plane" that
+  "acts as a cohesive force on the fluid (the opposite of a spread)" and
+  "tends to create longer dripping patterns". It models "the hydrophobic
+  aspect of the medium".
+- Boundary conditions: no slip at the canvas; Laplace–Young at the air
+  interface, with curvature approximated by the Laplacian of h.
+- Dimensionless groups: capillary number Ca = µ·u_c/γ ("higher Ca means
+  stronger viscosity"); η = a/h_c, where a = sqrt(γ/ρg) is the capillary
+  length ("higher η means stronger surface tension"); thinness ε = h_c/x_c.
+- Three user parameters derived from them: fluidity F ("a dimensionless
+  inverse viscosity"), drip thickness T, and hydrophoby L (finger length).
+- Measured limits at ε = 0.1: η up to 150, custom force up to 10, and a
+  minimum Ca of 10⁻⁴ for unbiased simulation.
+
+**Numerics.** [read]
+
+- Explicit scheme on staggered grids, based on Vantzos et al. 2018.
+- That method's regularization "introduces bias that hinders the emergence of
+  dripping fingers"; this paper instead "mitigates the instabilities by
+  clamping the flux".
+- Clamping fluxes between cells, not heights per cell, "preserves the total
+  mass of fluid" and keeps h non-negative.
+- Validation example values: Δx = 1, Δt = 0.1, Ca = 2.3 × 10⁻³, η = 12,
+  ε = 0.19, compared with experiments by Johnson et al. (1999).
+
+**Performance.** "Performance remains real-time and scaled linearly with
+regards to the grid discretization, going from 88.0 µs (256² resolution) to
+3.1 ms (4096² resolution) for a simulation step", on an NVIDIA RTX 3080 Ti
+laptop GPU. [read]
+
+**Pigment and surface.** [read]
+
+- Pigment is a quantity per cell that diffuses and is advected with the fluid;
+  diffusion coefficient set to 5·x_c²/t_c. Pigment colors are mixed
+  separately from pigment quantity.
+- "We model the canvas relief as a heightfield m, from which we locally rotate
+  the gravity vector at each pixel." As a result "water and pigments deposit
+  in local minima of the canvas".
+- Absorption into the support: not found in the parts read.
+
+**Limitations stated.** [read]
+
+- Artists "sometimes felt the need to speed up the emergence of fingers beyond
+  the Fmax limit. This is an inherent limit of the explicit numeric scheme."
+- Pigment "mixing remains linear and does not reproduce realistic behavior
+  that artists are used to (i.e., blue and yellow make green)".
+- Future work: more turbulent behavior and accumulation at obstacles;
+  "Coupling pigment and fluid simulation may allow us to model more phenomena,
+  for instance the coffee ring effect."
+
+**Related work it names** that these notes have not read: You et al.,
+"Realistic paint simulation based on fluidity, diffusion, and absorption",
+*Computer Animation and Virtual Worlds* 24 (2013); Vantzos et al. 2017 and
+2018 on thin films (the 2018 paper is in [fluid.md](fluid.md) as G3).
+
+---
+
+## 6. Nuthong 2013: clay in pencil cores
+
+P. Nuthong, "Visualization of Clay in Pencil Core Using SEM-EDX", *Annals of
+Microscopy* 13 (April 2013), 22–27.
+
+Read: abstract, introduction, methods and results text. Table 1 (element
+contents by grade) did not extract; its values are not recorded.
+
+- Samples: Staedtler leads of grades 5H, 2H, HB, 2B, 4B and 6B. [read]
+- Fracture surfaces were rough in all samples; "clay particle and graphite
+  could not be discriminated by SEM". Harder grades had a denser fracture
+  surface. [read]
+- Elements found: carbon, oxygen, aluminum, silicon, potassium, calcium, iron
+  (and titanium in the spectra). [read]
+- "Hardness generally increased with increasing Al and Si contents"; carbon
+  was highest in 6B and aluminum and silicon highest in 5H. Differences in
+  carbon, aluminum and silicon between grades were significant (p < 0.05). [read]
+- Cited background: nineteen grades from 9H to 8B (Sousa and Buchanan 2000);
+  "Grade HB contain about 65% graphite by weight and the remnant clay" (Blau
+  and Gardner 1996). [read; the cited papers not checked]
+
+---
+
+## Formulas collected
+
+| Name | Formula | Symbols | Validity stated | Source |
+|---|---|---|---|---|
+| Yield stress that leaves a brushmark | τ = 4π³·σ·d·h / λ³ | σ surface tension; d mark depth; h layer thickness; λ mark spacing | d ≪ λ, h ≪ λ; gravity neglected; accurate when a/h < 0.2 | Salvant Plisson et al. [read, reconstructed] |
+| Leveling relaxation time | τ = η·w / (π·γ·f̃) | η viscosity; w wavelength; γ surface tension; f̃ a function of k·h and slip | Newtonian; amplitude ≪ wavelength | Gilormini & Teyssèdre [read] |
+| Same, infinitely thick layer | τ = η·w / (π·γ) | as above | lower bound for finite thickness | Gilormini & Teyssèdre [read] |
+| Final shape of a yield-stress slump | h(r) = sqrt(2·τY·(R − r) / (ρ·g)) | τY yield stress; R final radius; ρ density; g gravity | shallow, axisymmetric, horizontal plane | Balmforth et al. [read, reconstructed] |
+| Capillary length | a = sqrt(γ / (ρ·g)) | γ surface tension; ρ density; g gravity | — | Herson et al. [read] |
+| Capillary number | Ca = µ·u_c / γ | µ viscosity; u_c characteristic speed | — | Herson et al. [read] |
+
+## Measured quantities collected
+
+| Material | Quantity | Value | Source |
+|---|---|---|---|
+| Zinc white 37 vol% in purified linseed oil | yield stress; G′ at 1 Hz | 430 Pa; 108,000 Pa | Salvant Plisson et al. |
+| Zinc white 37 vol% in refined linseed oil | yield stress; G′ at 1 Hz | 155 Pa; 15,300 Pa | Salvant Plisson et al. |
+| Zinc white 37 vol% in refined poppy oil | yield stress; G′ at 1 Hz | 540 Pa; 52,000 Pa | Salvant Plisson et al. |
+| Zinc white 40 vol% in refined linseed oil | yield stress | 210 Pa | Salvant Plisson et al. |
+| Zinc white 39 vol% + cobalt blue 1 vol% | yield stress | 110 Pa | Salvant Plisson et al. |
+| Lead white + cobalt blue, 40 vol% pigment | yield stress | about 4–7 Pa | Salvant Plisson et al. |
+| Linseed and poppy oils | viscosity | about 0.05 Pa·s | Salvant Plisson et al. |
+| Linseed oil against air | surface tension | 25 mN/m (value used) | Salvant Plisson et al. |
+| Van Gogh, *Le train bleu* | brushstroke depth; spacing | 85 µm; about 0.6 mm | Salvant Plisson et al. |
+| Van Gogh paint layers | thickness | 20–600 µm, average about 100 µm | Salvant Plisson et al. |
+| Lead white; zinc white | particle size | 1–2 µm platelets; < 1 µm | Salvant Plisson et al. |
+| Model alkyd paint | viscosity coefficient; surface tension; film thickness | 0.55 Pa·s; 27 mN/m; 60 µm (converted) | Weidner |
+| Model alkyd paint | yield stresses studied without evaporation | 0 to 0.0405 Pa (converted) | Weidner |
+| Carbopol gel | yield stress from slump | about 50 Pa | Balmforth et al. |
+| Thin-film solver | time per step | 88.0 µs at 256² to 3.1 ms at 4096² | Herson et al. |
+
+## Not read or not recovered
+
+- Salvant Plisson et al.: supporting information (SEM images, creep tests);
+  all figures, including the yield stress against volume fraction plot; exact
+  cells of Tables 1 and 2.
+- Weidner: the derivation sections; all figures; the published version (the
+  manuscript was read).
+- Gilormini & Teyssèdre: sections 3 to 5 in full; the function g̃ in use.
+- Balmforth et al.: section 3 (real constitutive behavior, thixotropy in
+  detail) and most of section 4.
+- Herson et al.: supplemental derivation; validation details; equations as
+  typeset.
+- Nuthong: Table 1 values.
+- Still not obtained: Orchard 1962; Overdiep 1986; Eley's review; Kristiansen
+  1992; Seeler et al. 2017; You et al. 2013.

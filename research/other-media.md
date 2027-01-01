@@ -78,6 +78,14 @@ Research Square preprint posted 29 July 2026, CC BY 4.0, not peer reviewed. All 
 - **Coverage versus contact.** Surface coverage rises with A_real/A_0 ≃ F_N/(σ_p A_0), where A_0 is the nominal lead–paper contact area from the lead diameter; an "empirical linear relation with prefactor of 6.6" is drawn as a guide. The prefactor above 1 "is consistent with debris generated at microcontacts subsequently spreading, fragmenting, and accumulating within the surface texture".
 - **Stated limits.** "Hard pencils, particularly 4H and 2H, deviate systematically from this simple scaling and show a weaker dependence on load", possibly from limited optical resolution of the smallest debris. Only initially clean surfaces were studied; on repeated sliding, "deposited graphite becomes a third body: it can carry load, lubricate the contact, and limit subsequent wear" (stated as future work, not measured). Extension "to other drawing materials, such as charcoal and pastels" is proposed, not done.
 
+### Clay content by grade (Nuthong 2013)
+
+P. Nuthong, "Visualization of Clay in Pencil Core Using SEM-EDX", Annals of Microscopy 13 (2013) 22–27. Text read from a supplied copy; Table 1 (element contents by grade) did not extract. All [read].
+
+- Staedtler leads of grades 5H, 2H, HB, 2B, 4B and 6B, examined on fracture surfaces. "clay particle and graphite could not be discriminated by SEM"; harder grades had a denser fracture surface.
+- "Hardness generally increased with increasing Al and Si contents"; carbon was highest in 6B, aluminum and silicon highest in 5H. Differences between grades were significant (p < 0.05).
+- Cites Blau and Gardner 1996 for "Grade HB contain about 65% graphite by weight and the remnant clay" (the cited paper was not checked).
+
 ### Sheen
 
 - A retailer comparison describes charcoal as "matt dark" and says graphite "has a slightly shiny appearance and is a dull grey colour"; artists combine them "playing both with tone and with the matt and reflective surfaces of each" [JACKSONS-GC] [read] (see also Charcoal, "Tone and surface").
