@@ -218,6 +218,24 @@ fn a_later_mark_covers_an_earlier_one() {
 }
 
 #[test]
+fn a_new_pigment_leaves_the_films_before_it_alone() {
+    let mut marks = vec![
+        (ACROSS, "ultramarine 1", 2e-9),
+        (ACROSS, "titanium-white 1", 2e-9),
+        (ACROSS, "ultramarine 1, titanium-white 1", 2e-9),
+        (ACROSS, "titanium-white 1", 2e-9),
+    ];
+    let before = paint(1, &marks);
+    marks.push(("M 0.01 0.035 h 0.04", "cadmium-yellow 1", 2e-9));
+    let after = paint(1, &marks);
+    for x in [0.015, 0.03, 0.045] {
+        let cell = at(&before, x, 0.02);
+        assert_eq!(before.color(cell), after.color(cell));
+        assert_eq!(before.thickness(cell), after.thickness(cell));
+    }
+}
+
+#[test]
 fn a_thick_coat_hides_the_ridges_beneath_it() {
     // How much the height changes down the crossing, where the first mark's
     // grooves and the weave run across. Grooves are uneven, so over many seeds.

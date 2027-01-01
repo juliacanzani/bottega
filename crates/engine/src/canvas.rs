@@ -7,11 +7,14 @@ use crate::config::Surface;
 use crate::optics::{Band, Optics};
 use crate::support::weave;
 
+/// Films of paint in a cell that keep their pigments: the newest, and those of
+/// the marks before it. Older ones are known only by their height and color.
+const FILMS: usize = 3;
+
 /// The picture's surface as a grid of cells, row by row from the top left.
 ///
-/// Each cell holds one film of paint over whatever is beneath it. The film
-/// keeps its pigments apart; what is beneath is known only by its height and
-/// color.
+/// Each cell holds the films of the last few marks over whatever is beneath
+/// them.
 pub struct Canvas {
     pub columns: usize,
     pub rows: usize,
@@ -19,20 +22,21 @@ pub struct Canvas {
     pub cell: f64,
     /// Height of the bare support, in meters.
     pub support: Vec<f32>,
-    /// Thickness of the paint beneath the film, in meters.
+    /// Thickness of the paint beneath the newest film, in meters.
     pub under: Vec<f32>,
-    /// Color of everything beneath the film.
+    /// Color of everything beneath the films.
     backing: Vec<Band>,
-    /// Thickness of each pigment in the film, in meters.
-    film: Vec<Vec<f32>>,
+    /// Thickness of each pigment in meters, film by film from the newest, cell
+    /// by cell.
+    films: Vec<f32>,
     /// K and S of each pigment, per meter.
     optics: Vec<Optics>,
-    /// The mark that laid each cell's film, counting from 1.
+    /// The mark that laid each cell's newest film, counting from 1.
     laid_by: Vec<u32>,
     /// How far each cell stood above its surroundings when the present mark
     /// began, in meters. Only known where that mark can reach.
     relief: Vec<f32>,
-    /// What the film's thickness would be had the mark met a level surface.
+    /// What the newest film's thickness would be had the mark met a level surface.
     even: Vec<f32>,
 }
 
@@ -51,7 +55,7 @@ impl Canvas {
             support: weave(surface, seed, columns, rows, cell),
             under: vec![0.0; cells],
             backing: vec![surface.color.linear; cells],
-            film: Vec::new(),
+            films: Vec::new(),
             optics: Vec::new(),
             laid_by: vec![0; cells],
             relief: vec![0.0; cells],
@@ -61,8 +65,18 @@ impl Canvas {
 
     /// Makes room for one more pigment.
     pub(crate) fn add_pigment(&mut self, optics: Optics) {
-        self.film.push(vec![0.0; self.columns * self.rows]);
+        let before = self.optics.len();
         self.optics.push(optics);
+        let after = self.optics.len();
+        let films = self.columns * self.rows * FILMS;
+        self.films.resize(films * after, 0.0);
+        // Spread out in place, from the end, since a copy would double the
+        // memory.
+        for film in (0..films).rev() {
+            self.films
+                .copy_within(film * before..(film + 1) * before, film * after);
+            self.films[film * after + before] = 0.0;
+        }
     }
 
     /// Lays paint on a cell, in meters of each pigment.
@@ -71,17 +85,42 @@ impl Canvas {
     /// does not mix with it.
     pub(crate) fn lay(&mut self, index: usize, mark: u32, paint: &[(usize, f32)]) {
         if self.laid_by[index] != mark {
-            self.backing[index] = self.color(index);
-            self.under[index] += self.film_thickness(index);
-            for plane in &mut self.film {
-                plane[index] = 0.0;
-            }
-            self.even[index] = 0.0;
+            self.cover(index);
             self.laid_by[index] = mark;
         }
+        let film = index * FILMS * self.optics.len();
         for &(pigment, thickness) in paint {
-            self.film[pigment][index] += thickness;
+            self.films[film + pigment] += thickness;
         }
+    }
+
+    /// Starts an empty film on a cell. The oldest joins what is beneath.
+    fn cover(&mut self, index: usize) {
+        self.even[index] = 0.0;
+        let thickness = self.film_thickness(index);
+        if thickness <= 0.0 {
+            return;
+        }
+        self.under[index] += thickness;
+        self.backing[index] = self.optics_of(index, FILMS - 1).over(self.backing[index]);
+        let pigments = self.optics.len();
+        let cell = &mut self.films[index * FILMS * pigments..][..FILMS * pigments];
+        cell.copy_within(..(FILMS - 1) * pigments, pigments);
+        cell[..pigments].fill(0.0);
+    }
+
+    /// Thickness of each pigment in one film of a cell, the newest being 0.
+    fn film(&self, index: usize, film: usize) -> &[f32] {
+        let pigments = self.optics.len();
+        &self.films[(index * FILMS + film) * pigments..][..pigments]
+    }
+
+    fn optics_of(&self, index: usize, film: usize) -> Optics {
+        let mut sum = Optics::default();
+        for (&thickness, optics) in self.film(index, film).iter().zip(&self.optics) {
+            sum.add(optics, thickness);
+        }
+        sum
     }
 
     /// Measures how far each cell within `bounds` stands above the mean of the
@@ -157,7 +196,7 @@ impl Canvas {
     }
 
     fn film_thickness(&self, index: usize) -> f32 {
-        self.film.iter().map(|plane| plane[index]).sum()
+        self.film(index, 0).iter().sum()
     }
 
     /// Thickness of all paint on a cell, in meters.
@@ -167,11 +206,9 @@ impl Canvas {
 
     /// Linear reflectance of a cell, before lighting.
     pub fn color(&self, index: usize) -> Band {
-        let mut film = Optics::default();
-        for (plane, optics) in self.film.iter().zip(&self.optics) {
-            film.add(optics, plane[index]);
-        }
-        film.over(self.backing[index])
+        (0..FILMS).rev().fold(self.backing[index], |beneath, film| {
+            self.optics_of(index, film).over(beneath)
+        })
     }
 
     /// Height of the surface and its color, per cell, for the renderer.
