@@ -1,11 +1,42 @@
 # Bottega
 
-A local studio where AI agents make pictures with simulated physical media.
+A local studio where AI agents paint with simulated oil paint.
 
-- [research/](research/README.md): neutral research notes on media simulation, supports, existing engines and agent painting loops.
-- [PLAN.md](PLAN.md): the build plan for the first scope.
-- [DECISIONS.md](DECISIONS.md): what has been decided, by number.
-- [docs/painting-file.md](docs/painting-file.md): the format a painting is stored in.
+An agent is given a prompt, a few brushes, ten pigments and a limited number
+of turns. It lays strokes on a canvas, looks at the result and decides what to do
+next. The paint has thickness, brushes run dry, ridges catch the light, and
+nothing can be undone.
+
+This is a personal research project, built in the open and unfinished. It was
+prompted by [claude-paint](https://github.com/aliceisjustplaying/claude-paint)
+and asks the same question with a different design: what does an agent paint
+when the medium pushes back?
+
+## How it works
+
+- **The painting is a score.** A painting is stored as an SVG file that lists
+  every stroke in physical units: where the brush went, how hard it pressed,
+  what paint it carried and when. See
+  [docs/painting-file.md](docs/painting-file.md).
+- **The engine performs the score.** It lays each stroke onto a simulated
+  surface, then lights the result the way a gallery would. Color comes from
+  pigment mixing (Kubelka–Munk), not from blending screen colors.
+- **The studio sets the rules.** Painters reach the canvas through a small set
+  of tools (paint, preview, look, probe, wait, note, finish) served over
+  [MCP](https://modelcontextprotocol.io). The studio counts turns, stamps times
+  and only ever appends.
+- **Materials are data.** Brushes, media, pigments, surfaces and lights are
+  TOML files in `configs/`.
+
+## Status
+
+Working today: the painting file, deposit-only paint with relief, the gallery
+and raking lights, the studio, and a runner that lets an agent paint a prompt
+from start to finish. Pigment colors are fitted to measured oil paints.
+
+Not built yet: paint that flows, blends or dries, and the critic that judges a
+finished picture. [PLAN.md](PLAN.md) has the milestones and
+[DECISIONS.md](DECISIONS.md) records what was decided and why.
 
 ## Running it
 
@@ -17,50 +48,41 @@ cargo run --release -- validate examples/one-stroke.svg
 cargo test --workspace
 ```
 
-Add `--light raking` to see the relief under a low light, and
-`--region 150,60,100,75` (left, top, width and height in millimeters) to see a
-part of the picture.
+Add `--light raking` to see the relief under a low light.
 
-## A run
+To have an agent paint:
 
 ```sh
 cargo run --release -- run "A red barn in snow" --turns 40
 ```
 
-An agent paints the prompt inside the turn limit. It first lists twelve ideas, and
-the roll of a die decides which one it paints; `--die 3` picks the number yourself
-and `--no-die` leaves the choice to the painter. The run's folder, in `runs/`,
-ends up with the painting file, the picture, the painter's notes and the run
-record, `run.toml`. The agent is Claude Code, which must be installed and signed
-in to a subscription; a run stops before it would cost money. Its instructions
-are in [instructions/painter.md](instructions/painter.md).
-
-## Test paintings
-
-`examples/flow-*.svg` are generated paintings with many long, overlapping strokes,
-for comparing pictures before and after a change to the engine. To make your own:
-
-```sh
-cargo run --release -- flow out/waves.svg --style long --seed 42 --swirl 90 \
-  --color "burnt-sienna 1" --color "phthalo-blue 1, titanium-white 3"
-```
-
-It writes the painting and its picture. Styles are `long`, `short` and `angular`;
-`flow --help` lists the rest.
-
-## The studio
-
-`bottega studio <file> --turns <limit>` starts a new painting and serves it to
-one painter over MCP, on stdin and stdout. Any MCP client can launch it, from
-this folder:
+The run's folder, in `runs/`, ends up with the painting file, the picture, the
+painter's notes and a record of the run. The agent is Claude Code, which must
+be installed and signed in to a subscription; a run stops before it would cost
+money. Any other MCP client can paint by launching the studio itself:
 
 ```sh
 cargo build --release
 target/release/bottega studio out/first.svg --turns 40
 ```
 
-The painter's tools are paint, preview, look, probe, wait, note and finish.
-Every call but a preview is a turn. Notes go beside the painting, in `first.notes.jsonl` here.
+`bottega --help` lists the rest, including a generator for flow-field test
+paintings.
 
-Tools, media, pigments, surfaces and lights are TOML files in `configs/`. A file's name
-is its name, and adding one needs no rebuild.
+## Research
+
+[research/](research/README.md) holds the notes the design rests on: brush and
+fluid simulation, pigment and color data, surfaces, existing painting engines,
+and painting craft. They record what each source says and how far it was read,
+without recommendations. What painters are told is in
+[instructions/](instructions/).
+
+## License and credits
+
+Code and notes are under the [MIT license](LICENSE).
+
+The measured paint data in `research/data/michael-harding-oils.json`, and the
+pigment files in `configs/pigments/` that are fitted to it, come from
+[artistpigments.org](https://artistpigments.org) and stay under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): measurements
+by artistpigments.org, paint samples courtesy of Michael Harding.
