@@ -661,6 +661,94 @@ on its wetness and oil content, so wet paint shines and dry or oil-poor paint
 goes matte. Read first: `research/fluid.md` (specular models used with
 Kubelka–Munk; linseed oil reflects about 4% head-on).
 
+#### How the brush holds its hairs
+
+A design for the contact and force steps together, after an outside test compared
+our marks with filmed ones. It found that our outlines are too regular, that hairs
+never separate, that nothing is picked up from the canvas, and that light pressure
+hardly narrows a brush. None of this is built yet, except a prototype of pickup.
+
+**The unit is a bundle:** a group of hairs that moves, touches and holds paint as
+one. A brush has about 32 to start with. The prototype already
+divides the brush into 32 even strips across the path, each carrying its own paint.
+Bundles replace the strips and, in the end, the grooves: a groove is the gap between two bundles.
+
+| What a bundle has | Changes | Where it comes from |
+|---|---|---|
+| Place on the brush, width, reach (how far its hairs extend) | never, not even between paintings (D85) | the brush's kind and number |
+| How it gathers with its neighbors | each time the brush is loaded | the painting's seed, the brush, and how many marks it has made |
+| Paint: volume and pigments | as it lays and picks up | kept on the brush from mark to mark |
+| Contact: whether it touches, and how widely | along the stroke | pressure, tilt, its reach and the surface beneath |
+| Bend | along the stroke | lags behind pressure as the brush lifts |
+
+- **Rotation.** A round is turned in the hand, so each mark meets the same bundles
+  from another side. A flat shows one of its two faces. Both are drawn from
+  the painting's seed.
+  Paint stays with its bundle, so a brush can be dirty on one side.
+- **Lines come from travel.** A brush set down and lifted straight up leaves the uneven
+  print of its tip, with no lines across it, as Julia saw that our dabs have. So a
+  bundle has a place along the tip as well as across it, and draws a line only as the
+  brush moves.
+- **Splitting.** As pressure falls each bundle leaves the surface at its own moment,
+  and each runs out of its own paint. Wisps then open near the lift, not in a loaded
+  body. A single cutoff on remaining paint broke up strokes that should stay solid.
+- **Pressure is how deep the brush is pressed,** from 0 to 1. On about 200 real
+  brushes the stained area grows in a straight line with depth, whatever the size
+  (`research/brush.md`, 8.7). If a round's contact stays round, its width then grows
+  with the square root of pressure: 10% of full width at 1% pressure, where ours has
+  31%. A flat keeps its width and gets a longer contact.
+- **Paint given up follows the width of the track.** A flat drawn edge-on leaves a
+  narrow line and lasts longer. A dab lays the same at any angle.
+- **Tilt** makes the contact smaller and moves it toward one edge. Pulling trails the
+  hairs; pushing splays them.
+- **Numbers.** The same measurements give a stiffness that hardly depends on size,
+  203 ± 114 N/m pressing and 27 ± 15 N/m lifting. They do not separate kinds of
+  hair, so nothing here assumes that hog is stiffer than sable. The gap between
+  pressing and lifting supports a bend that lags, but not how long it lags. That,
+  the spread in reach and the gathering are set by eye.
+
+**What goes in the painting file.** Only what the painter chooses. Everything else
+follows from the brush, the seed and the order of the marks, so a painting replays the same.
+
+| Attribute | Meaning | Without it |
+|---|---|---|
+| `b:angle` | Angle of a flat to its path, in degrees, as stops like `b:pressure`. 0 is across the path, 90 is edge-on. | 0, as now (D65) |
+| `b:tilt` | Lean of the handle along the path, in degrees, as stops. Above 0 pulls, below 0 pushes. | 0, upright |
+
+Leaning sideways onto the corner of a flat would be a third one. It waits until a
+painter needs it. Older files have none of these and can still be performed.
+
+**What is on a tool** is today a record of paint alone. It becomes the tool's
+condition: what is on it, and its shape. A brush's shape does not change during a run.
+The point of a pencil will, and sharpening then fits beside cleaning.
+
+**Order.** Pickup goes before flow, as the table above already has it, and before the
+contact step too. Every painter of the trial asked for blending, a prototype shows
+that it works with the brush as it is, and the bundles need the same record of paint
+across the brush. Each is a pull request with pictures for Julia first:
+
+1. Layers that keep their pigments and the time they were laid. No picture changes.
+2. Pickup: brushes lift wet paint, carry it strip by strip and lay it down. Paint
+   dries by the clock. Paint left on the brush stays there for its next mark. An
+   empty brush can blend, and gets dirty from what it lifts (D84).
+3. Bundles: uneven strips with their own reach, contact and paint, and rotation.
+4. `b:angle` and `b:tilt`, with the painter's instructions for them.
+5. Bend that lags on lifting, and light strokes that skim the tops of ridges.
+
+Generated strokes (D80) come after step 3. Flow, the rest of setting, and gloss follow.
+
+Checks, beyond those below:
+- Pickup: a brush drawn across a wet stripe, half red and half blue, leaves two separate trails.
+  One that misses the stripe, or crosses a dry one, carries nothing.
+- Pickup: each pigment's volume, on brush and canvas together, stays the same apart from
+  paint lost over the edge. Shorter steps along the path do not lift more.
+- Pickup: the same pass carries less over setting paint than over wet, and none over dry.
+- Bundles: a dab has no lines across it, and they appear as the brush travels.
+- Bundles: a dense, loaded short stroke stays solid while a longer one splits near its
+  lift. Judged by where it splits, not by how much.
+- Every picture is judged in three views: lit, flat color and thickness. A change of light
+  alone moved one measure of the edge tenfold.
+
 Checks:
 - Flow: a ridge of the size measured on a Van Gogh (85 µm deep, 0.6 mm
   spacing, in a 100 µm layer) holds when the paint's yield stress is well
@@ -776,10 +864,14 @@ keeps its number and points at its decision.
 27. **Does thinning with medium come before the force step of milestone 5?** Default:
    no. It could, but blending is what painters ask for.
 28. **May a passage reuse groups from the last preview?** Answered: D81.
-29. **How much does a very short stroke lay?** At least what a dab at its firmest
-    pressure would, until it is longer than the brush's own contact. Default: this
-    rule, which changes no longer stroke. A smoother change would also thicken
-    strokes up to twice that length, and no measurement favors either.
+29. **How much does a very short stroke lay?** Answered: D82.
+30. **How strongly does a brush lift wet paint?** Answered: D83.
+31. **May painters stroke with an empty brush, to blend?** Answered: D84.
+32. **Does a brush have the same hairs in every painting?** Answered: D85.
+33. **Do bundles come before generated strokes?** Answered: D86.
+34. **Is the angle of a flat measured from its path or from the canvas?** From the
+    canvas gives the thick and thin of a broad pen on a curve. Default: from the path,
+    which is how it works now.
 
 ## Maybe later
 
