@@ -1,0 +1,13 @@
+# A wide soft round brush for blending skies and other broad areas of wet paint,
+# like soft-blender. Everything is set by eye, on bands of color.
+width = 0.04
+light_touch = 0.5
+edge = 1.0
+groove_spacing = 0.0004
+groove_depth = 0.1
+release_length = 0.1
+hiding_thickness = 6.0e-5
+lift = 0.0              # it stirs instead
+carry_length = 0.0065
+stirs = 1.2
+remnant = 0.02          # as for the hog brushes
