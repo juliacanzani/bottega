@@ -92,7 +92,7 @@ impl Group {
     ) -> Result<Vec<(Mark, Preview)>, String> {
         let Some(tool) = library.tools.get(&self.tool) else {
             return Err(format!(
-                ".tool: there is no tool named {}; there is {}",
+                ".tool: there is no tool named {}; there are {}",
                 self.tool,
                 names(&library.tools)
             ));

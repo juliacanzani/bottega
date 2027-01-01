@@ -209,7 +209,9 @@ fn render(
 ) -> Result<()> {
     let painting = parse(&read(file)?).with_context(|| file.display().to_string())?;
     let header = &painting.header;
-    if header.engine != VERSION {
+    // Versions that differ only in the last number give the same picture (D52).
+    let minor = |version: &str| version.rsplit_once('.').map(|(minor, _)| minor.to_owned());
+    if minor(&header.engine) != minor(VERSION) {
         eprintln!(
             "note: painted with engine {}, performed with {VERSION}; the picture may differ",
             header.engine

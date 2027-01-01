@@ -220,16 +220,19 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         .iter()
         .map(|(name, tool)| {
             format!(
-                "{name} ({:.0} mm wide pressed fully, {:.1} mm at the lightest touch)",
+                "{name} ({:.0} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
+                 of {:.0} microliters starts a stroke about 0.1 mm thick)",
                 tool.width * 1e3,
-                tool.width * tool.light_touch * 1e3
+                tool.width * tool.light_touch * 1e3,
+                // The thickness a full load is laid at, 0.1 mm, over the area
+                // the brush empties on. In microliters.
+                1.0e-4 * tool.width * tool.release_length * 1e9,
             )
         })
         .collect();
     let passage = format!(
-        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. A load of 200 microliters \
-         starts a stroke about 0.1 mm thick at full pressure, and the paint thins as the brush \
-         empties.",
+        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. The paint thins as the \
+         brush empties.",
         header.width * 1e3,
         header.height * 1e3,
         brushes.join(", "),

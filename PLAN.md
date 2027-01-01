@@ -20,7 +20,7 @@ gospel, and the engine is written from scratch (D4): do not copy its code.
 
 ## First scope
 
-Oil paint on primed canvas, one brush, a handful of pigments (D17). Studio
+Oil paint on primed canvas, two brushes (D55), a handful of pigments (D17). Studio
 mode only (append-only, D10). One painter harness. One critic.
 
 Not in this plan: Factory mode, other media and supports, failure modes
@@ -354,7 +354,7 @@ keeps its number and points at its decision.
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
 9. **Are configs part of the engine version?** Answered: D51.
-10. **How big is the one brush?** Answered: D50.
+10. **How big is the one brush?** Answered: D50, then D55.
 11. **What does each part of the engine version mean?** Answered: D52.
 12. **Should the standard light lift the darks?** Answered: D53.
 
