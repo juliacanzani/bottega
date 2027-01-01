@@ -242,6 +242,28 @@ page, and a filter panel. All `[read, supplied]`.
   tool uses the RIT renotation file (5.1). No K and S values are published
   in what was read.
 
+Read later the same day, signed in through a browser, for twelve Michael
+Harding oils: ten colors, and two titanium whites. All `[read]`. The values
+are saved in [data/michael-harding-oils.json](data/michael-harding-oils.json).
+
+- Signed in, a paint's page carries its masstone reflectance as 31 numbers.
+  The wavelengths are not labeled in the page; 400–700 nm in 10 nm steps
+  would fit the count and is not confirmed.
+- Each of the ten colors has a tinting report. Tints are made with the same
+  range's 101 Titanium White No.1 (Safflower Oil), on the same paper, with
+  the same instrument.
+- A tinting report gives the Lab values of the painted tint samples, between
+  6 and 14 per paint for these ten, and a smoothed path calculated from them.
+- One ratio is marked per paint: the lightness reached at one tenth paint by
+  weight. No ratio is given for the other samples.
+- Reflectance spectra for the tint samples were not found on the pages the
+  site links to.
+- The site's spectral mixer describes itself as "using the paints' spectral
+  curves, measured on masstone to predict the mixing path, assuming the
+  paints were opaque". Seven of the ten colors read are listed by the site
+  as transparent and one as semi-transparent.
+- How many of the 141 oils have a tinting report was not counted.
+
 ### 2.4 RIT Artist Paint Target report (Berns 2014)
 
 R. S. Berns, "Artist Paint Target (APT): A Tool for Verifying Camera
@@ -378,7 +400,7 @@ https://www.rit.edu/science/munsell-color-science-lab-educational-resources
 | RIT database | Acrylic (Golden) | K and S, plus 770 spectra | 19 | 380–750 nm, 10 nm | No license stated; one project reports personal permission was needed | Paper in full; data not reached |
 | Okumura archive | Acrylic (Golden Matte Fluid) | K and S, plus measured tint ladders and recipes | 26 fitted | 360–750 nm, 10 nm | None stated in the archive | Files opened; thesis not read |
 | Shahmirzadi et al. | Oil (Old Holland), watercolor | Reflectance of mixtures with ratios | 8 oil, 9 watercolor | Reported 400–700 nm, 10 nm | Reported CC BY 4.0 | Not reached |
-| artistpigments.org | Oil (Michael Harding) and many others | Masstone Lab and a reflectance curve shown as a chart; tints described | 141 oils | 380–730 nm | CC BY-NC 4.0 | Four saved pages |
+| artistpigments.org | Oil (Michael Harding) and many others | Masstone Lab and reflectance; tint samples as Lab with one ratio marked | 141 oils | 31 values, unlabeled | CC BY-NC 4.0 | Four saved pages; twelve paints signed in |
 | NTNU pigments | Pigment charts (Kremer) | Reflectance | 327 in library | 400–1000 nm | CC BY 4.0 | Record page |
 | Oslo library | Oil (Old Holland) | Hyperspectral images | Not known | Visible to short-wave infrared | Not checked | Search summary |
 | LYGIA palettes | Oil, acrylic, gouache | Display color | Seven product lines | None | Noncommercial | Files |
@@ -392,8 +414,8 @@ https://www.rit.edu/science/munsell-color-science-lab-educational-resources
 - Any set of K and S spectra for artists' oil paints.
 - The text of Okumura's thesis, which would confirm which paint each fitted
   table belongs to and how the six fitted files differ.
-- On artistpigments.org: a tinting report, the paint-to-white ratios, and
-  any download of spectral numbers.
+- On artistpigments.org: reflectance spectra for the tint samples, and the
+  paint-to-white ratio of each sample beyond the one marked.
 - Berns 2022; Berns and Mohammadi on single- and two-constant Kubelka–Munk;
   the Gamblin Conservation Colors color matcher.
 - sensuallogic.com.
