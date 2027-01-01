@@ -1,4 +1,4 @@
-//! Tools, media, pigments and surfaces, read from TOML.
+//! Tools, media, pigments, surfaces and lights, read from TOML.
 
 use std::collections::BTreeMap;
 
@@ -58,6 +58,20 @@ pub struct Surface {
     pub irregularity: f64,
 }
 
+/// What the finished surface is seen under: one distant light, and light from
+/// everywhere. Not part of the painting.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Light {
+    /// Where the light comes from, in degrees clockwise from the top of the
+    /// picture.
+    pub azimuth: f32,
+    /// Its height above the picture's surface, in degrees.
+    pub elevation: f32,
+    /// Share of the light that comes from everywhere, 0 to 1.
+    pub ambient: f32,
+}
+
 /// A color written as `#rrggbb` in sRGB and held as linear reflectance.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(try_from = "String")]
@@ -89,6 +103,7 @@ pub enum Kind {
     Medium,
     Pigment,
     Surface,
+    Light,
 }
 
 /// Every config the engine may be asked for, by name.
@@ -98,6 +113,7 @@ pub struct Library {
     pub media: BTreeMap<String, Medium>,
     pub pigments: BTreeMap<String, Pigment>,
     pub surfaces: BTreeMap<String, Surface>,
+    pub lights: BTreeMap<String, Light>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -139,6 +155,14 @@ impl Library {
                 check(&name, "relief", surface.relief >= 0.0)?;
                 check(&name, "irregularity", within_one(surface.irregularity))?;
                 self.surfaces.insert(name, surface);
+            }
+            Kind::Light => {
+                let light: Light = read(&name, toml)?;
+                check(&name, "azimuth", (0.0..=360.0).contains(&light.azimuth))?;
+                let above = light.elevation > 0.0 && light.elevation <= 90.0;
+                check(&name, "elevation", above)?;
+                check(&name, "ambient", within_one(f64::from(light.ambient)))?;
+                self.lights.insert(name, light);
             }
         }
         Ok(())

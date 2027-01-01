@@ -6,6 +6,7 @@ struct Scene {
     size: vec2u,
     mirror: f32,
     roughness: f32,
+    ambient: f32,
 }
 
 @group(0) @binding(0) var<uniform> scene: Scene;
@@ -13,8 +14,6 @@ struct Scene {
 @group(0) @binding(1) var<storage, read> surface: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> picture: array<u32>;
 
-// Share of the light that comes from everywhere. By eye.
-const AMBIENT = 0.35;
 const PI = 3.14159265;
 
 fn height(x: i32, y: i32) -> f32 {
@@ -57,7 +56,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     // A flat surface gets exactly 1, so paint keeps its own color.
     let lambert = max(dot(normal, scene.light), 0.0) / scene.light.z;
     let index = id.y * scene.size.x + id.x;
-    let light = AMBIENT + (1.0 - AMBIENT) * lambert;
-    let color = surface[index].rgb * light + (1.0 - AMBIENT) * mirrored(normal) / scene.light.z;
+    let light = scene.ambient + (1.0 - scene.ambient) * lambert;
+    let color = surface[index].rgb * light + (1.0 - scene.ambient) * mirrored(normal) / scene.light.z;
     picture[index] = pack4x8unorm(vec4f(to_srgb(color), 1.0));
 }

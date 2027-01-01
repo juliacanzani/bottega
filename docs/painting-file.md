@@ -3,7 +3,8 @@
 A painting is an SVG (D9). Attributes in the namespace
 `urn:bottega:painting:1`, written here with the prefix `b:`, say how it was
 painted. The engine reads those, `viewBox` and the path data. Everything else
-is for plain SVG viewers, which show a flat preview.
+is for plain SVG viewers, which show a flat preview. The light is not in the file:
+it belongs to the viewing, not the painting (D46).
 
 [one-stroke.svg](../examples/one-stroke.svg) is a complete example.
 

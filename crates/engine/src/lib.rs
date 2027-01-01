@@ -15,9 +15,12 @@ mod render;
 mod support;
 
 pub use canvas::Canvas;
-pub use config::{ConfigError, Kind, Library, Medium, Pigment, Surface, Tool};
+pub use config::{ConfigError, Kind, Library, Light, Medium, Pigment, Surface, Tool};
 pub use perform::{PerformError, perform};
-pub use render::{Light, Picture, RenderError, Renderer};
+pub use render::{Picture, RenderError, Renderer};
+
+/// Name of the light every run is seen under.
+pub const STANDARD_LIGHT: &str = "standard";
 
 /// Version of the engine. It names the code and the shipped configs together:
 /// a change to either that alters a picture needs a new version.

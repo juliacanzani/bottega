@@ -2,8 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use anyhow::{Context, Result};
-use bottega_engine::{Kind, Library, Light, Picture, Renderer, VERSION, perform};
+use anyhow::{Context, Result, bail};
+use bottega_engine::{Kind, Library, Picture, Renderer, STANDARD_LIGHT, VERSION, perform};
 use bottega_score::{check_append_only, parse};
 use clap::{Parser, Subcommand};
 
@@ -23,7 +23,10 @@ enum Command {
         /// Where to write the picture [default: the file's name with .png]
         #[arg(short, long)]
         out: Option<PathBuf>,
-        /// Folder of tool, medium, pigment and surface configs
+        /// Name of the light to see it under
+        #[arg(long, default_value = STANDARD_LIGHT)]
+        light: String,
+        /// Folder of tool, medium, pigment, surface and light configs
         #[arg(long, default_value = "configs")]
         configs: PathBuf,
     },
@@ -39,15 +42,20 @@ enum Command {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
-        Command::Render { file, out, configs } => {
+        Command::Render {
+            file,
+            out,
+            light,
+            configs,
+        } => {
             let out = out.unwrap_or_else(|| file.with_extension("png"));
-            render(&file, &out, &configs)
+            render(&file, &out, &light, &configs)
         }
         Command::Validate { file, since } => validate(&file, since.as_deref()),
     }
 }
 
-fn render(file: &Path, out: &Path, configs: &Path) -> Result<()> {
+fn render(file: &Path, out: &Path, light: &str, configs: &Path) -> Result<()> {
     let painting = parse(&read(file)?).with_context(|| file.display().to_string())?;
     let header = &painting.header;
     if header.engine != VERSION {
@@ -57,6 +65,9 @@ fn render(file: &Path, out: &Path, configs: &Path) -> Result<()> {
         );
     }
     let library = library(configs)?;
+    let Some(light) = library.lights.get(light) else {
+        bail!("there is no light named {light}");
+    };
 
     let started = Instant::now();
     let canvas = perform(&painting, &library)?;
@@ -65,7 +76,7 @@ fn render(file: &Path, out: &Path, configs: &Path) -> Result<()> {
     let medium = &library.media[&header.medium];
     let renderer = pollster::block_on(Renderer::new())?;
     let ready = Instant::now();
-    let picture = pollster::block_on(renderer.render(&canvas, medium, Light::default()))?;
+    let picture = pollster::block_on(renderer.render(&canvas, medium, light))?;
     let lit = ready.elapsed();
     write_png(out, &picture)?;
 
@@ -105,6 +116,7 @@ fn library(folder: &Path) -> Result<Library> {
         (Kind::Medium, "media"),
         (Kind::Pigment, "pigments"),
         (Kind::Surface, "surfaces"),
+        (Kind::Light, "lights"),
     ] {
         let folder = folder.join(name);
         let entries = fs::read_dir(&folder)

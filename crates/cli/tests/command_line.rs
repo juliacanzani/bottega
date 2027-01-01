@@ -17,14 +17,16 @@ fn bottega(arguments: &[&str]) -> Output {
         .unwrap()
 }
 
-/// Performs the example and returns the file's bytes.
-fn render_example(out: &Path) -> Vec<u8> {
-    let run = bottega(&[
+/// Performs the example under a light and returns the picture's bytes.
+fn render_example(out: &Path, light: &[&str]) -> Vec<u8> {
+    let mut arguments = vec![
         "render",
         "examples/one-stroke.svg",
         "--out",
         out.to_str().unwrap(),
-    ]);
+    ];
+    arguments.extend(light);
+    let run = bottega(&arguments);
     assert!(
         run.status.success(),
         "{}",
@@ -36,8 +38,8 @@ fn render_example(out: &Path) -> Vec<u8> {
 #[test]
 fn renders_the_example_the_same_twice_with_visible_relief() {
     let folder = tempfile::tempdir().unwrap();
-    let first = render_example(&folder.path().join("first.png"));
-    let second = render_example(&folder.path().join("second.png"));
+    let first = render_example(&folder.path().join("first.png"), &[]);
+    let second = render_example(&folder.path().join("second.png"), &[]);
     assert!(first == second, "two renders of one file differ");
 
     let mut reader = png::Decoder::new(std::io::Cursor::new(first))
@@ -58,6 +60,24 @@ fn renders_the_example_the_same_twice_with_visible_relief() {
         .collect();
     let range = brightness.iter().max().unwrap() - brightness.iter().min().unwrap();
     assert!(range > 30, "the stroke looks flat: {brightness:?}");
+}
+
+#[test]
+fn a_light_changes_the_picture_and_not_the_painting() {
+    let folder = tempfile::tempdir().unwrap();
+    let under = |name: &str, light: &[&str]| render_example(&folder.path().join(name), light);
+    let raking = under("raking.png", &["--light", "raking"]);
+    assert!(raking == under("again.png", &["--light", "raking"]));
+    let standard = under("standard.png", &["--light", "standard"]);
+    assert!(raking != standard);
+    assert!(
+        standard == under("default.png", &[]),
+        "no light named means the standard one"
+    );
+
+    let unknown = bottega(&["render", "examples/one-stroke.svg", "--light", "moon"]);
+    assert!(!unknown.status.success());
+    assert!(String::from_utf8_lossy(&unknown.stderr).contains("no light named moon"));
 }
 
 #[test]

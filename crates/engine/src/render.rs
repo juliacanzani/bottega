@@ -3,26 +3,7 @@
 use wgpu::util::DeviceExt;
 
 use crate::canvas::Canvas;
-use crate::config::Medium;
-
-/// One distant light.
-#[derive(Debug, Clone, Copy)]
-pub struct Light {
-    /// Where it comes from, in degrees clockwise from the top of the picture.
-    pub azimuth: f32,
-    /// Its height above the picture's surface, in degrees.
-    pub elevation: f32,
-}
-
-impl Default for Light {
-    /// The studio's light: from the upper left.
-    fn default() -> Self {
-        Self {
-            azimuth: 315.0,
-            elevation: 50.0,
-        }
-    }
-}
+use crate::config::{Light, Medium};
 
 /// Pixels in sRGB with alpha, one per cell, row by row.
 #[derive(Debug, Clone, PartialEq)]
@@ -52,6 +33,9 @@ struct Scene {
     size: [u32; 2],
     mirror: f32,
     roughness: f32,
+    ambient: f32,
+    /// Uniforms are sized in steps of 16 bytes.
+    padding: [f32; 3],
 }
 
 pub struct Renderer {
@@ -100,7 +84,7 @@ impl Renderer {
         &self,
         canvas: &Canvas,
         medium: &Medium,
-        light: Light,
+        light: &Light,
     ) -> Result<Picture, RenderError> {
         let surface = canvas.surface();
         let bytes: &[u8] = bytemuck::cast_slice(&surface);
@@ -128,6 +112,8 @@ impl Renderer {
             size: [width, height],
             mirror: reflect * reflect,
             roughness: medium.roughness,
+            ambient: light.ambient,
+            padding: [0.0; 3],
         };
         let input = |contents, usage| {
             self.device

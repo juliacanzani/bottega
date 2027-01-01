@@ -17,5 +17,7 @@ cargo run --release -- validate examples/one-stroke.svg
 cargo test --workspace
 ```
 
-Tools, media, pigments and surfaces are TOML files in `configs/`. A file's name
-is the name a painting uses for it, and adding one needs no rebuild.
+Add `--light raking` to see the relief under a low light.
+
+Tools, media, pigments, surfaces and lights are TOML files in `configs/`. A file's name
+is its name, and adding one needs no rebuild.
