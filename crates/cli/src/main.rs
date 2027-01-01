@@ -1,6 +1,9 @@
+mod harness;
+mod run;
+
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use bottega_engine::{Kind, Library, Renderer, STANDARD_LIGHT, VERSION, perform};
@@ -58,6 +61,35 @@ enum Command {
         #[arg(long, default_value = "configs")]
         configs: PathBuf,
     },
+    /// Have an agent paint a picture, and keep a record of the run
+    Run {
+        /// What to paint
+        prompt: String,
+        /// How many calls the painter may make
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
+        turns: u32,
+        /// The agent program that paints
+        #[arg(long, value_enum, default_value_t)]
+        harness: harness::Harness,
+        /// Model the harness should use [default: the harness's own]
+        #[arg(long)]
+        model: Option<String>,
+        /// Stop the run after this many minutes
+        #[arg(long, default_value_t = 120)]
+        minutes: u64,
+        /// The painter's instructions
+        #[arg(long, default_value = "instructions/painter.md")]
+        instructions: PathBuf,
+        /// Folder that holds the runs, each in a folder of its own
+        #[arg(long, default_value = "runs")]
+        runs: PathBuf,
+        /// Folder of tool, medium, pigment, surface and light configs
+        #[arg(long, default_value = "configs")]
+        configs: PathBuf,
+        /// Program to start in place of the harness's usual one
+        #[arg(long, hide = true)]
+        program: Option<PathBuf>,
+    },
     /// Check a painting file without performing it
     Validate {
         file: PathBuf,
@@ -89,6 +121,27 @@ fn main() -> Result<()> {
             no_constraints,
             configs,
         } => studio(&file, turns, medium, seed, !no_constraints, &configs),
+        Command::Run {
+            prompt,
+            turns,
+            harness,
+            model,
+            minutes,
+            instructions,
+            runs,
+            configs,
+            program,
+        } => run::run(&run::Order {
+            prompt,
+            turns,
+            harness,
+            model,
+            limit: Duration::from_secs(minutes * 60),
+            instructions,
+            runs,
+            configs,
+            program,
+        }),
         Command::Validate { file, since } => validate(&file, since.as_deref()),
     }
 }

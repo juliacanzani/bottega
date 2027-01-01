@@ -61,6 +61,7 @@ Last updated 2027-01-01.
 | 51 | Configs are part of the engine version: changing a shipped config in a way that alters pictures needs a new engine version. | Julia |
 | 52 | Engine version rules. Major: an older painting file can no longer be performed; this stays at 0 through the first scope. Minor: an existing painting may look different under any light, whether from code or from a config. Patch: every existing painting looks the same (speed, fixes that change no picture, new configs). | Julia agreed |
 | 53 | The standard light is fairly accurate to gallery lighting. The lamp is above the painting and a little to the left, with its beam 30 degrees from the wall, the usual museum angle. Glare that a gallery would not show is fixed by placing the light correctly, not by taking it away in the renderer. | Julia |
+| 54 | The first painter harness is Claude Code, run headless on Julia's subscription. | Julia agreed |
 
 ## Open
 
@@ -79,4 +80,5 @@ build are numbered in PLAN.md and move here once answered.
 - A public gallery
 - Further media and supports
 - Varnishing: a clear layer applied over a finished, dry painting, for media where it makes sense (oil, perhaps acrylic). It would change gloss and how deep the colors read. It has binder and liquid but no pigment, which decision 34 does not yet allow for.
+- A tool that lets the painter lay a passage along a coarse grid of angles, which the studio expands into strokes. It waits until Julia has seen the milestone 3 runs.
 - Shadows cast by thick paint, and light bouncing between ridges

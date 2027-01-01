@@ -4,11 +4,13 @@
 //! [`Studio`] is the painting, its clock and what each tool does.
 //! [`serve`] puts it on stdin and stdout and keeps the budget.
 
+mod log;
 mod passage;
 mod server;
 mod studio;
 mod view;
 
+pub use log::{Call, Log, notes_path};
 pub use server::serve;
 pub use studio::{OpenError, Studio};
 pub use view::{Region, look, png};

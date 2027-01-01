@@ -5,6 +5,7 @@
 //! carries the progress reminder (D12, D13).
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -21,6 +22,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
+use crate::log::Call;
 use crate::passage::{Passage, names};
 use crate::studio::{Look, Note, Probe, Studio, Wait};
 use crate::view::png;
@@ -78,8 +80,23 @@ enum Reply {
 struct Finish {}
 
 impl Session {
-    /// Answers one call, which costs one turn whatever comes of it.
+    /// Answers one call and logs it.
     fn call(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
+        let started = Instant::now();
+        let refused = self.finished || self.used >= self.turns;
+        let result = self.answer(name, arguments);
+        self.studio.log(&Call {
+            turn: self.used,
+            tool: name.to_owned(),
+            refused,
+            failed: result.is_error == Some(true),
+            seconds: started.elapsed().as_secs_f64(),
+        });
+        result
+    }
+
+    /// Any call costs one turn, whatever comes of it, until none are left.
+    fn answer(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         if self.finished {
             return refusal("The painting is finished. Nothing was changed.");
         }

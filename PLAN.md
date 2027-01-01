@@ -203,6 +203,19 @@ Build:
   The adapter is the only harness-specific code (D25).
 - The painter's instructions, as a file in the repository.
 
+As built:
+- A run's folder is `runs/<date and time>/`, kept out of the repository. Beside
+  the files the checks name, it holds the instructions as they were, a log of
+  every call, and all the harness said.
+- The studio writes the log of calls. Turns used and how the run ended are read
+  from it, so they are known even if the harness crashes.
+- The painter gets the studio's tools and nothing else: no files, no shell, no
+  settings, memory or instructions of whoever runs it. Claude Code still adds
+  the account's email address and a few lines about the computer, which it
+  offers no way to leave out.
+- No API key is passed on. A run stops itself when the subscription's allowance
+  is used up, because Claude Code would go on at a cost (D26).
+
 Checks:
 - One command produces a run folder holding the painting file, the picture,
   the painter's notes and the run record, from a real harness run.
@@ -212,6 +225,19 @@ Checks:
   look at blind spot one; expect the pictures to be poor.
 
 Read first: `research/agent-loop.md` in full.
+
+### Side step: flow-field test paintings
+
+Due by milestone 5 at the latest. A small generator turns a noise field into an
+ordinary painting file: long curved strokes, dense overlap, color regions that
+meet. It is a tool for us and not part of the studio, it changes nothing in the
+file format, and it gives the same file for the same seed.
+
+- Julia gets two or three generated pictures.
+- The painting files are kept in the repository and performed again before and
+  after each milestone 5 change.
+
+Read first: `research/flow-fields.md`.
 
 ### 4. The critic
 
@@ -290,8 +316,7 @@ both sets side by side.
 Numbered. Each has a default the build may proceed on. An answered question
 keeps its number and points at its decision.
 
-1. **Which harness first?** Default: Claude Code, run headless on Julia's
-   subscription.
+1. **Which harness first?** Answered: D54.
 2. **Physical size and resolution of the canvas.** Answered: D49. Measured at
    milestone 1 on an Apple M4, for a 400 by 300 mm canvas with 500 short
    strokes:
