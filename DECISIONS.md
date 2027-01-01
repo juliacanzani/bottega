@@ -43,6 +43,10 @@ Last updated 2027-01-01.
 | 31 | Finishing early is allowed, and unused turns are not a failure. The progress reminder says the painter may finish at any time; its wording can vary between experiments. | Julia agreed |
 | 32 | Three separate clocks: turns (the agent's budget), paint time (simulated) and compute time. Compute time is recorded per run in the run record. | Julia agreed |
 | 33 | Failure modes are included when they follow from surface state, are gradual and visible before they bite, and make overworking costly. The numeric probe reports surface condition so the painter can perceive the risk. | Julia agreed |
+| 34 | Every medium is made of three ingredients: pigment, liquid and binder. Any of the last two may be absent. | Julia agreed |
+| 35 | Physics is a set of separate steps over shared state (contact, force, flow, wicking, setting), not one solver. Only the relevant steps run. | Julia agreed |
+| 36 | Steps are switched on per tool. Each tool is a config holding its name, the physics steps to run and their parameters, and either the surfaces it is compatible with or just a default surface. | Julia |
+| 37 | Further research passes on the material model run on Sonnet, three at a time, with no nested helpers. | Julia |
 
 ## Proposed, not yet confirmed
 
@@ -61,16 +65,13 @@ agreed.
 
 ## Open
 
-1. The material model. Julia's framing (2027-01-01), not yet settled: a
-   medium is pigment particles deposited with or without a liquid. The
-   liquid's viscosity comes from what it is (oil, water) and how much is used
-   per unit of pigment, which the artist partly controls. Media with no liquid
-   (graphite, charcoal) reach only the top of the surface unless force or
-   blending pushes them further, and the same mechanical means are available
-   to oil and pastel. Wicking through fibers can pull pigment; force can push
-   it into gaps. This replaces the narrower "paint flow model" question and
-   may need something new.
-2. More research is wanted for item 1.
+1. The material model in detail. The framing is settled (decisions 34 to 36);
+   what each step computes is not, and may need something new. Research is
+   under way.
+2. Whether a tool config lists compatible surfaces or only a default.
+3. Whether some steps belong to the material instead of the tool. Contact and
+   force happen while the tool touches the surface; flow, wicking and setting
+   carry on after it has left.
 
 ## Maybe later
 
