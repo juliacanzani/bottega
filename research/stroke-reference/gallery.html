@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brushstroke reference · Bottega</title>
+<style>
+:root { color-scheme: light; --ink:#182826; --pine:#0b584c; --quiet:#596865; --paper:#f6f4ee; --line:#d4d7d0 }
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:#ebece6 }
+main { max-width:1520px; margin:auto; padding:25px 4% 48px }
+header,nav,.toolbar,.under { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+header { justify-content:space-between; margin-bottom:20px }
+h1 { margin:0; font:normal clamp(27px,3.4vw,45px)/1.2 Georgia,serif; letter-spacing:-.03em }
+small,.kicker { font-size:12px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; color:var(--pine) }
+h2 { font:normal 24px/1.2 Georgia,serif; margin:.4em 0 }
+p { margin:.6em 0 }
+nav { font-size:14px; gap: 8px 15px }
+#plates { padding:9px 0; border-block:1px solid #ccd1c9; margin-bottom:16px; letter-spacing:0; gap:4px 18px }
+#plates:empty { display:none }
+#plates:not(:empty)::before { content:'Illustrated tests'; font-weight:600; color:var(--ink) }
+a { color:var(--pine); text-underline-offset:4px }
+input,select,button { font:inherit; font-size:14px; padding:9px 12px; background:white; color:var(--ink); border:1px solid #bdc8c4; border-radius:6px }
+button,summary,select { cursor:pointer }
+button:disabled { opacity:.46; cursor:default }
+button:hover:not(:disabled),button[aria-pressed=true] { background:var(--pine); color:white; border-color:var(--pine) }
+:focus-visible { outline:3px solid #b77643; outline-offset:2px }
+.toolbar { margin:0 0 17px }
+#query { width:200px; min-width:120px; flex:1; max-width:400px }
+#counter { font-size:14px; font-variant-numeric:tabular-nums; margin-left:auto; color:var(--quiet) }
+.layout { display:grid; grid-template-columns:245px minmax(0,1fr); gap:20px; align-items:start }
+#picker { overflow:auto; max-height:855px; display:flex; flex-direction:column; gap:8px; padding:3px 9px 3px 3px }
+#picker button { display:grid; align-items:center; text-align:left; grid-template-columns:74px 1fr; gap:12px; padding:8px }
+#picker img { width:74px; height:52px; object-fit:contain; background:#e8e6de; border-radius:2px }
+#picker span { line-height:1.2; font-size:13px }
+#picker b { display:block; margin-bottom:4px; font-size:14px; font-variant-numeric:tabular-nums }
+#wipe { padding:20px 3% 16px }
+#stage { position:relative; overflow:hidden; margin:12px auto; width:100%; background:var(--paper) }
+#stage img { display:block; width:100%; height:auto }
+#reveal { position:absolute; inset:0; clip-path:inset(0 50% 0 0) }
+#cut { position:absolute; inset:0 auto 0 50%; width:2px; background:white; border-left:1px solid #183630; pointer-events:none }
+#wipe input[type=range] { flex:1; min-width:80px; padding:0; accent-color:var(--pine) }
+#caption { font-size:14px; color:var(--quiet) }
+#controls { display:flex; align-items:center; gap:12px; max-width:760px; margin:12px auto }
+#controls button { font-size:14px }
+article { background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow:hidden }
+#view { max-width:100%; width:auto; height:auto; max-height:860px; display:block; margin:auto }
+#view.comparing { max-height:none; width:100% }
+#full { display:block; background:var(--paper); cursor:zoom-in }
+.under { padding:14px 3%; font-size:14px; background:#fff; border-top:1px solid var(--line) }
+#raw { display:flex; flex-wrap:wrap; gap:13px }
+#origin { margin-left:auto }
+details { padding:15px 3%; background:white; border-top:1px solid var(--line) }
+summary { font-weight:600; font-size:15px }
+#notes { max-width:86ch; margin:16px 0; font-size:15px }
+#limit,#motion { color:#78503c }
+#scores { display:grid; gap:9px; font-size:14px; padding-top:10px }
+#scores div { display:flex; align-items:baseline; gap:5px 12px; flex-wrap:wrap }
+#scores span { font-weight:500 }
+#reading { margin-top:20px; border-top:1px solid var(--line) }
+#reading h3 { margin:18px 0 2px; font-size:14px; font-weight:650; color:var(--pine) }
+footer { margin-top:18px; font-size:14px; color:var(--quiet) }
+[hidden] { display:none!important }
+@media(max-width:800px){
+  main { padding:18px 3% } .layout { display:flex; flex-direction:column; gap:12px } article { width:100% }
+  #picker { flex-direction:row; width:100%; padding:4px 4px 10px }
+  #picker button { min-width:155px; grid-template-columns:50px 1fr } #picker img { width:50px }
+  #origin,#counter { margin-left:0 } .toolbar { gap:7px }
+  #plates { flex-wrap:nowrap; overflow-x:auto; white-space:nowrap }
+  #controls { flex-wrap:wrap; justify-content:space-between; gap:6px }
+  #controls button { padding:8px 10px; font-size:13px }
+  #controls input[type=range] { order:-1; flex:1 0 100% }
+  #filter { width:100% } #query { width: 100%; max-width:none; flex:1 0 100% }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="kicker">Bottega &nbsp; / &nbsp; Observation archive</div><h1>Brushstroke reference</h1></div>
+  <nav>__REPORT__<a href="clips.csv">Clip index</a><a href="dataset.jsonl">Image records</a><a href="README.md">Review guide</a></nav>
+</header>
+<nav id="plates" aria-label="Illustrated tests">__PLATES__</nav>
+<div class="toolbar">
+  <select id="filter" aria-label="Filter events">
+    <option value="primary">Single passes in oil demos</option><option value="measured">Measured examples</option>
+    <option value="oil">Oil demos · brushwork</option><option value="several">Oil returns and groups</option>
+    <option value="other">Other media and knives</option><option value="all">Everything</option>
+  </select>
+  <input id="query" type="search" aria-label="Search" placeholder="ID, artist, gesture or focus">
+  <button id="photos" aria-pressed="true">Four frames</button>
+  <button id="split" aria-pressed="false">Wipe</button>
+  <button id="pair" aria-pressed="false">Compare</button>
+  <span id="counter" aria-live="polite"></span>
+  <button id="prev" aria-label="Previous mark">←</button><button id="next" aria-label="Next mark">→</button>
+</div>
+<div class="layout">
+  <aside id="picker" aria-label="Reference marks"></aside>
+  <article id="page">
+    <a id="full" target="_blank" rel="noopener"><img id="view" alt=""></a>
+    <section id="wipe" hidden>
+      <div class="kicker" id="measure"></div>
+      <div id="stage"><img id="initial" alt="Before"><img id="reveal" alt="After"><div id="cut"></div></div>
+      <div id="controls">
+        <button id="onlybefore">Before</button>
+        <input type="range" id="amount" min="0" max="100" value="50" aria-label="Percentage of later image revealed">
+        <button id="onlyafter">After</button>
+        <button id="later" aria-pressed="false">Use check</button>
+      </div>
+      <div id="caption">Move the slider to reveal the later frame from the left. The source crops are unregistered.</div>
+    </section>
+    <div class="under"><span id="artist"></span><span id="raw"></span><a id="origin" rel="noopener noreferrer" target="_blank"></a></div>
+    <details id="analysis"><summary>Show observation, comparison notes and scores</summary>
+      <div id="notes"><h2 id="title"></h2><p id="description"></p><p id="limit"></p><p id="motion"></p><section id="reading" hidden>
+        <h3 id="focus"></h3><p id="conclusion"></p>
+        <h3>Next test</h3><p id="test"></p>
+      </section><div id="scores"></div></div>
+    </details>
+  </article>
+  <p id="empty" hidden>No matching events. Try a broader filter.</p>
+</div>
+<footer>Use ← and → to browse. Click a sheet to open the PNG at full size. Each score is an approximate oil gesture.
+Each change map uses its own contrast scale. All images load locally. Source links open the original sites.</footer>
+</main>
+<script id="records" type="application/json">__EVENTS__</script>
+<script>
+const all = JSON.parse(document.getElementById('records').textContent);
+const el = id => document.getElementById(id);
+const primary = r => r.domain==='oil' && r.scope==='single';
+const filters = {primary, measured:r=>!!r.measurement, oil:r=>r.domain==='oil', several:r=>r.domain==='oil'&&!primary(r),
+                 other:r=>r.domain==='other', all:()=>true};
+for (const option of el('filter').options) option.textContent += '  ·  '+all.filter(filters[option.value]).length;
+const first = all.find(r=>r.id===location.hash.slice(1)) || all.find(r=>r.id==='22-02') || all[0];
+if (!primary(first)) el('filter').value='all';
+let selected = first.id, comparing = false, wiping = false, check = false, list = [];
+function slider(value) {
+  el('amount').value=value;
+  el('reveal').style.clipPath='inset(0 '+(100-value)+'% 0 0)';
+  el('cut').style.left=value+'%';
+  el('cut').hidden=value<=0||value>=100;
+}
+function frame() {
+  const r=list.find(event=>event.id===selected);
+  if(!r) return;
+  el('initial').src=r.frames.before;
+  el('reveal').src=check?r.frames.check:r.frames.after;
+  el('reveal').alt=check?'Check':'After';
+  el('later').setAttribute('aria-pressed',String(check));
+  el('onlyafter').textContent=check?'Check':'After';
+  el('stage').style.maxWidth=Math.floor(660*r.w/r.h)+'px';
+  el('measure').textContent=r.id+'  /  '+r.medium+'  /  '+r.w+' × '+r.h+' px';
+  el('caption').textContent='Reveal '+(check?'the check':'the after frame')+' from the left. The two crops have not been aligned for camera movement.'+(r.inspect_motion?'  Look for motion here.':'');
+}
+function link(text, href) {
+  const a = document.createElement('a'); a.textContent=text; a.href=href; a.target='_blank'; a.rel='noopener'; return a;
+}
+function show(id, scroll=true) {
+  const i = list.findIndex(r=>r.id===id), r=list[i]; selected=id;
+  el('counter').textContent = (i+1)+' / '+list.length;
+  el('prev').disabled = i<=0; el('next').disabled = i<0||i===list.length-1;
+  el('page').hidden = !r; el('empty').hidden=!!r; el('pair').disabled=!r?.comparison;
+  if (!r) return;
+  const mode = comparing && !!r.comparison;
+  el('full').hidden=wiping; el('wipe').hidden=!wiping;
+  el('split').setAttribute('aria-pressed',String(wiping));
+  if(wiping){check=false;frame();slider(50)}
+  el('photos').setAttribute('aria-pressed',String(!mode&&!wiping)); el('pair').setAttribute('aria-pressed',String(mode));
+  el('analysis').open=false;
+  el('view').classList.toggle('comparing',mode);
+  el('view').src=el('full').href=mode ? r.comparison : r.card;
+  el('view').alt=r.id+' '+r.artist+' '+(mode?'reference and simulated before and after':'before, contact, after and later check');
+  el('artist').textContent=r.artist; el('raw').replaceChildren(...Object.entries(r.frames).map(([s,u])=>link(s,u)));
+  el('origin').href=r.start_url; el('origin').textContent='Source '+r.source+' · '+r.contact_time+' ↗';
+  el('origin').title=r.title; el('title').textContent=r.gesture;
+  el('description').textContent=r.observation; el('limit').textContent=r.caveat;
+  el('motion').textContent=r.inspect_motion?'Large change in the check frame. Inspect camera movement, shadows and further work before comparing pixels.':'';
+  el('reading').hidden=!r.reading;
+  el('focus').textContent=r.reading?.focus||'';
+  el('conclusion').textContent=r.reading?.comparison_note||'';
+  el('test').textContent=r.reading?.next_test||'';
+  el('scores').replaceChildren(...r.simulations.map(s=>{
+    const row=document.createElement('div'), desc=document.createElement('span');
+    desc.textContent=s.role+' · '+s.tool+' · '+s.load_ul+' µL';
+    row.append(desc,link('SVG',s.score),link('Before',s.folder+'/before.png'),link('After',s.folder+'/after.png'),
+      link('Diffuse before',s.folder+'/before-diffuse.png'),link('Diffuse after',s.folder+'/after-diffuse.png'));
+    return row;
+  }));
+  for(const b of el('picker').children) b.setAttribute('aria-pressed',String(b.dataset.id===id));
+  if(scroll) el('picker').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
+  try {history.replaceState(null,'','#'+id)} catch {}
+}
+function refresh() {
+  const q=el('query').value.trim().toLowerCase();
+  list=all.filter(r=>filters[el('filter').value](r)&&[r.id,r.medium,r.gesture,r.artist,r.scope,r.reading?.focus].join(' ').toLowerCase().includes(q));
+  el('picker').replaceChildren(...list.map(r=>{
+    const b=document.createElement('button'), img=document.createElement('img'), body=document.createElement('span'), id=document.createElement('b');
+    img.src=r.frames.after; img.alt=''; img.loading='lazy'; id.textContent=r.id;
+    body.append(id,r.medium); b.append(img,body); b.dataset.id=r.id; b.onclick=()=>show(r.id,false); return b;
+  }));
+  show(list.some(r=>r.id===selected)?selected:list[0]?.id);
+}
+function step(by){const i=list.findIndex(r=>r.id===selected); if(list[i+by]) show(list[i+by].id)}
+el('prev').onclick=()=>step(-1); el('next').onclick=()=>step(1);
+el('photos').onclick=()=>{comparing=wiping=false;show(selected,false)};
+el('split').onclick=()=>{comparing=false;wiping=true;show(selected,false)};
+el('amount').oninput=e=>slider(Number(e.target.value));
+el('onlybefore').onclick=()=>slider(0);
+el('onlyafter').onclick=()=>slider(100);
+el('later').onclick=()=>{check=!check;frame()};
+el('pair').onclick=()=>{comparing=true;wiping=false;show(selected,false)};
+el('filter').onchange=refresh; el('query').oninput=refresh;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select')||e.ctrlKey||e.altKey||e.metaKey) return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+});
+refresh();
+</script>
+</body></html>

@@ -1,0 +1,16 @@
+# Viewing the brushstroke set
+
+Open [the gallery](index.html) locally. Its default filter shows the single passes in oil demonstrations. Use **Wipe** to slide the after or check frame across the original crop. Click **Compare** for the same region beside approximate engine gestures. Use the arrow keys to change events. The dropdown separates return passes, sequences, and other materials or tools.
+
+For a model with image input, attach a PNG from [cards](cards/) directly. It contains the full observation sequence at a fixed crop, with source times. Start with [a flat press](cards/22-02.png), [parallel strands](cards/21-22.png), [a dark edge](cards/22-06.png), [a thin highlight](cards/21-12.png) or [a loaded arc](cards/23-18.png).
+
+1. Give the model the photo card and the question from [observe.jsonl](observe.jsonl). Ask what appeared, disappeared or survived. Check whether the last frame supports the answer. Keep the notes hidden until the independent review is complete.
+2. Give it the same card and its matching [comparison sheet](comparisons/), with the question from [compare.jsonl](compare.jsonl). Ask where the simulated mark differs. Distinguish an unmatched path or support from a missing capability.
+3. Open [dataset.jsonl](dataset.jsonl) for the observations, limitations, score paths and time links. Each line is a separate record. The 17 comparison notes and suggested tests are also collected in [readings.csv](readings.csv). Paths are relative to this directory. [clips.csv](clips.csv) lists the source windows. On stock sites, use the printed times within the linked video.
+4. Use the rendering links in the expanded notes to compare standard and diffuse-only views. When detail matters, open the four native PNGs in `pairs/<id>/`. The framed cards are resized for display. The comparison images use engine crops and a different spatial scale on each row. They are gesture analogues, never calibrated reproductions.
+
+The contact frame contains the tool. Measure changes only after it leaves the region. The check frame can be just one video frame later. A distinct check timestamp does not establish drying, motionless paint or an independent observation. The images can include shadows, compression noise, camera motion and other changes outside the mark.
+
+The figure sheets in [evidence](evidence/) summarize the diagnostic tests. [metrics](metrics/) contains machine-readable measurements. The full local study holds standard and diffuse-only PNGs, a sample record and two row-major little-endian 32-bit thickness fields in meters per score. The compact ZIP includes every SVG score, the PNGs and metadata for the displayed comparisons, and the measurements. The raw thickness fields stay in the full study. The SVG paths describe the physical score. Use the Bottega renders for comparisons, as a browser only shows placeholder SVG strokes.
+
+These are local visual references. There are no video files or audio tracks here. The image deck and rendered controls can be used without a video-capable model. Keep the original source IDs when recording new observations.
