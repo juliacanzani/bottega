@@ -15,14 +15,18 @@ plan and no recommendations.
 | [other-media.md](other-media.md) | Graphite, charcoal, pastel, ink, woodblock and relief printing, lithography: physical process and simulation work | 42,500 |
 | [engines.md](engines.md) | Ten open-source paint engines read at code level, including four with agent interfaces | 19,700 |
 | [agent-loop.md](agent-loop.md) | Models drawing and painting through tools with visual feedback; stroke planning; model judges of artwork | 26,100 |
+| [pigment-and-liquid.md](pigment-and-liquid.md) | Pigment particles in a liquid: viscosity against solids fraction, pigment volume concentration, how artists change the ratio, drying and curing, particle motion in a drying film | 6,300 |
+| [particles-in-porous-surfaces.md](particles-in-porous-surfaces.md) | A particle-laden liquid meeting a porous surface: wicking, filtration, pore structure, sizing, pressure-driven penetration, spread, staining | 6,100 |
+| [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 5,600 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.
 
 ## How these were compiled
 
-- Seven separate research passes, one per file, each run by an AI agent; some
-  passes delegated sections to further passes.
+- Ten separate research passes, one per file, each run by an AI agent. Some of
+  the first seven delegated sections to further passes; the last three
+  (pigment and liquid, porous surfaces, dry particles) did not.
 - Sources were read as full text where accessible. Every file states per
   source whether it was read in full, in part, as an abstract only, or not
   reached.
@@ -108,6 +112,32 @@ Agent loop
   value.
 - No controlled comparison found of self-critique against a separate critic
   for images.
+
+Pigment and liquid
+- Salvant Plisson et al. 2014 (rheology of white oil paints): still not
+  accessible.
+- No flow curve against pigment loading for any artists' paint.
+- No composition data for gouache, artists' acrylic or bottled ink.
+- No through-dry or wrinkling thresholds; no pigment settling speeds.
+- No simulation found that derives rheology from pigment volume fraction.
+- Handprint figures were read from a machine-translated mirror.
+
+Particles in porous surfaces
+- Porosity and permeability of gesso; pore sizes of artists' canvas.
+- Measurements for watercolor paper and washi.
+- Effects of gelatin, rabbit-skin glue, dosa and acrylic size.
+- Baren, knife and brush pressures.
+- Particle sizes of sumi and lead white.
+- Diffusion wet-on-wet; controlled lifting tests.
+
+Dry particles on rough surfaces
+- How much dry media a paper's tooth holds before it accepts no more.
+- Deposit against load for charcoal, pastel and chalk.
+- Charcoal particle size; measured graphite gloss.
+- Fractions moved by blending and lifting; effect of humidity.
+- Only four short sources were read in full. The search tool refused four
+  queries (roughness capture, particle simulation, touch transfer, humidity
+  and adhesion), listed in the file, so those areas are under-searched.
 
 ## Earlier leads not yet read in full
 
