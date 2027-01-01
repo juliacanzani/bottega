@@ -4,7 +4,7 @@ The build plan for Bottega's first scope, written as a brief for the agent
 that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
 starting. Decisions are cited here as D1, D2 and so on.
 
-Written 2027-01-01. Milestones 1 and 2 are built.
+Written 2027-01-01. Milestones 1 to 3 are built.
 
 ## What Bottega is
 
@@ -218,6 +218,14 @@ As built:
   drew scalloped edges; the tool and the instructions now say so. The studio's
   preview follows the pressure along a stroke, so its edges match the painting's.
 - No painter in the first seven trials used the preview. It is now free (D56).
+- The three runs (2027-01-01-135134, -135540 and -135542: Claude Opus 5.6, "A
+  lemon and a blue cup on a windowsill, morning light", 40 turns) finished by
+  themselves after 8 to 11 turns and about 105 strokes, in 3 to 4 minutes each,
+  for 1 to 2% of a five-hour allowance. The first ran without the color advice,
+  the others with it; it made no clear difference, since the first already had
+  ultramarine in 77% of its strokes. To watch: the three share one composition
+  and palette, tones do not blend, and the ridges of covered strokes show
+  through everything laid over them.
 - No API key is passed on. A run stops itself when the subscription's allowance
   is used up, because Claude Code would go on at a cost (D26).
 
