@@ -1,7 +1,6 @@
 # Flow fields: strokes that follow a direction field
 
-Compiled 2027-01-01 from two sources suggested by Gabriel. A neutral
-collection of what the sources say; no plan and no recommendations.
+Compiled 2027-01-01 from two sources. A neutral collection of what the sources say; no plan and no recommendations.
 
 ## How to read these notes
 
