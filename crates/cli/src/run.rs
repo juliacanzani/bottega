@@ -125,7 +125,7 @@ pub fn run(order: &Order) -> Result<()> {
         outcome,
         problem: sitting.trouble,
         turn_limit: order.turns,
-        turns_used: calls.iter().filter(|call| !call.refused).count() as u32,
+        turns_used: turns_used(&calls),
         seconds: tenths(seconds),
         studio_seconds: tenths(calls.iter().map(|call| call.seconds).sum()),
         harness: order.harness.name(),
@@ -150,14 +150,17 @@ pub fn run(order: &Order) -> Result<()> {
     Ok(())
 }
 
+fn turns_used(calls: &[Call]) -> u32 {
+    calls.last().map_or(0, |call| call.turn)
+}
+
 fn outcome(calls: &[Call], turns: u32, trouble: bool) -> Outcome {
-    let spent = calls.iter().filter(|call| !call.refused);
-    if spent
-        .clone()
+    if calls
+        .iter()
         .any(|call| call.tool == "finish" && !call.failed)
     {
         Outcome::Finished
-    } else if spent.count() as u32 >= turns {
+    } else if turns_used(calls) >= turns {
         Outcome::TurnLimit
     } else if trouble {
         Outcome::Stopped

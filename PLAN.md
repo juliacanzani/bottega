@@ -160,7 +160,7 @@ Build:
   appending; D11), probe (numbers about a region: paint thickness, wetness,
   color; D33), wait (move the paint clock forward; D40), note (a process
   note, optionally flagged as a tool problem; D21), finish.
-- The budget: every call counts as a turn (D13); every result carries the
+- The budget: every call but a preview counts as a turn (D13, D56); every result carries the
   progress reminder and says the painter may finish at any time (D12, D31);
   the last few turns carry a warning; calls after the limit are refused and
   the painting is left as it stands (D14).
@@ -217,8 +217,7 @@ As built:
   width past them, round ends included. Painters were not told this at first and
   drew scalloped edges; the tool and the instructions now say so. The studio's
   preview follows the pressure along a stroke, so its edges match the painting's.
-- No painter in the first seven trials used the preview. Watch whether the
-  larger model does.
+- No painter in the first seven trials used the preview. It is now free (D56).
 - No API key is passed on. A run stops itself when the subscription's allowance
   is used up, because Claude Code would go on at a cost (D26).
 
@@ -234,16 +233,15 @@ Read first: `research/agent-loop.md` in full.
 
 ### Side step: flow-field test paintings
 
-Due by milestone 5 at the latest. A small generator turns a noise field into an
-ordinary painting file: long curved strokes, dense overlap, color regions that
-meet. It is a tool for us and not part of the studio, it changes nothing in the
-file format, and it gives the same file for the same seed.
+Built. A generator, `crates/engine/examples/flow_field.rs`, turns noise fields
+into three ordinary painting files: `examples/flow-long.svg` (long curves of
+close colors), `flow-short.svg` (short strokes, strong colors meeting) and
+`flow-angular.svg` (directions in steps). The same seed gives the same file. It
+is a tool for us and not part of the studio.
 
-- Julia gets two or three generated pictures.
-- The painting files are kept in the repository and performed again before and
-  after each milestone 5 change.
-
-Read first: `research/flow-fields.md`.
+Perform all three before and after each milestone 5 change. On an Apple M4 they
+take 7 to 14 seconds each at 1000 to 1500 strokes, much of it in the large
+brush, so they also show what a change does to speed.
 
 ### 4. The critic
 

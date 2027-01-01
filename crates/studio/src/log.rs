@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 /// One call from the painter.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Call {
-    /// The turn it cost. A refused call costs none and repeats the last.
+    /// The turn it cost. A preview or a refused call costs none and repeats the
+    /// last.
     pub turn: u32,
     pub tool: String,
     /// It came after the limit or after finish.

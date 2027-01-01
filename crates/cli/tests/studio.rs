@@ -173,11 +173,11 @@ fn stroke(points: Value) -> Value {
 
 #[test]
 fn every_call_costs_a_turn_and_the_limit_holds() {
-    let mut painter = Painter::start(6);
+    let mut painter = Painter::start(5);
     let draft = || stroke(json!([[50, 50], [150, 60]]));
     let last = |answer: Answer| answer.text.lines().last().unwrap().to_owned();
 
-    // Calls that fail cost a turn like any other.
+    // Calls that fail cost a turn like any other. Previews cost none.
     let calls = [
         ("wait", json!({ "minutes": 10 })),
         ("erase", json!({})),
@@ -190,14 +190,15 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
         ("paint", draft()),
     ];
     let expected = [
-        "Turn 1 of 6. You may finish at any time.",
-        "Turn 2 of 6. You may finish at any time.",
-        "Turn 3 of 6. You may finish at any time.",
-        "Turn 4 of 6. Warning: 2 turns left, then the painting stands as it is. \
+        "Turn 1 of 5. You may finish at any time.",
+        "Turn 2 of 5. You may finish at any time.",
+        "Turn 3 of 5. Warning: 2 turns left, then the painting stands as it is. \
          You may finish at any time.",
-        "Turn 5 of 6. Warning: 1 turn left, then the painting stands as it is. \
+        "Turn 4 of 5. Warning: 1 turn left, then the painting stands as it is. \
          You may finish at any time.",
-        "Turn 6 of 6. That was the last turn. The painting stands as it is.",
+        "Previews are free. Turn 4 of 5. Warning: 1 turn left, then the painting stands as it \
+         is. You may finish at any time.",
+        "Turn 5 of 5. That was the last turn. The painting stands as it is.",
     ];
     for ((tool, arguments), expected) in calls.into_iter().zip(expected) {
         assert_eq!(last(painter.call(tool, arguments)), expected, "{tool}");
@@ -213,7 +214,7 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
     for _ in 0..2 {
         let refused = painter.call("paint", draft());
         assert!(refused.failed);
-        assert!(refused.text.starts_with("All 6 turns are used."));
+        assert!(refused.text.starts_with("All 5 turns are used."));
     }
     assert!(
         painter.painting() == before,

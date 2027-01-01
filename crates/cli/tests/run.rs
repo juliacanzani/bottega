@@ -125,7 +125,12 @@ fn a_painter_that_finishes_early_leaves_a_whole_run() {
 
 #[test]
 fn a_painter_that_runs_out_of_turns_is_recorded_so() {
-    let run = run(&[paint(), paint(), paint(), paint(), finish()], "exit 0");
+    let mut preview = paint();
+    preview["name"] = json!("preview");
+    let run = run(
+        &[paint(), preview, paint(), paint(), paint(), finish()],
+        "exit 0",
+    );
     assert_eq!(run.record["outcome"].as_str(), Some("turn-limit"));
     assert_eq!(run.record["turns_used"].as_integer(), Some(3));
     let painting = fs::read_to_string(run.folder.join("painting.svg")).unwrap();

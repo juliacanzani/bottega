@@ -63,6 +63,8 @@ Last updated 2027-01-01.
 | 53 | The standard light is fairly accurate to gallery lighting. The lamp is above the painting and a little to the left, with its beam 30 degrees from the wall, the usual museum angle. Glare that a gallery would not show is fixed by placing the light correctly, not by taking it away in the renderer. | Julia |
 | 54 | The first painter harness is Claude Code, run headless on Julia's subscription. | Julia agreed |
 | 55 | The first scope gets a second brush, a large round for broad areas, after the first agent painting left stripes with the 12 mm one. Changes decision 50. It is 36 mm, set by eye. | Julia |
+| 56 | A flat preview costs no turn, because it is the artist thinking before a stroke. Looking at the performed painting still costs one. Changes decisions 11 and 13. | Julia |
+| 57 | Phthalo blue, alizarin crimson, burnt sienna and ivory black join the first six pigments, making ten. | Julia |
 
 ## Open
 

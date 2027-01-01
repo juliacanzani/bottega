@@ -1,0 +1,3 @@
+# Set by eye, not measured. Transparent: dark when thick, a cool pink in tints.
+masstone = "#4a0d16"
+scattering = 1.0e4
