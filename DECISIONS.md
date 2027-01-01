@@ -61,10 +61,16 @@ agreed.
 
 ## Open
 
-1. Paint flow model: a yield-stress film, or one of the simpler published
-   models.
-2. Whether more research is wanted on the remaining gaps (see
-   [research/README.md](research/README.md)).
+1. The material model. Julia's framing (2027-01-01), not yet settled: a
+   medium is pigment particles deposited with or without a liquid. The
+   liquid's viscosity comes from what it is (oil, water) and how much is used
+   per unit of pigment, which the artist partly controls. Media with no liquid
+   (graphite, charcoal) reach only the top of the surface unless force or
+   blending pushes them further, and the same mechanical means are available
+   to oil and pastel. Wicking through fibers can pull pigment; force can push
+   it into gaps. This replaces the narrower "paint flow model" question and
+   may need something new.
+2. More research is wanted for item 1.
 
 ## Maybe later
 
