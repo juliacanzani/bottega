@@ -17,7 +17,7 @@ const PRESS_SPACING: f64 = 0.1;
 /// hairs give way to anything broader. By eye, and wider than a groove.
 const RELIEF_REACH: f64 = 0.001;
 /// Most cells a canvas may have, which keeps a mistyped cell size from taking
-/// all memory. About 6 GB of state.
+/// all memory. About 10 GB of state with six pigments.
 const MOST_CELLS: f64 = 1.0e8;
 
 #[derive(Debug, thiserror::Error)]
