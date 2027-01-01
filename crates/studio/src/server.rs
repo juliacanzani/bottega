@@ -149,8 +149,8 @@ impl Session {
         let studio = &mut self.studio;
         let picture = |(picture, caption)| Reply::Picture(picture, caption);
         match name {
-            "paint" => studio.paint(&read(arguments)?).map(Reply::Text),
-            PREVIEW => studio.preview(&read(arguments)?).map(picture),
+            "paint" => studio.paint(read(arguments)?).map(Reply::Text),
+            PREVIEW => studio.preview(read(arguments)?).map(picture),
             "look" => studio.look(&read(arguments)?).map(picture),
             "probe" => studio.probe(&read(arguments)?).map(Reply::Text),
             CHOOSE => studio.choose_tubes(&read(arguments)?).map(Reply::Text),

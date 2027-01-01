@@ -192,13 +192,14 @@ impl Studio {
     }
 
     /// Appends a passage to the painting, all of it or none.
-    pub fn paint(&mut self, passage: &Passage) -> Result<String, String> {
+    pub fn paint(&mut self, mut passage: Passage) -> Result<String, String> {
+        let tidied = passage.tidy();
         let Draft {
             text: grown,
             mixes,
             tints,
             ..
-        } = self.with(passage)?;
+        } = self.with(&passage)?;
         let painting = parse(&grown).map_err(|e| e.to_string())?;
         check_append_only(&self.text, &grown).map_err(|e| e.to_string())?;
         self.store(&grown)?;
@@ -213,7 +214,7 @@ impl Studio {
         let mixes = self.mixes.names();
         let brushes = self.state(self.performance.brushes());
         Ok(format!(
-            "Painted {} strokes at {}. The painting now has {}.{}{tints}{brushes}",
+            "Painted {} strokes at {}. The painting now has {}.{}{tidied}{tints}{brushes}",
             new.len(),
             time(self.clock),
             self.marks,
@@ -222,13 +223,14 @@ impl Studio {
     }
 
     /// The flat picture with a passage added, which is not kept.
-    pub fn preview(&self, passage: &Passage) -> Result<(Picture, String), String> {
-        let draft = self.with(passage)?;
+    pub fn preview(&self, mut passage: Passage) -> Result<(Picture, String), String> {
+        let tidied = passage.tidy();
+        let draft = self.with(&passage)?;
         let painting = parse(&draft.text).map_err(|e| e.to_string())?;
         let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
             "Flat preview with the draft on top. Edges are where the paint will land; relief \
-             and thinning paint are not shown. Nothing was painted. {}{}{}",
+             and thinning paint are not shown. Nothing was painted. {}{tidied}{}{}",
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,
             match self.kit {
