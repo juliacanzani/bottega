@@ -66,6 +66,9 @@ struct Record<'a> {
     model: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     painting: Option<&'static str>,
+    /// Those the painter chose from its kit, in the order it took them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tubes: Option<Vec<String>>,
     /// What the painter had to work with, with constraints on.
     #[serde(skip_serializing_if = "Option::is_none")]
     kit: Option<Kit>,
@@ -169,6 +172,7 @@ pub fn run(order: &Order) -> Result<()> {
         harness_version: sitting.version,
         model: sitting.model,
         painting: painted.then_some(PAINTING),
+        tubes: kit.is_some().then(|| tubes(&calls)),
         kit,
     };
     let text = toml::to_string(&record)?;
@@ -190,6 +194,20 @@ pub fn run(order: &Order) -> Result<()> {
 
 fn turns_used(calls: &[Call]) -> u32 {
     calls.last().map_or(0, |call| call.turn)
+}
+
+fn tubes(calls: &[Call]) -> Vec<String> {
+    let mut tubes = Vec::new();
+    for tube in calls
+        .iter()
+        .filter_map(|call| call.tubes.as_ref())
+        .flatten()
+    {
+        if !tubes.contains(tube) {
+            tubes.push(tube.clone());
+        }
+    }
+    tubes
 }
 
 fn outcome(calls: &[Call], turns: u32, trouble: bool) -> Outcome {

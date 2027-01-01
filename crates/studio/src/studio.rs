@@ -43,6 +43,8 @@ pub struct Studio {
     library: &'static Library,
     /// None with constraints off, when brushes are always clean (D71).
     kit: Option<Kit>,
+    /// Those the painter chose from the kit.
+    tubes: Vec<String>,
     renderer: Renderer,
     header: Header,
     file: PathBuf,
@@ -80,6 +82,13 @@ pub struct Probe {
 pub struct Wait {
     /// How long to wait, in minutes of paint time.
     pub minutes: f64,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Tubes {
+    /// The tubes to take, such as ["titanium-white", "ultramarine"].
+    pub tubes: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -148,6 +157,7 @@ impl Studio {
         Ok(Self {
             library,
             kit: kit.filter(|_| header.constraints),
+            tubes: Vec::new(),
             renderer,
             header,
             file: file.to_owned(),
@@ -296,6 +306,21 @@ impl Studio {
         ))
     }
 
+    /// Puts tubes on the palette, beside those already there.
+    pub fn choose_tubes(&mut self, asked: &Tubes) -> Result<String, String> {
+        let kit = self.kit.as_ref().ok_or("there is no such tool")?;
+        self.tubes = kit.choose(&self.tubes, &asked.tubes)?;
+        let room = match kit.most_tubes - self.tubes.len() {
+            0 => "You can have no more".to_owned(),
+            room => format!("There is room for {room} more"),
+        };
+        Ok(format!(
+            "Your tubes: {}. {room}.{}",
+            self.tubes.join(", "),
+            self.state(self.performance.brushes())
+        ))
+    }
+
     /// Cleans brushes, which takes paint time but lays no mark.
     pub fn clean(&mut self, clean: &Clean) -> Result<String, String> {
         let kit = self.kit.as_ref().ok_or("there is no such tool")?;
@@ -364,8 +389,12 @@ impl Studio {
     /// The painting with a passage at its end.
     fn with(&self, passage: &Passage) -> Result<Draft, String> {
         let (header, library) = (&self.header, self.library);
-        let mixes = self.mixes.with(&passage.mixes, library)?;
-        let kit = self.kit.as_ref();
+        let kit = self.kit.as_ref().map(|kit| (kit, &*self.tubes));
+        if kit.is_some() && self.tubes.is_empty() {
+            return Err("you have no paint yet; choose your tubes first, with choose_tubes".into());
+        }
+        let tubes = kit.map(|(_, tubes)| tubes);
+        let mixes = self.mixes.with(&passage.mixes, library, tubes)?;
         let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
         let mut brushes = self.performance.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();

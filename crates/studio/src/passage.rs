@@ -79,13 +79,14 @@ pub enum Touch {
 
 impl Passage {
     /// The marks of the passage, all starting at `start`, or what is wrong
-    /// with the first stroke that cannot be painted.
+    /// with the first stroke that cannot be painted. A kit comes with the tubes
+    /// chosen from it.
     pub fn marks(
         &self,
         header: &Header,
         library: &Library,
         mixes: &Mixes,
-        kit: Option<&Kit>,
+        kit: Option<(&Kit, &[String])>,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
         let mut marks = Vec::new();
@@ -108,12 +109,12 @@ impl Group {
         header: &Header,
         library: &Library,
         mixes: &Mixes,
-        kit: Option<&Kit>,
+        kit: Option<(&Kit, &[String])>,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
         // Brushes have numbers only in a kit.
         let (name, brush) = match kit {
-            Some(kit) => {
+            Some((kit, _)) => {
                 let (name, number) = kit
                     .brush(&self.tool)
                     .map_err(|problem| format!(".tool: {problem}"))?;
@@ -129,7 +130,7 @@ impl Group {
             ));
         };
         let pigments: Vec<(String, f64)> = mixes
-            .pigments(&self.pigments, library)
+            .pigments(&self.pigments, library, kit.map(|(_, tubes)| tubes))
             .map_err(|problem| format!(".pigments: {problem}"))?
             .into_iter()
             .collect();

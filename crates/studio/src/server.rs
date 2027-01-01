@@ -25,13 +25,14 @@ use tokio::sync::Mutex;
 use crate::kit::numbered;
 use crate::log::Call;
 use crate::passage::{Passage, names};
-use crate::studio::{Clean, Look, Note, Probe, Studio, Wait};
+use crate::studio::{Clean, Look, Note, Probe, Studio, Tubes, Wait};
 use crate::view::png;
 
 /// How many of the last turns carry a warning.
 const WARNED_TURNS: u32 = 3;
 /// The one tool that costs no turn.
 const PREVIEW: &str = "preview";
+const CHOOSE: &str = "choose_tubes";
 
 /// Serves the studio on stdin and stdout until the client leaves. Returns the
 /// number of turns used.
@@ -88,6 +89,7 @@ impl Session {
         let started = Instant::now();
         let refused = self.finished || self.used >= self.turns;
         let mixes = arguments.get("mixes").cloned();
+        let tubes = arguments.get("tubes").cloned();
         let result = self.answer(name, arguments);
         let failed = result.is_error == Some(true);
         self.studio.log(&Call {
@@ -97,6 +99,9 @@ impl Session {
             failed,
             seconds: started.elapsed().as_secs_f64(),
             mixes: mixes.filter(|_| name == "paint" && !failed),
+            tubes: tubes
+                .filter(|_| name == CHOOSE && !failed)
+                .and_then(|tubes| serde_json::from_value(tubes).ok()),
         });
         result
     }
@@ -148,6 +153,7 @@ impl Session {
             PREVIEW => studio.preview(&read(arguments)?).map(picture),
             "look" => studio.look(&read(arguments)?).map(picture),
             "probe" => studio.probe(&read(arguments)?).map(Reply::Text),
+            CHOOSE => studio.choose_tubes(&read(arguments)?).map(Reply::Text),
             "clean" => studio.clean(&read(arguments)?).map(Reply::Text),
             "wait" => studio.wait(&read(arguments)?).map(Reply::Text),
             "note" => studio.note(&read(arguments)?, self.used).map(Reply::Text),
@@ -220,11 +226,15 @@ fn instructions(studio: &Studio, turns: u32) -> String {
         "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
          millimeters from the top left corner. Paint stays once it is down: there is no undo. \
          You have {turns} turns. Every call to a tool is one, except preview, which is free. \
-         You may finish at any time.",
+         You may finish at any time.{}",
         header.medium,
         header.width * 1e3,
         header.height * 1e3,
         header.support,
+        match studio.kit() {
+            Some(_) => " Choose your tubes of paint before you preview or paint.",
+            None => "",
+        },
     )
 }
 
@@ -264,7 +274,10 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         header.width * 1e3,
         header.height * 1e3,
         brushes.join(", "),
-        names(&library.pigments),
+        match kit {
+            Some(_) => format!("the tubes you took with {CHOOSE}"),
+            None => names(&library.pigments),
+        },
     );
     let mut tools = vec![
         tool::<Passage>(
@@ -311,9 +324,23 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             "Declare the painting finished. No calls are taken after this.".to_owned(),
         ),
     ];
-    if kit.is_some() {
+    if let Some(kit) = kit {
         tools.insert(
-            2,
+            0,
+            tool::<Tubes>(
+                CHOOSE,
+                format!(
+                    "Choose the tubes of paint you will work with, before you preview or paint. \
+                     There are {}. You may have {} in all, white included, and mix every color \
+                     from them; they do not run out. While you have room, calling this again adds \
+                     more. A tube cannot be given back.",
+                    kit.tubes.join(", "),
+                    kit.most_tubes
+                ),
+            ),
+        );
+        tools.insert(
+            3,
             tool::<Clean>(
                 "clean",
                 "Clean brushes, as many as you name in one call, so that the next color on them \
