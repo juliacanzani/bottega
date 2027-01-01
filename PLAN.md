@@ -20,7 +20,7 @@ gospel, and the engine is written from scratch (D4): do not copy its code.
 
 ## First scope
 
-Oil paint on primed canvas, two brushes (D55), a handful of pigments (D17). Studio
+Oil paint on primed canvas, three brushes (D55, D59), a handful of pigments (D17). Studio
 mode only (append-only, D10). One painter harness. One critic.
 
 Not in this plan: Factory mode, other media and supports, failure modes
@@ -226,6 +226,13 @@ As built:
   ultramarine in 77% of its strokes. To watch: the three share one composition
   and palette, tones do not blend, and the ridges of covered strokes show
   through everything laid over them.
+- Two runs of an open prompt, "The feeling just before rain" (2027-01-01-144120
+  before the small brush, -145032 with it), used 18 turns each and 269 and 315
+  strokes. Both chose a field, a strip of pale yellow light under slate cloud,
+  rain on the right, a washing line and one red accent, so the sameness is the
+  model's as well as the subject's. The second used the small brush for half its
+  strokes and filed two notes: no soft edges or blending, and no finer or
+  pointed brush.
 - No API key is passed on. A run stops itself when the subscription's allowance
   is used up, because Claude Code would go on at a cost (D26).
 
@@ -375,13 +382,10 @@ keeps its number and points at its decision.
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
 9. **Are configs part of the engine version?** Answered: D51.
-10. **How big is the one brush?** Answered: D50, then D55.
+10. **How big is the one brush?** Answered: D50, then D55 and D59.
 11. **What does each part of the engine version mean?** Answered: D52.
 12. **Should the standard light lift the darks?** Answered: D53.
-13. **How much does fresh paint hide the ridges beneath it?** Default, in engine
-    0.3.0: a coat of 60 µm hides 63% of them, set by eye for both brushes
-    (`hiding_thickness`). Lower values hide more but fray the edges of strokes
-    that cross ridges. Waits for Julia to see the pictures.
+13. **How much does fresh paint hide the ridges beneath it?** Answered: D58.
 
 ## Maybe later
 
