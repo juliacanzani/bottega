@@ -251,6 +251,15 @@ Perform all three before and after each milestone 5 change. On an Apple M4 they
 take 7 to 14 seconds each at 1000 to 1500 strokes, much of it in the large
 brush, so they also show what a change does to speed.
 
+### Side step: hiding covered ridges
+
+Built. The ridges of covered strokes showed through everything laid over them
+like a weave. A brush now lays more paint in valleys and less on ridges, so a
+thick coat hides what it covers and a thin one still shows it. A stroke's own
+grooves, and its total volume of paint, are unchanged. It costs no measurable
+time. It stands in for the force step of milestone 5, which will move paint that
+is already on the canvas.
+
 ### 4. The critic
 
 Build:
@@ -360,8 +369,8 @@ keeps its number and points at its decision.
    returns. Lights are settled (D46, D47): the standard light by default,
    raking light on request. Default, built in milestone 2: one PNG with its
    longest side at 1200 pixels (about 2 MB for a busy canvas), and a close look
-   at any region, never enlarged past one pixel per cell. To confirm with the
-   real harness in milestone 3.
+   at any region, never enlarged past one pixel per cell. Confirmed in milestone
+   3: Claude Code passes these pictures to the painter as they are.
 8. **Pressure has no physical unit.** The plan asks for physical units, but no
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
@@ -369,6 +378,10 @@ keeps its number and points at its decision.
 10. **How big is the one brush?** Answered: D50, then D55.
 11. **What does each part of the engine version mean?** Answered: D52.
 12. **Should the standard light lift the darks?** Answered: D53.
+13. **How much does fresh paint hide the ridges beneath it?** Default, in engine
+    0.3.0: a coat of 60 µm hides 63% of them, set by eye for both brushes
+    (`hiding_thickness`). Lower values hide more but fray the edges of strokes
+    that cross ridges. Waits for Julia to see the pictures.
 
 ## Maybe later
 

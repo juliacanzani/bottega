@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "bottega"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-engine"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "bottega-score",
  "bytemuck",
@@ -185,7 +185,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-score"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "kurbo",
  "roxmltree",
@@ -194,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-studio"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "base64",
  "bottega-engine",

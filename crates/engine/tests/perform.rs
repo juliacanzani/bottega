@@ -121,6 +121,34 @@ fn a_later_mark_covers_an_earlier_one() {
 }
 
 #[test]
+fn a_thick_coat_hides_the_ridges_beneath_it() {
+    // How much the height changes along x inside the crossing, where only the
+    // first mark's grooves and the weave run across.
+    let unevenness = |marks: &[(&str, &str, f64)]| {
+        let canvas = paint(1, marks);
+        let height = |x: usize, y: usize| {
+            let index = y * canvas.columns + x;
+            f64::from(canvas.support[index] + canvas.thickness(index))
+        };
+        let (mut sum, mut count) = (0.0, 0);
+        for y in 90..110 {
+            for x in 140..160 {
+                sum += (height(x, y + 1) - height(x, y)).abs();
+                count += 1;
+            }
+        }
+        sum / f64::from(count)
+    };
+    let under = (ACROSS, "ultramarine 1", 4e-7);
+    let down = "M 0.03 0.005 v 0.03";
+    let bare = unevenness(&[under]);
+    let thin = unevenness(&[under, (down, "cadmium-yellow 1", 2e-8)]);
+    let thick = unevenness(&[under, (down, "cadmium-yellow 1", 1e-6)]);
+    assert!(thin > 0.7 * bare, "{thin} against {bare}");
+    assert!(thick < 0.4 * bare, "{thick} against {bare}");
+}
+
+#[test]
 fn blue_and_yellow_make_green() {
     let canvas = paint(1, &[(ACROSS, "ultramarine 1, cadmium-yellow 2", 3e-7)]);
     let [r, g, b] = canvas.color(at(&canvas, 0.03, 0.02));

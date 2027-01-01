@@ -5,3 +5,4 @@ light_touch = 0.3
 groove_spacing = 0.0006 # the same bristle as the smaller brush
 groove_depth = 0.75
 release_length = 0.3    # a bigger brush carries paint further
+hiding_thickness = 6.0e-5
