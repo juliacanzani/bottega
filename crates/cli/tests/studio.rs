@@ -40,7 +40,7 @@ struct Answer {
 impl Painter {
     fn start(turns: u32) -> Self {
         let folder = tempfile::tempdir().unwrap();
-        let file = folder.path().join("painting.svg");
+        let file = folder.path().join("new/painting.svg");
         let mut studio = bottega(&["studio", file.to_str().unwrap()])
             .args(["--turns", &turns.to_string()])
             .stdin(Stdio::piped())
