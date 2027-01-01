@@ -1,0 +1,251 @@
+# Pigment data sources: research notes
+
+Compiled 2027-01-01. A neutral collection of what exists as measured or
+published data on artists' paints that a Kubelka–Munk color model could use:
+what each source holds, under what terms, and how far it was read. No plan
+and no recommendations.
+
+## How to read these notes
+
+- `[read]`: seen in the source's own text, files or repository.
+- `[read, via fetch]`: read through a page-fetching tool's extract.
+- `[secondary]`: from a search summary or from another project's description
+  of the source.
+- `[not reached]`: the source could not be opened; the reason is given.
+
+Three kinds of data appear, and they are not interchangeable:
+
+| Kind | What it is | What it supports |
+|---|---|---|
+| Display color | One RGB, hex or Lab value per paint | The look of the paint at full strength only |
+| Reflectance spectrum | Reflected light per wavelength for a swatch | Color under any light; mixing only after a model is fitted |
+| K and S spectra | Absorption and scattering per wavelength per paint | Mixing and layering directly, by Kubelka–Munk |
+
+---
+
+## 1. Sources with K and S, or from which K and S can be fitted
+
+### 1.1 RIT Artist Paint Spectral Database (Berns)
+
+R. S. Berns, "Artist Paint Spectral Database", Rochester Institute of
+Technology, Studio for Scientific Imaging and Archiving of Cultural Heritage;
+listed on the studio's page as "IS&T Color and Imaging Conference, submitted
+(2016)". Paper: https://www.rit.edu/science/sites/rit.edu.science/files/2019-03/ArtistSpectralDatabase.pdf
+
+Read: the four-page paper in full (text; figures not viewed). The spreadsheet
+was not reached.
+
+- Nineteen Golden Artist Colors Heavy Body acrylic dispersion paints. `[read]`
+  Titanium White PW6; Bone Black PBk9; Bismuth Vanadate Yellow PY184; Hansa
+  Yellow Opaque PY74; Diarylide Yellow PY83; C.P. Cadmium Orange PO20; Pyrrole
+  Orange PO73; C.P. Cadmium Red Light PR108; Pyrrole Red PR254; Quinacridone
+  Red PV19; Quinacridone Magenta PR122; Dioxazine Purple PV23; Ultramarine
+  Blue PB29; Cobalt Blue PB28; Cerulean Blue, Chromium PB36:1; Phthalo Blue
+  (Red Shade) PB15:1; Phthalo Blue (Green Shade) PB15:4; Phthalo Green (Blue
+  Shade) PG7; Phthalo Green (Yellow Shade) PG36.
+- Acrylics were chosen "because of their quick drying times, ease of cleanup
+  being water-based, and level of opacity". `[read]`
+- Samples: drawn down on Leneta Form 3B opacity charts with a 0.006 inch bar,
+  repeated thicker where needed to reach opacity. Each paint was also mixed
+  with white by weight (scale precision 0.005 g). `[read]`
+- Measurement: Macbeth MS7000 integrating sphere spectrophotometer, total
+  hemispherical reflectance with the specular component included, four
+  readings averaged, "from 380 – 750 nm in 10 nm increments". `[read]`
+- Model: the opaque form of Kubelka–Munk. Each paint was characterized "by
+  calculating absorption and scattering spectra using the masstone-tint
+  method": the paint from the tube and one mixture with white at known
+  concentration. `[read]`
+- Surface correction: modified Saunderson equations with K1 = 0.03, K2 = 0.65
+  and an instrument constant of 1.0. Setting the instrument constant to 0
+  varnishes a mixture computationally; this "was verified experimentally using
+  Pyrrole Orange and Golden MSA glossy varnish". `[read]`
+- The database: each chromatic paint mixed computationally with white and
+  with black, 39 spectra per color, plus three extra two-paint hue mixtures;
+  "23 hues and one gray scale with 770 unique spectra". `[read]`
+- Principal components: three eigenvectors carry 97.5% of the variance and
+  five carry 99.5%; "Five eigenvectors were necessary to reconstruct the mean
+  with reasonable performance." `[read]`
+- Tints and tones shift in hue, "particularly the yellows, oranges, reds, and
+  magentas". `[read]`
+- Availability: "The spectral, colorimetric, absorption and scattering, and
+  eigenvector data will be available for downloading in a spreadsheet."
+  `[read]` The studio page links a spreadsheet named
+  `Final_artist_database.xlsx` `[read, via fetch]`; on 2027-01-01 that link
+  returned a general laboratory web page, not the file. An Internet Archive
+  copy from August 2019 is listed but the request was rate-limited.
+  `[not reached]`
+- Terms: no license statement in the paper. `[read]` None was seen on the
+  studio page for the data. `[read, via fetch]` Another project's notice says
+  its use of this data is "with the kind permission of Prof. Roy S. Berns",
+  that the data "is not placed under" an open license, and that others
+  "should obtain their own permission". `[read]` (pigment-km; see 3.1)
+- A later publication is cited by that project: Berns 2022, "An Artist Acrylic
+  Paint Spectral, Colorimetric, and Image Dataset", IS&T Archiving
+  Conference; and Okumura's 2005 RIT thesis. Neither was read.
+
+### 1.2 Shahmirzadi, Babaei and Seidel 2020: oil and watercolor swatches
+
+A. Asadi Shahmirzadi, V. Babaei, H.-P. Seidel, "A Multispectral Dataset of Oil
+and Watercolor Paints", IS&T Electronic Imaging, Material Appearance, 2020.
+https://library.imaging.org/ei/articles/32/5/art00007
+
+Read: nothing directly. The publisher's page timed out, an open copy refused
+the request, and an archived copy did not decode. Everything below is
+`[secondary]`, from search summaries.
+
+- 286 swatches made from 8 tubes of Old Holland oil paints in different
+  combinations, and 397 swatches from 9 tubes of Schmincke watercolors.
+- "The ratio of paints in each mixture is also published."
+- Measured with a sphere spectrophotometer, named in one summary as an X-Rite
+  Color i7; one summary gives 400–700 nm at 10 nm.
+- The paper is reported to be under Creative Commons Attribution 4.0. Another
+  project states it uses the oil data "under CC BY 4.0 with attribution"
+  (pigment-km).
+- The abstract page is reported to say the data will be on the Max Planck
+  Institute group's site and the first author's site. The group's current
+  home page was opened and shows no link to it; the author's site did not
+  resolve. Download location: not confirmed.
+- Which eight oil paints, how swatches were made, whether layers were opaque,
+  and whether K and S were fitted: not known.
+
+### 1.3 Mixbox and spectral.js
+
+Covered in [fluid.md](fluid.md) as mixing models. Noted here because both
+embed pigment or primary data inside the model and do not publish per-paint K
+and S for named tube paints.
+
+---
+
+## 2. Reflectance only
+
+### 2.1 NTNU "Hyperspectral Pigments" (Deborah 2022)
+
+https://zenodo.org/records/5592485 — Hilda Deborah, Norwegian University of
+Science and Technology. Published 2022-07-01. All `[read, via fetch]` unless
+marked.
+
+- License: "Creative Commons Attribution 4.0 International".
+- "Hyperspectral dataset made of individual pigment patches, useful for the
+  quality evaluation or validation of spectral image processing algorithms".
+- Files: 16 archives of 1.2 to 3.4 GB named by pigment family, 39.4 GB in
+  all; a pigment list spreadsheet (94 kB); and two spectral libraries, of
+  averages and of medians (about 1.2 MB each).
+- 195 pigment patches from Kremer color charts, 400 to 1000 nm; spectral
+  libraries covering 327 unique pigments. `[secondary]`
+- Binder, substrate and wavelength step: not stated on the record page. The
+  small files were not opened.
+
+### 2.2 Oslo national museum hyperspectral library (2024)
+
+https://zenodo.org/records/13359559 — all `[secondary]`.
+
+- Reference canvases painted in 2021 with tube paints in linseed oil from the
+  Old Holland Classic Oil Colour series, imaged in visible, near and
+  short-wave infrared, with infrared spectroscopy files. About 45 GB.
+- No K and S. License not checked.
+
+---
+
+## 3. Code repositories
+
+### 3.1 pigment-km (meatsquirk)
+
+https://github.com/meatsquirk/pigment-km — read: README, notice file, data
+module specification, file list. All `[read]`.
+
+- A Dart library for two-constant Kubelka–Munk mixing with the Saunderson
+  correction, on a grid of 400–700 nm at 10 nm (31 values). Code under MIT.
+- "Status: early development." On 2027-01-01 the repository held
+  specifications and no data files; every data phase was marked to do.
+- Its plan: acrylic K and S taken ready-made from the RIT database; oil K and
+  S "fit from mixtures" in the Shahmirzadi dataset, by least squares across
+  tints with white's scattering fixed at 1.
+- Its notice separates terms: RIT data by personal permission, not open; the
+  oil dataset under CC BY 4.0.
+- It points to https://artistpigments.org/methodology as "the authoritative
+  dataset description". That page sits behind a browser check. `[not reached]`
+
+### 3.2 ArtistAssistApp (eugene-khyst)
+
+https://github.com/eugene-khyst/artistassistapp — read: README in part, file
+list, one source file by keyword. All `[read]`.
+
+- License: GNU Affero General Public License v3.0.
+- "A perceptually calibrated spectral paint-mixing model based on
+  Kubelka-Munk theory, with an independent reflectance reconstruction adapted
+  from Scott Allen Burns's formulation".
+- A color definition in the code carries a hex value, a reflectance, k, s,
+  opacity and warmth. The paint data itself was not found in the repository:
+  no large data file is present.
+- The reflectance is described as reconstructed, which suggests it is derived
+  from a display color and not measured; this was not confirmed in the code.
+
+### 3.3 LYGIA pigment palettes (Gonzalez Vivo)
+
+https://github.com/patriciogonzalezvivo/lygia, folder `color/palette/pigments`
+— read: the folder listing, the license and one palette file. All `[read]`.
+
+- Seven files of display colors: Gamblin oil, Rembrandt oil, Winsor & Newton
+  oil, acrylic and gouache, Golden acrylic, Liquitex acrylic.
+- One RGB triple per paint, for example Gamblin Ultramarine Blue as
+  (0.173, 0.173, 0.231) and Cadmium Red as (0.776, 0.208, 0.227).
+- The Gamblin file states it is "Based on
+  https://sensuallogic.com/artistcolordata".
+- License: Prosperity Public License 3.0.0 (noncommercial use free;
+  commercial use after a thirty-day trial needs the separate Patron License).
+
+### 3.4 Colour - Datasets (colour-science)
+
+https://github.com/colour-science/colour-datasets — read: README in part and
+the list of loader files. `[read]`
+
+- BSD 3-Clause. Loads published color-science datasets by record number.
+- Its README notes that some datasets carry an "Other (Not Open)" license.
+- Loaders present, by file name: Asano 2015, Brendel 2020, Dyer 2017, Ebner
+  1998, Hung 1995, Jakob 2019, Jiang 2013, Karge 2015, Kuopio, Labsphere 2019,
+  Luo 1997, Luo 1999, Solomotav 2023, Winquist 2022, X-Rite 2016, Zhao 2009.
+  None was opened. None is named for artists' paints.
+
+---
+
+## 4. Named to us but not found or not confirmed
+
+A list of sources was supplied without links. These could not be matched:
+
+- A Python repository of "calibrated hyperspectral scans" of historical and
+  Kremer pigments: no GitHub repository found. The NTNU record (2.1) fits the
+  description of the data but is not a code repository.
+- "Palette Lab (Color-Mix)", 250+ pigments by Colour Index code: not found.
+- A "Pigment Database Scraper" with `pigments.json`: not found.
+- "Artist Pigments Database": a site at artistpigments.org exists and is
+  cited by pigment-km for methodology; its contents and terms were not
+  reached.
+- "SensualLogic Artist Colour Data": cited by LYGIA as its source; the site
+  was not opened, and a web search returned nothing for it.
+- "ColorWheel Artist Pigment Finder": not searched for beyond the above.
+
+Also surfaced, not read: Zsolt Kovacs's "Color Mixing Tools"
+(https://zsolt-kovacs.unibs.it/colormixingtools), reported to include
+spectral ramps for Winsor & Newton ranges and Rembrandt oil masstones.
+
+---
+
+## Comparison
+
+| Source | Medium | Data kind | Paints | Wavelengths | Terms | Read |
+|---|---|---|---|---|---|---|
+| RIT database | Acrylic (Golden) | K and S, plus 770 spectra | 19 | 380–750 nm, 10 nm | No license stated; one project reports personal permission was needed | Paper in full; data not reached |
+| Shahmirzadi et al. | Oil (Old Holland), watercolor | Reflectance of mixtures with ratios | 8 oil, 9 watercolor | Reported 400–700 nm, 10 nm | Reported CC BY 4.0 | Not reached |
+| NTNU pigments | Pigment charts (Kremer) | Reflectance | 327 in library | 400–1000 nm | CC BY 4.0 | Record page |
+| Oslo library | Oil (Old Holland) | Hyperspectral images | Not known | Visible to short-wave infrared | Not checked | Search summary |
+| LYGIA palettes | Oil, acrylic, gouache | Display color | Seven product lines | None | Noncommercial | Files |
+| ArtistAssistApp | Many | Model fields; data not found | Not known | Not known | AGPL 3.0 | Part |
+
+## Not found or not accessible
+
+- The RIT spreadsheet itself, so the K and S values were not seen.
+- The text of Shahmirzadi et al. 2020 and the location of its data files.
+- Any open set of K and S spectra for artists' oil paints.
+- Okumura 2005; Berns 2022; Berns and Mohammadi 2007 on single- and
+  two-constant Kubelka–Munk.
+- artistpigments.org and sensuallogic.com.
