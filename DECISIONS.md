@@ -36,6 +36,10 @@ Last updated 2027-01-01.
 | 24 | The studio is an MCP server and the budget lives in it: it counts calls, adds the progress reminder to every result, and refuses calls after the limit. | Julia agreed |
 | 25 | Provider-agnostic: any agent harness that speaks MCP can paint. The runner only launches a harness and records the run, including which harness and model were used. | Julia agreed |
 | 26 | Runs use subscriptions or local models. No paid API usage. | Julia |
+| 27 | Document order is layer order. Timing is explicit metadata; it is not inferred from order. | Julia |
+| 28 | The renderer is deterministic: the same file, seed and engine version give the same picture on the same machine (visually equivalent, not bit-identical, across different graphics hardware). The file records the seed and engine version. | Julia agreed |
+| 29 | Physical constraints (drying, failure) are on in both modes, with an optional off flag for individual runs. | Julia |
+| 30 | Run metadata captures the starting conditions (medium, support, ruleset, prompt, turn limit and so on) so that later pairwise comparison can take them into account. | Julia |
 
 ## Proposed, not yet confirmed
 
@@ -45,11 +49,17 @@ agreed.
 - Finishing early is allowed, and unused turns are not a failure.
 - Three separate clocks: turns (the agent's budget), paint time (simulated,
   drives drying) and compute time.
-- The SVG's document order is paint order.
-- The renderer is deterministic: the same file and seed give the same picture.
-- Physical constraints (drying, failure) are on in both modes.
 - Failure modes are included if they follow from surface state, are gradual
   and visible before they bite, and make overworking costly.
+- Timing is stored as a start time on the paint clock for each mark. Waits are
+  the gaps between those times and are not stored separately.
+- The studio stamps the times; the painter moves the clock by waiting.
+- Time never runs backwards down the file.
+- The file holds what is needed to perform the painting (support, medium,
+  seed, engine version, constraints flag). A separate run record holds what is
+  needed to compare runs (prompt, mode, turn limit, harness, model) and points
+  at the file. No value is stored in both.
+- The constraints switch is a single on/off flag per run.
 
 ## Open
 
@@ -61,6 +71,7 @@ agreed.
 ## Maybe later
 
 - A council of several critics
+- Switching individual constraints on and off, instead of all together
 - Deterministic flagging of related notes across runs (same tags, similar wording)
 - A measure of whether the whole system is improving over time
 - A sketchbook of craft notes that carries across runs
