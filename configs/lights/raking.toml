@@ -1,0 +1,4 @@
+# A low light that shows relief and distorts color. Set by eye.
+azimuth = 315
+elevation = 15
+ambient = 0.2

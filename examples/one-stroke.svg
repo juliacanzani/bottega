@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:b="urn:bottega:painting:1" viewBox="0 0 0.16 0.1"
+  b:engine="0.1.0" b:support="primed-canvas" b:medium="oil" b:seed="1" b:constraints="on" b:cell="0.0001">
+  <rect width="0.16" height="0.1" fill="#ece7da"/>
+  <path d="M 0.02 0.065 C 0.05 0.02 0.09 0.09 0.14 0.035" fill="none" stroke="#4f5ab8" stroke-width="0.012" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="ultramarine 1, titanium-white 1" b:load="2.4e-7" b:pressure="0 0.5, 0.15 1, 0.8 0.9, 1 0.2" b:start="0"/>
+</svg>

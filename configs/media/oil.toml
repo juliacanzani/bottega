@@ -1,0 +1,4 @@
+# Oil paint straight from the tube.
+default_surface = "primed-canvas"
+refractive_index = 1.48 # linseed oil
+roughness = 0.4         # by eye

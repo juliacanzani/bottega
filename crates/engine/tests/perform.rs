@@ -1,0 +1,165 @@
+use bottega_engine::{Canvas, Kind, Library, perform};
+use bottega_score::{Painting, parse};
+
+fn library() -> Library {
+    let mut library = Library::default();
+    for (kind, name, toml) in [
+        (
+            Kind::Tool,
+            "round-hog",
+            include_str!("../../../configs/tools/round-hog.toml"),
+        ),
+        (
+            Kind::Medium,
+            "oil",
+            include_str!("../../../configs/media/oil.toml"),
+        ),
+        (
+            Kind::Surface,
+            "primed-canvas",
+            include_str!("../../../configs/surfaces/primed-canvas.toml"),
+        ),
+        (
+            Kind::Pigment,
+            "ultramarine",
+            include_str!("../../../configs/pigments/ultramarine.toml"),
+        ),
+        (
+            Kind::Pigment,
+            "cadmium-yellow",
+            include_str!("../../../configs/pigments/cadmium-yellow.toml"),
+        ),
+        (
+            Kind::Pigment,
+            "titanium-white",
+            include_str!("../../../configs/pigments/titanium-white.toml"),
+        ),
+    ] {
+        library.add(kind, name, toml).unwrap();
+    }
+    library
+}
+
+/// A 60 by 40 mm painting. Each mark is its path, pigments and load.
+fn painting(seed: u64, marks: &[(&str, &str, f64)]) -> Painting {
+    let marks: String = marks
+        .iter()
+        .map(|(path, pigments, load)| {
+            format!(
+                "<path d=\"{path}\" b:tool=\"round-hog\" b:pigments=\"{pigments}\" \
+                 b:load=\"{load}\" b:pressure=\"0 1\" b:start=\"0\"/>"
+            )
+        })
+        .collect();
+    parse(&format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:b=\"urn:bottega:painting:1\" \
+         viewBox=\"0 0 0.06 0.04\" b:engine=\"0\" b:support=\"primed-canvas\" b:medium=\"oil\" \
+         b:seed=\"{seed}\" b:constraints=\"on\" b:cell=\"0.0002\">{marks}</svg>"
+    ))
+    .unwrap()
+}
+
+fn paint(seed: u64, marks: &[(&str, &str, f64)]) -> Canvas {
+    perform(&painting(seed, marks), &library()).unwrap()
+}
+
+/// Cell at a position in meters.
+fn at(canvas: &Canvas, x: f64, y: f64) -> usize {
+    (y / canvas.cell) as usize * canvas.columns + (x / canvas.cell) as usize
+}
+
+const ACROSS: &str = "M 0.01 0.02 h 0.04";
+
+#[test]
+fn a_stroke_lays_paint_along_its_path_and_nowhere_else() {
+    let canvas = paint(1, &[(ACROSS, "ultramarine 1", 1e-7)]);
+    for x in [0.012, 0.03, 0.048] {
+        assert!(canvas.thickness(at(&canvas, x, 0.02)) > 5e-6);
+    }
+    assert_eq!(canvas.thickness(at(&canvas, 0.03, 0.005)), 0.0);
+    assert_eq!(canvas.thickness(at(&canvas, 0.001, 0.02)), 0.0);
+}
+
+#[test]
+fn the_brush_gives_up_paint_and_never_makes_any() {
+    let load = 1e-7;
+    let canvas = paint(1, &[(ACROSS, "ultramarine 1", load)]);
+    // 63% of the load goes in one release length, 0.15 m.
+    let expected = load * (1.0 - (-0.04_f64 / 0.15).exp());
+    let laid = canvas.paint_volume();
+    assert!(
+        (laid / expected - 1.0).abs() < 1e-3,
+        "{laid} against {expected}"
+    );
+
+    // A second mark adds to the first, and paint off the edge is lost.
+    let twice = [(ACROSS, "ultramarine 1", load); 2];
+    assert!((paint(1, &twice).paint_volume() / expected - 2.0).abs() < 1e-3);
+    let off_edge = paint(1, &[("M 0.01 0 h 0.04", "ultramarine 1", load)]).paint_volume();
+    assert!(off_edge > 0.4 * expected && off_edge < 0.6 * expected);
+}
+
+#[test]
+fn a_dab_leaves_a_mark() {
+    let canvas = paint(1, &[("M 0.03 0.02 h 0", "ultramarine 1", 1e-7)]);
+    assert!(canvas.thickness(at(&canvas, 0.03, 0.02)) > 5e-6);
+}
+
+#[test]
+fn a_later_mark_covers_an_earlier_one() {
+    let over = paint(
+        1,
+        &[
+            (ACROSS, "ultramarine 1", 3e-7),
+            ("M 0.03 0.005 v 0.03", "cadmium-yellow 1", 3e-7),
+        ],
+    );
+    let [r, _, b] = over.color(at(&over, 0.03, 0.02));
+    assert!(r > 4.0 * b, "yellow over blue: {r} {b}");
+    let [r, _, b] = over.color(at(&over, 0.015, 0.02));
+    assert!(b > 2.0 * r, "blue beside it: {r} {b}");
+}
+
+#[test]
+fn blue_and_yellow_make_green() {
+    let canvas = paint(1, &[(ACROSS, "ultramarine 1, cadmium-yellow 2", 3e-7)]);
+    let [r, g, b] = canvas.color(at(&canvas, 0.03, 0.02));
+    assert!(g > 1.2 * r && g > 1.2 * b, "{r} {g} {b}");
+}
+
+#[test]
+fn the_seed_decides_the_surface() {
+    let marks = [(ACROSS, "ultramarine 1, titanium-white 1", 1e-7)];
+    let heights = |seed| {
+        let canvas = paint(seed, &marks);
+        let all = 0..canvas.support.len();
+        all.map(|i| canvas.support[i] + canvas.thickness(i))
+            .collect::<Vec<_>>()
+    };
+    assert!(heights(1) == heights(1));
+    assert!(heights(1) != heights(2));
+}
+
+#[test]
+fn names_what_is_missing() {
+    let error = |painting| perform(&painting, &library()).err().unwrap().to_string();
+    let unknown = painting(1, &[(ACROSS, "viridian 1", 1e-7)]);
+    assert_eq!(error(unknown), "there is no pigment named viridian");
+    let mut vast = painting(1, &[]);
+    vast.header.cell = 1e-7;
+    assert!(error(vast).contains("use a larger cell"));
+}
+
+#[test]
+fn configs_refuse_typos_and_bad_values() {
+    let mut library = Library::default();
+    let mut problem = |toml| {
+        library
+            .add(Kind::Pigment, "x", toml)
+            .unwrap_err()
+            .to_string()
+    };
+    assert!(problem("masstone = \"#112233\"\nscatering = 1.0").contains("scatering"));
+    assert!(problem("masstone = \"blue\"\nscattering = 1.0").contains("not a color"));
+    assert!(problem("masstone = \"#112233\"\nscattering = -1.0").contains("out of range"));
+}

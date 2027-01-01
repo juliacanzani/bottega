@@ -1,0 +1,12 @@
+[package]
+name = "bottega-score"
+description = "Reads and validates the painting file"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kurbo.workspace = true
+roxmltree = "0.21.3"
+thiserror.workspace = true

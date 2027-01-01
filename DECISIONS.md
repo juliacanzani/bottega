@@ -53,6 +53,12 @@ Last updated 2027-01-01.
 | 43 | First-scope material model (oil, primed canvas, one brush). Contact: the brush footprint comes from the deformation table and is pressed onto the paint height field. Force: the brush deposits, picks up and plows paint in both directions, so colors mix on the canvas and on the brush. Flow: paint stays where the brush left it unless local stress exceeds its yield stress, which is derived from the pigment and the oil ratio; a thresholded leveling pass, not a fluid solver. Wicking: off. Setting: each mark goes from wet to tacky to touch-dry on the paint clock, by thickness and oil content; wet paint mixes, tacky paint drags, dry paint is painted over. | Julia agreed |
 | 44 | Build order: file format and renderer showing one stroke; the studio server with the turn budget; the painter loop; the critic; physics refinement. A painter loops on a crude engine before the physics is refined. | Julia agreed |
 | 45 | Research is closed for the first scope. The plan lives in PLAN.md and the build is handed to an Opus agent. | Julia |
+| 46 | Light is a viewing condition, not part of the painting. The engine performs the file into a surface (height, pigment, wetness); a light config, a fourth kind beside tool, medium and surface, turns that surface into a picture. The painting file holds no light, and one painting can be viewed under several. The promise in decision 28 holds per light. | Julia |
+| 47 | There is one standard light, the same for every run. The critic, and any later pairwise comparison, see only that view. Other lights, such as raking light, are extra views for the painter. | Julia |
+| 48 | Light has three parts: color (light through pigment layers), relief (the height field catching light) and gloss (the surface mirroring light). Color and relief come with the first renderer. Gloss that follows wetness and oil content comes with the setting step in milestone 5, so the painter can see what is still workable. | Julia agreed |
+| 49 | The canvas is 400 by 300 mm with 0.15 mm cells for now. Julia notes that this is small in practical terms, so expect it to grow. | Julia |
+| 50 | The one brush of the first scope is a 12 mm round. | Julia |
+| 51 | Configs are part of the engine version: changing a shipped config in a way that alters pictures needs a new engine version. | Julia |
 
 ## Open
 
@@ -70,3 +76,5 @@ build are numbered in PLAN.md and move here once answered.
 - Timelapses
 - A public gallery
 - Further media and supports
+- Varnishing: a clear layer applied over a finished, dry painting, for media where it makes sense (oil, perhaps acrylic). It would change gloss and how deep the colors read. It has binder and liquid but no pigment, which decision 34 does not yet allow for.
+- Shadows cast by thick paint, and light bouncing between ridges

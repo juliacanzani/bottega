@@ -1,0 +1,191 @@
+//! Tools, media, pigments, surfaces and lights, read from TOML.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, de::DeserializeOwned};
+
+use crate::optics::{Band, srgb_to_linear};
+
+/// How material is applied. Owns contact and force.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tool {
+    /// Width of the track at full pressure, in meters.
+    pub width: f64,
+    /// Width of the track at the lightest touch, as a fraction of `width`.
+    pub light_touch: f64,
+    /// Distance between the grooves the hairs leave, in meters.
+    pub groove_spacing: f64,
+    /// Depth of the grooves, as a fraction of the paint's thickness.
+    pub groove_depth: f64,
+    /// Distance over which the tool gives up 63% of its paint at full
+    /// pressure, in meters.
+    pub release_length: f64,
+}
+
+/// What the material is. Will own flow, wicking and setting.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Medium {
+    pub default_surface: String,
+    /// Of the binder, which sets how much light the surface mirrors.
+    pub refractive_index: f32,
+    /// Of the paint surface below the size of a cell, 0 to 1.
+    pub roughness: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pigment {
+    /// Color of a layer too thick to see through.
+    pub masstone: Color,
+    /// How strongly a layer scatters light, per meter of thickness.
+    pub scattering: f32,
+}
+
+/// What receives the material.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Surface {
+    pub color: Color,
+    /// Threads per meter across the picture.
+    pub warp: f64,
+    /// Threads per meter down the picture.
+    pub weft: f64,
+    /// Height of the weave from valley to crown, in meters.
+    pub relief: f64,
+    /// How far threads wander and vary, 0 for a machine-perfect weave.
+    pub irregularity: f64,
+}
+
+/// What the finished surface is seen under: one distant light, and light from
+/// everywhere. Not part of the painting.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Light {
+    /// Where the light comes from, in degrees clockwise from the top of the
+    /// picture.
+    pub azimuth: f32,
+    /// Its height above the picture's surface, in degrees.
+    pub elevation: f32,
+    /// Share of the light that comes from everywhere, 0 to 1.
+    pub ambient: f32,
+}
+
+/// A color written as `#rrggbb` in sRGB and held as linear reflectance.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(try_from = "String")]
+pub struct Color {
+    pub srgb: [u8; 3],
+    pub linear: Band,
+}
+
+impl TryFrom<String> for Color {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        let digits = text
+            .strip_prefix('#')
+            .filter(|d| d.len() == 6 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+            .ok_or_else(|| format!("{text} is not a color like #c8a050"))?;
+        let value = u32::from_str_radix(digits, 16).expect("six hex digits");
+        let [_, r, g, b] = value.to_be_bytes();
+        Ok(Self {
+            srgb: [r, g, b],
+            linear: [r, g, b].map(|v| srgb_to_linear(f32::from(v) / 255.0)),
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Tool,
+    Medium,
+    Pigment,
+    Surface,
+    Light,
+}
+
+/// Every config the engine may be asked for, by name.
+#[derive(Debug, Clone, Default)]
+pub struct Library {
+    pub tools: BTreeMap<String, Tool>,
+    pub media: BTreeMap<String, Medium>,
+    pub pigments: BTreeMap<String, Pigment>,
+    pub surfaces: BTreeMap<String, Surface>,
+    pub lights: BTreeMap<String, Light>,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("config {name}: {problem}")]
+pub struct ConfigError {
+    pub name: String,
+    pub problem: String,
+}
+
+impl Library {
+    /// Reads one config and adds it under `name`.
+    pub fn add(&mut self, kind: Kind, name: &str, toml: &str) -> Result<(), ConfigError> {
+        let name = name.to_owned();
+        match kind {
+            Kind::Tool => {
+                let tool: Tool = read(&name, toml)?;
+                check(&name, "width", tool.width > 0.0)?;
+                check(&name, "light_touch", within_one(tool.light_touch))?;
+                check(&name, "groove_spacing", tool.groove_spacing > 0.0)?;
+                check(&name, "groove_depth", within_one(tool.groove_depth))?;
+                check(&name, "release_length", tool.release_length > 0.0)?;
+                self.tools.insert(name, tool);
+            }
+            Kind::Medium => {
+                let medium: Medium = read(&name, toml)?;
+                check(&name, "refractive_index", medium.refractive_index >= 1.0)?;
+                check(&name, "roughness", within_one(f64::from(medium.roughness)))?;
+                self.media.insert(name, medium);
+            }
+            Kind::Pigment => {
+                let pigment: Pigment = read(&name, toml)?;
+                check(&name, "scattering", pigment.scattering > 0.0)?;
+                self.pigments.insert(name, pigment);
+            }
+            Kind::Surface => {
+                let surface: Surface = read(&name, toml)?;
+                check(&name, "warp", surface.warp > 0.0)?;
+                check(&name, "weft", surface.weft > 0.0)?;
+                check(&name, "relief", surface.relief >= 0.0)?;
+                check(&name, "irregularity", within_one(surface.irregularity))?;
+                self.surfaces.insert(name, surface);
+            }
+            Kind::Light => {
+                let light: Light = read(&name, toml)?;
+                check(&name, "azimuth", (0.0..=360.0).contains(&light.azimuth))?;
+                let above = light.elevation > 0.0 && light.elevation <= 90.0;
+                check(&name, "elevation", above)?;
+                check(&name, "ambient", within_one(f64::from(light.ambient)))?;
+                self.lights.insert(name, light);
+            }
+        }
+        Ok(())
+    }
+}
+
+fn read<T: DeserializeOwned>(name: &str, toml: &str) -> Result<T, ConfigError> {
+    toml::from_str(toml).map_err(|e| ConfigError {
+        name: name.to_owned(),
+        problem: e.to_string(),
+    })
+}
+
+fn within_one(value: f64) -> bool {
+    (0.0..=1.0).contains(&value)
+}
+
+fn check(name: &str, field: &str, holds: bool) -> Result<(), ConfigError> {
+    if holds {
+        return Ok(());
+    }
+    Err(ConfigError {
+        name: name.to_owned(),
+        problem: format!("{field} is out of range"),
+    })
+}

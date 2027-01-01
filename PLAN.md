@@ -4,8 +4,7 @@ The build plan for Bottega's first scope, written as a brief for the agent
 that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
 starting. Decisions are cited here as D1, D2 and so on.
 
-Written 2027-01-01. Nothing has been built yet: the repository holds only
-notes.
+Written 2027-01-01. Milestone 1 is built.
 
 ## What Bottega is
 
@@ -50,6 +49,9 @@ critic: sees only the picture, writes a defect list
 - **Engine.** Performs the file into a picture. Deterministic on one machine
   for the same file, seed and engine version (D28). Physics is separate steps
   over shared state (D35), selected by tool, medium and surface configs (D36).
+- **Light.** A viewing condition, not part of the painting (D46). A light
+  config turns the performed surface into a picture. One standard light is
+  used for every run (D47).
 - **Studio.** An MCP server (D24). It owns the painting file, the turn budget
   and the paint clock. One call is one turn (D13).
 - **Runner.** Launches a harness pointed at the studio and records the run
@@ -75,7 +77,7 @@ critic: sees only the picture, writes a defect list
 ## Working rules
 
 - One pull request per milestone step, each gated on its stated checks. Julia
-  reviews, edits and merges. Keep her hand edits verbatim.
+  reviews, edits, and you merge.
 - Any change to how a picture looks goes to Julia as before-and-after images
   first.
 - Report what was checked and what was not. If a check fails, say so with the
@@ -125,6 +127,10 @@ Build:
   pigment amounts; a stroke deposits paint along its path; a renderer lights
   the height field and turns pigment into color.
 - `bottega render <file>` writing a PNG, headless.
+- Lights as config files like the other three kinds (D46): the standard
+  light and a raking light. `bottega render` takes a light by name and uses
+  the standard one when none is given. Color and relief only; gloss may stay
+  uniform until milestone 5 (D48).
 
 Keep the physics crude on purpose. Contact is a stamped footprint, force is
 deposit only, flow and setting do nothing yet.
@@ -137,6 +143,8 @@ Checks:
   file edited in the middle.
 - The file opens in a browser as a recognizable flat preview.
 - CI runs formatting, lints, tests and the wasm build of the engine.
+- The same file under the standard light and the raking light gives two
+  different pictures, each repeatable, and the painting file names neither.
 - Render time for the test file is printed and recorded in the pull request.
 
 Read first: `research/engines.md` (how ten engines structure this),
@@ -148,7 +156,7 @@ mixing), `research/surfaces.md` (canvas structure).
 Build:
 - An MCP server over stdio holding one painting.
 - Tools, as a starting set: paint (append a passage of marks), look (the
-  performed picture), preview (the flat picture of a draft passage, before
+  performed picture under the standard light, or another light by name; D47), preview (the flat picture of a draft passage, before
   appending; D11), probe (numbers about a region: paint thickness, wetness,
   color; D33), wait (move the paint clock forward; D40), note (a process
   note, optionally flagged as a tool problem; D21), finish.
@@ -197,7 +205,8 @@ Read first: `research/agent-loop.md` in full.
 
 Build:
 - `bottega critique <run>`: launches a harness that is given only the picture
-  and the prompt, and writes a defect list into the run folder. Each defect
+  under the standard light (D47) and the prompt, and writes a defect list
+  into the run folder. Each defect
   has a description, where it is, and a mark of craft or tool (D20). No
   numeric scores.
 - The issue-extraction instructions (D22): a file of instructions run
@@ -230,6 +239,11 @@ files, since the score does not change when the engine does.
 
 Wicking stays off for primed canvas.
 
+Gloss follows the setting step (D48): how much a cell mirrors light depends
+on its wetness and oil content, so wet paint shines and dry or oil-poor paint
+goes matte. Read first: `research/fluid.md` (specular models used with
+Kubelka–Munk; linseed oil reflects about 4% head-on).
+
 Checks:
 - Flow: a ridge of the size measured on a Van Gogh (85 µm deep, 0.6 mm
   spacing, in a 100 µm layer) holds when the paint's yield stress is well
@@ -242,6 +256,8 @@ Checks:
 - Every step: determinism still holds, and time per look is reported against
   milestone 1.
 - The probe reports wetness and thickness that match the engine's state.
+- Gloss: a fresh stroke beside a dry one of the same paint is visibly
+  shinier under the standard light, and the difference fades as it dries.
 
 The flow step has no published precedent for thick paint on a canvas height
 field. It is new work and will need tuning by eye; plan for several rounds
@@ -252,15 +268,21 @@ both sets side by side.
 
 ## Open questions
 
-Numbered. Each has a default the build may proceed on.
+Numbered. Each has a default the build may proceed on. An answered question
+keeps its number and points at its decision.
 
 1. **Which harness first?** Default: Claude Code, run headless on Julia's
    subscription.
-2. **Physical size and resolution of the canvas.** Brushmark spacing near
-   0.6 mm needs cells of roughly 0.15 mm or smaller for the flow step to see
-   a ridge, which makes a large canvas a large grid. Default: decide at
-   milestone 1 from measured render times, and keep cell size a header value
-   in the painting file.
+2. **Physical size and resolution of the canvas.** Answered: D49. Measured at
+   milestone 1 on an Apple M4, for a 400 by 300 mm canvas with 500 short
+   strokes:
+
+   | Cell | Picture | Performing | Lighting | Whole command | Memory |
+   |---|---|---|---|---|---|
+   | 0.2 mm | 2000 × 1500 | 1.6 s | 0.05 s | 2.3 s | 0.3 GB |
+   | 0.15 mm | 2667 × 2000 | 2.8 s | 0.07 s | 4.0 s | 0.5 GB |
+   | 0.1 mm | 4000 × 3000 | 6.3 s | 0.2 s | 9.2 s | 1.1 GB |
+   | 0.075 mm | 5333 × 4000 | 10.7 s | 0.3 s | 15.1 s | 1.9 GB |
 3. **Simulation on the processor or the graphics card?** D15 settles GPU
    rendering, not where the physics steps run. Default: physics on the
    processor first, since it makes D28 simple; move a step to the graphics
@@ -272,11 +294,28 @@ Numbered. Each has a default the build may proceed on.
    if painters stop writing notes to save turns.
 6. **Pigment mixing model.** Options are recorded in `research/fluid.md`.
    Default: the simplest one that makes blue and yellow give green, with its
-   license checked before use.
+   license checked before use. Milestone 1 uses Kubelka–Munk in three bands
+   (red, green, blue), written from the published equations, with pigment
+   values set by eye. No outside code or data, so no license applies.
+   Still open: three bands or more. One engine in `research/engines.md`
+   uses 12 wavelength bands. Default: stay at three until a picture shows a
+   color fault that more bands would fix.
 7. **How the painter sees the picture.** Size and format of what look
-   returns, and whether it includes a raking-light view to show relief.
-   Default: one image at a size the harness accepts, plus a raking-light
-   option on the tool.
+   returns. Lights are settled (D46, D47): the standard light by default,
+   raking light on request. Default: one image at a size the harness accepts.
+8. **Pressure has no physical unit.** The plan asks for physical units, but no
+   measured bristle stiffness was found, so a force in newtons would be made
+   up. Default: pressure is a fraction of the tool's full working pressure.
+9. **Are configs part of the engine version?** Answered: D51.
+10. **How big is the one brush?** Answered: D50.
+11. **What does each part of the engine version mean?** Julia wants rules for
+    this soon (D51). Proposed, and the default until she decides:
+    - Major: an older painting file can no longer be performed. Stays at 0
+      through the first scope.
+    - Minor: an existing painting file may look different under any light,
+      whether from code or from a config.
+    - Patch: every existing painting file looks the same. Speed, fixes that
+      change no picture, and new configs.
 
 ## Maybe later
 

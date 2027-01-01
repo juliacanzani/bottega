@@ -1,0 +1,5 @@
+# The light every run is seen under, by the painter and the critic alike.
+# Changing it changes every picture. Set by eye.
+azimuth = 315  # from the upper left
+elevation = 50
+ambient = 0.35
