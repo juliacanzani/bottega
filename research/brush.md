@@ -622,6 +622,30 @@ From the lines read: bristles are Bézier curves, "whose size may be up to thous
 - **Bristle test standards** named in search results **[secondary]**: ASTM D7233 (fracture test for paintbrush filaments), ASTM D6957 (curl in paint brush filling material), ISO 22254 (bristle stiffness testing, as referenced on a test-equipment vendor page). Not read.
 - **US 5976692** (synthetic bristle replacement), per search-result summary **[secondary]**: states flexural modulus and stiffness numbers "were not available" for goat hair and reports its synthetic filaments' stiffness and flexural modulus as about 67% lower than standard nylon 6,12 filaments of comparable diameter. Not read.
 
+### 8.10 Hair and filament properties: a search-engine answer, checked against its sources
+
+A table of Young's modulus, diameter and wet stiffness for brush hairs and synthetic filaments was supplied from a search engine's generated answer, with four links. The links were fetched on 2027-01-01 and compared with the table. What follows separates what the sources say from what only the answer says.
+
+**In the sources [read]:**
+
+- Yu, Yang, Wang, Meyers, "Structure and mechanical behavior of human hair," Materials Science and Engineering C 73 (2017) 152–163: Young's modulus of about 4.1 to 4.2 GPa in cyclic tensile tests; tests at 20% and 50% relative humidity and in water. The paper is about human hair only.
+- A filament maker's technical page (Monahan Filaments): nylon 6 and 6.6 can absorb up to 10% water, which "reduces its stiffness"; nylon 6.12 absorbs less and is less affected; its polyester and polypropylene fibers "absorb almost no water and therefore do not lose stiffness".
+- An extrusion-machine maker's guide (NLY): dry tensile modulus 2,600–3,000 MPa for nylon 6, 3,100–3,500 MPa for nylon 6.6, 2,100–2,400 MPa for nylon 6.10, 2,000–2,300 MPa for nylon 6.12; wet bend recovery 60–70%, 75–82%, 85–90% and 92–97% in the same order. A trade page, not a measurement paper.
+
+**Only in the answer (no support found in its sources):**
+
+- Separate moduli for squirrel (2.5–3.5 GPa), Kolinsky sable (3.5–4.2), ox (3.5–4.5) and hog bristle (4.0–5.0). No linked source gives a modulus for any brush hair.
+- Diameters: squirrel 30–50 µm, sable 50–80 µm, ox 80–120 µm, hog 150–250 µm. Not in the linked sources. The hog figure agrees with the 0.20–0.30 mm recorded in `stillwet-experiments-and-materials.md`, section 5, itself secondary.
+- Wet stiffness retention and "elastic recovery" percentages for animal hair.
+- That oil and solvents do not soften keratin.
+- That the bending stiffness of a wet bundle of N hairs rises from N·EI toward N²·EI. Taub et al. (8.7) measured the same brush stiffness with and without paint.
+
+**Contradicted by a linked source:** the answer gives nylon 6.12 a modulus of 3.1–3.4 GPa. The NLY page gives 2.0–2.3 GPa and puts 3.1–3.5 GPa against nylon 6.6.
+
+**Not reached:** the fourth link, a 2024 review of keratin from animal by-products (Polymers), was read as an abstract only; the abstract concerns extraction and uses of keratin.
+
+Standard beam theory, stated in the answer and not specific to any source: a fiber's bending stiffness is E·I with I = πr⁴/4, so it goes with the fourth power of radius. Taub et al. (8.7) use the same relation in k = 3NEI/L³.
+
 ---
 
 ## 9. Comparison table
@@ -707,7 +731,7 @@ Not accessible (full text):
 Read only in part (see each entry for which parts): Baxter thesis 2004; Chu & Tai 2002; Stuyck et al. 2017; Wu et al. 2018; Lu & Huang 2007; US 8830242; US 9600907 (abstract only). The closing boilerplate of the three main patents was skimmed.
 
 Not found:
-- **Measured stiffness by hair type (hog vs sable vs synthetic) with units.** No source read gives per-material values. What was found: Baxter & Lin's estimate (K ≈ 5–10 N·mm/rad, derived from an assumed 1–2 N bending a brush ~90°); Taub et al.'s whole-brush measurements (≈ 203 ± 114 N/m loading, ≈ 27 ± 15 N/m unloading, across materials, not separated by material) and their model value E ≈ 2 GPa for a single fiber; qualitative statements only in Chu & Tai and the Baxter thesis.
+- **Measured stiffness by hair type (hog vs sable vs synthetic) with units.** No source read gives per-material values. A search-engine answer that lists such values was checked in 8.10; its sources do not contain them. What was found: Baxter & Lin's estimate (K ≈ 5–10 N·mm/rad, derived from an assumed 1–2 N bending a brush ~90°); Taub et al.'s whole-brush measurements (≈ 203 ± 114 N/m loading, ≈ 27 ± 15 N/m unloading, across materials, not separated by material) and their model value E ≈ 2 GPa for a single fiber; qualitative statements only in Chu & Tai and the Baxter thesis.
 - **Palette knife simulation other than Okaichi et al. 2008.** None found.
 - **Post-2017 physically based brush simulation papers** beyond Wu et al. 2018 and the Taub et al. measurement preprint. Searches returned Karimov et al. 2024 (robotic painting brush model; citation only), Adobe's "Paintbrush and liquid simulation" patents, and the commercial product Rebelle; no further peer-reviewed brush-dynamics or paint-transfer method papers were surfaced. This reflects the searches run, not a confirmed absence.
 - **Numeric transfer rates** (how much paint moves per impression) for any of sources 1–3 or the three patents: not stated in the texts read.
