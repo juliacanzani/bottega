@@ -179,6 +179,7 @@ fn perform_mark(
 pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
     let route = Route::new(mark, cell);
     touches(&route, mark, tool, cell)
+        .iter()
         .map(|touch| 1.0 - touch.released)
         .product()
 }
@@ -193,33 +194,46 @@ struct Touch {
 }
 
 /// The presses that make a mark, without those where the tool is lifted.
-fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> impl Iterator<Item = Touch> {
+fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
     let length = route.length;
+    // How much a tool gives up over a distance. Adds up along a stroke, where
+    // the shares it gives up do not.
+    let yielded =
+        |pressure: f64, distance: f64| distance * spread(tool, pressure) / tool.release_length;
+    let mut touches = Vec::new();
+    let mut contact: Vec<(f64, f64, f64)> = Vec::new();
     let mut next = Some(0.0);
-    std::iter::from_fn(move || {
-        loop {
-            let traveled = next?;
-            let position = if length > 0.0 { traveled / length } else { 0.0 };
-            let pressure = mark.pressure.at(position);
-            let step = (PRESS_SPACING * half_length(tool, pressure)).max(cell);
-            next = Some(traveled + step).filter(|&further| further < length);
-            if pressure > 0.0 {
-                // A dab gives up what a stroke as long as its contact would.
-                let distance = if length > 0.0 {
-                    step.min(length - traveled)
-                } else {
-                    contact_length(tool, pressure)
-                };
-                let released =
-                    1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
-                return Some(Touch {
-                    traveled,
-                    pressure,
-                    released,
-                });
-            }
+    while let Some(traveled) = next {
+        let position = if length > 0.0 { traveled / length } else { 0.0 };
+        let pressure = mark.pressure.at(position);
+        let step = (PRESS_SPACING * half_length(tool, pressure)).max(cell);
+        next = Some(traveled + step).filter(|&further| further < length);
+        if pressure > 0.0 {
+            let distance = if length > 0.0 {
+                step.min(length - traveled)
+            } else {
+                contact_length(tool, pressure)
+            };
+            contact.push((traveled, pressure, yielded(pressure, distance)));
         }
-    })
+        if pressure > 0.0 && next.is_some() {
+            continue;
+        }
+        // The tool has lifted. Touching down gives up paint before any travel,
+        // so a contact gives up at least what a dab as firm would.
+        let total: f64 = contact.iter().map(|press| press.2).sum();
+        let dab = contact
+            .iter()
+            .map(|press| yielded(press.1, contact_length(tool, press.1)))
+            .fold(0.0, f64::max);
+        let more = if total < dab { dab / total } else { 1.0 };
+        touches.extend(contact.drain(..).map(|(traveled, pressure, given)| Touch {
+            traveled,
+            pressure,
+            released: 1.0 - (-given * more).exp(),
+        }));
+    }
+    touches
 }
 
 /// A path as straight pieces, measured by distance along it.

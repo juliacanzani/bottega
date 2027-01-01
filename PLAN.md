@@ -776,6 +776,10 @@ keeps its number and points at its decision.
 27. **Does thinning with medium come before the force step of milestone 5?** Default:
    no. It could, but blending is what painters ask for.
 28. **May a passage reuse groups from the last preview?** Answered: D81.
+29. **How much does a very short stroke lay?** At least what a dab at its firmest
+    pressure would, until it is longer than the brush's own contact. Default: this
+    rule, which changes no longer stroke. A smoother change would also thicken
+    strokes up to twice that length, and no measurement favors either.
 
 ## Maybe later
 
