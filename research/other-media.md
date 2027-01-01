@@ -11,8 +11,6 @@ Research notes compiled 1 January 2027. Media covered: graphite pencil, charcoal
 - "Nothing found" is followed by the queries tried.
 - Source keys in square brackets or bold resolve in the source list at the end. Each medium's section was compiled separately, so key styles differ between sections.
 
-Downloaded copies are under `/private/tmp/claude-501/-Users-juliacanzani--t3-scratch-2027-01-01-i-want-to-look-into-3138ca71/6af655f6-ca08-4a2b-b314-a3b642fa03e3/scratchpad/papers-media/` in the subfolders `dl/` (pencil, charcoal and pastel simulation, commercial manuals), `charcoal-phys/`, `ink/`, `woodblock/` and `litho/`. That folder is temporary.
-
 # Graphite pencil
 
 ## Physical process and materials
@@ -442,7 +440,7 @@ Source: [RUDOLF-2005] [read]. Wax differs from charcoal (it is cohesive and self
 
 ### Verification of claims in the local notes
 
-Notes read: `pastel_stick_tribology.md`, `pastel_blending.md`, `pastel_brushing.md`, `pastel_removal_air_blade.md`, `dry_pigment_optics.md`, `paper_surface.md` in `.../scratchpad/cp/repo/notes/research/`.
+Notes read: `pastel_stick_tribology.md`, `pastel_blending.md`, `pastel_brushing.md`, `pastel_removal_air_blade.md`, `dry_pigment_optics.md`, `paper_surface.md` in the claude-paint repository under `notes/research/`.
 
 | # | Claim in notes | Outcome |
 |---|---|---|
@@ -1208,73 +1206,69 @@ Status: *full text* = read through; *partial* = named sections read, or text sea
 
 ## Sources for the pencil, charcoal-simulation, pastel-simulation and cross-media sections
 
-Local files are under `.../scratchpad/papers-media/dl/`.
-
-| Key | Source | Status | URL | Local file |
-|---|---|---|---|---|
-| SOUSA-2000 | Sousa & Buchanan, "Observational Models of Graphite Pencil Materials", *Computer Graphics Forum* 19(1), 27–49, 2000 | full text | https://ires.cpsc.ucalgary.ca/publ/papers/2000/refs/Costa%20Sousa%20&%20Buchanan%20'00.pdf | `sousa_cgf2000.pdf`, `sousa_cgf2000_raw.txt` |
-| SOUSA-1999b | Sousa & Buchanan, "Observational Model of Blenders and Erasers in Computer-Generated Pencil Rendering", Graphics Interface 1999 | full text | https://graphicsinterface.org/wp-content/uploads/gi1999-21.pdf | `sousa_blenders_erasers_gi1999.pdf` |
-| SOUSA-1999a | Sousa & Buchanan, "Computer-Generated Graphite Pencil Rendering of 3D Polygonal Models", *CGF* 18(3) (Eurographics '99) | partial (sections 3–4 searched) | https://ires.cpsc.ucalgary.ca/publ/papers/1999/refs/Costa%20Sousa%20&%20Buchanan%20'99a.pdf | `sousa_eg1999.pdf` |
-| CATAS-2020 | Bulian, "Catas study on the composition of pencil leads", CATAS, November 2020 | full text | https://catas.com/uploads/media/catas-pencil-test-study-eng.pdf | `catas.pdf` |
-| ARCHAMBAULT-2026 | Archambault, Domino & Bertin, "The physics of pencil drawing", Research Square preprint, 2026 | full text | https://www.researchsquare.com/article/rs-10448967/v1 | `../charcoal-phys/archambault.pdf` |
-| RUDOLF-2005 | Rudolf, Mould & Neufeld, "A Bidirectional Deposition Model of Wax Crayons", *Computer Graphics Forum*, 2005 (author copy) | full text | https://people.scs.carleton.ca/~mould/papers/crayon-cgf.pdf | `rudolf_crayon_cgf.pdf` |
-| MAJUMDER-2002 | Majumder & Gopi, "Hardware Accelerated Real Time Charcoal Rendering", NPAR 2002, 59–66 | full text (formula glyphs lost in extraction) | https://www.cs.unc.edu/Research/ootf/publications/Majumder_NPAR02.pdf (read via web.archive.org) | `majumder_charcoal.pdf` |
-| CHU-2010 | Chu, Baxter, Wei & Govindaraju, "Detail-Preserving Paint Modeling for 3D Brushes", NPAR 2010 | partial (pastel passages, sections 1–2, 5, 7) | https://microsoft.com/en-us/research/wp-content/uploads/2010/06/PaintModel_NPAR_2010.pdf | `baxter_paintmodel.pdf` |
-| YANG-2017 | Yang & Min, "A Multi-Layered Framework for Color Pastel Painting", *KSII Trans. Internet and Information Systems* 11(6), 3143–3165, 2017 | partial (sections 1–3 and limitations) | https://itiis.org/journals/tiis/digital-library/21484 | `yang_pastel.pdf` |
-| LU-2013 | Lu, Barnes, DiVerdi & Finkelstein, "RealBrush: Painting with Examples of Physical Media", SIGGRAPH 2013 | partial (abstract, related work, limitations) | https://gfx.cs.princeton.edu/pubs/Lu_2013_RPW/Lu_2013_RPW.pdf | `realbrush.pdf` |
-| DURAND-2001 | Durand, Ostromoukhov, Miller, Duranleau & Dorsey, "Decoupling Strokes and High-Level Attributes for Interactive Traditional Drawing", Eurographics Workshop on Rendering 2001 | partial (sections 1–3) | https://graphics.cs.yale.edu/sites/default/files/strokes.pdf | `yale_strokes.pdf` |
-| LEE-2006 | Lee, Kwon & Lee, "Real-Time Pencil Rendering", NPAR 2006 | partial (sections 1–4) | https://cg.postech.ac.kr/papers/47_Real-Time-Pencil-Rendering.pdf | `lee_realtime_pencil.pdf` |
-| HERTZMANN-2003 | Hertzmann, "A Survey of Stroke-Based Rendering" (course-notes version, "Stroke-Based Rendering") | partial (text searched) | https://www.dgp.toronto.edu/~hertzman/sbr02/hertzmann-sbr02.pdf | `hertzmann_sbr.pdf` |
-| VANHAEVRE-2007 | Van Haevre, Van Laerhoven, Di Fiore & Van Reeth, "From dust till drawn: a real-time bidirectional pastel simulation", *The Visual Computer* 23(9–11), 925–934, 2007 | abstract only | https://doi.org/10.1007/s00371-007-0144-5; repository http://hdl.handle.net/1942/4048 (down for maintenance) | none |
-| — | Bleser, Sibert & McGee, "Charcoal sketching: returning control to the artist", *ACM TOG* 7(1), 76–81, 1988 | abstract only (via search summary) | https://doi.org/10.1145/42188.42230 | none |
-| — | Murakami, Tsuruno & Genda, "Multiple illuminated paper textures for drawing strokes", CGI 2005, 156–161; "Natural-looking strokes for drawing applications", *The Visual Computer* 22(6), 2006; SIGGRAPH 2004 sketch | abstract only (via search and page summaries) | https://doi.org/10.1109/CGI.2005.1500408; https://history.siggraph.org/?p=92981 | none |
-| — | Takagi & Fujishiro, "Microscopic structural modeling of colored pencil drawings", SIGGRAPH 97 sketch; Takagi, Nakajima & Fujishiro, "Volumetric Modeling of Colored Pencil Drawing", Pacific Graphics 1999 | not obtained (record summaries only) | https://doi.org/10.1109/PCCGA.1999.803369; https://history.siggraph.org/?p=147986 | none |
-| — | "Real-Time Art-Directed Charcoal Cyber Arts", Cyberworlds 2018 | abstract only (via search summary) | https://ieeexplore.ieee.org/document/8590021/ | none |
-| — | Borevitz, "Charcoal Simulations", 2026 | partial (page summary with quotations) | https://onetwothree.net/portfolio/2026/charcoal-simulations | `charcoal_onetwothree.html` |
-| — | DiVerdi, "A Brush Stroke Synthesis Toolbox", in *Image and Video-Based Artistic Stylisation*, Springer 2013 | abstract only (via search summary) | https://research.adobe.com/publication/a-brush-stroke-synthesis-toolbox | none |
-| — | Vermeulen & Tanner, "PencilSketch — A Pencil-Based Paint System", Graphics Interface '89; Mao et al. 2001 (LIC pencil) | not obtained (described by SOUSA-2000 and YANG-2017) | — | none |
-| — | US 4,758,540 (pencil lead production); US 2,986,472 (pencil clays) | not read (search summaries) | https://patents.google.com/patent/US2986472A/en | `pat2986472.html` (unread) |
-| PAINTER-HELP | Corel Painter Help: "Working with paper texture and grain", "Grain controls", "Chalk, Pastel, and Crayons" | full text (three help pages) | https://product.corel.com/help/Painter/540111155/Corel-Painter-en/Corel-Painter-Grain-controls.html | `painter_*.txt` |
-| ARTRAGE-TOOLS | ArtRage "Tools Panels" guide (PDF); ArtRage 5 pencil manual page | partial (tool list read; pencil page via search summary) | https://www.artrage.com/wp-content/uploads/Tools-Panels.pdf | `artrage_tools.pdf` |
-| REBELLE-8.3 | Escape Motions, *Rebelle Manual v.8.3* | partial (sections 3.4.5, 3.4.6, 3.4.17) | https://escapemotions.com/products/rebelle/documents/Rebelle_Manual_v.8.3.pdf | `rebelle83.pdf` |
-| PROCREATE-HANDBOOK | Procreate Handbook, "Brush Studio Settings" (Grain) | partial (Grain section) | https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings | `procreate_grain.html` |
+| Key | Source | Status | URL |
+|---|---|---|--- |
+| SOUSA-2000 | Sousa & Buchanan, "Observational Models of Graphite Pencil Materials", *Computer Graphics Forum* 19(1), 27–49, 2000 | full text | https://ires.cpsc.ucalgary.ca/publ/papers/2000/refs/Costa%20Sousa%20&%20Buchanan%20'00.pdf |
+| SOUSA-1999b | Sousa & Buchanan, "Observational Model of Blenders and Erasers in Computer-Generated Pencil Rendering", Graphics Interface 1999 | full text | https://graphicsinterface.org/wp-content/uploads/gi1999-21.pdf |
+| SOUSA-1999a | Sousa & Buchanan, "Computer-Generated Graphite Pencil Rendering of 3D Polygonal Models", *CGF* 18(3) (Eurographics '99) | partial (sections 3–4 searched) | https://ires.cpsc.ucalgary.ca/publ/papers/1999/refs/Costa%20Sousa%20&%20Buchanan%20'99a.pdf |
+| CATAS-2020 | Bulian, "Catas study on the composition of pencil leads", CATAS, November 2020 | full text | https://catas.com/uploads/media/catas-pencil-test-study-eng.pdf |
+| ARCHAMBAULT-2026 | Archambault, Domino & Bertin, "The physics of pencil drawing", Research Square preprint, 2026 | full text | https://www.researchsquare.com/article/rs-10448967/v1 |
+| RUDOLF-2005 | Rudolf, Mould & Neufeld, "A Bidirectional Deposition Model of Wax Crayons", *Computer Graphics Forum*, 2005 (author copy) | full text | https://people.scs.carleton.ca/~mould/papers/crayon-cgf.pdf |
+| MAJUMDER-2002 | Majumder & Gopi, "Hardware Accelerated Real Time Charcoal Rendering", NPAR 2002, 59–66 | full text (formula glyphs lost in extraction) | https://www.cs.unc.edu/Research/ootf/publications/Majumder_NPAR02.pdf (read via web.archive.org) |
+| CHU-2010 | Chu, Baxter, Wei & Govindaraju, "Detail-Preserving Paint Modeling for 3D Brushes", NPAR 2010 | partial (pastel passages, sections 1–2, 5, 7) | https://microsoft.com/en-us/research/wp-content/uploads/2010/06/PaintModel_NPAR_2010.pdf |
+| YANG-2017 | Yang & Min, "A Multi-Layered Framework for Color Pastel Painting", *KSII Trans. Internet and Information Systems* 11(6), 3143–3165, 2017 | partial (sections 1–3 and limitations) | https://itiis.org/journals/tiis/digital-library/21484 |
+| LU-2013 | Lu, Barnes, DiVerdi & Finkelstein, "RealBrush: Painting with Examples of Physical Media", SIGGRAPH 2013 | partial (abstract, related work, limitations) | https://gfx.cs.princeton.edu/pubs/Lu_2013_RPW/Lu_2013_RPW.pdf |
+| DURAND-2001 | Durand, Ostromoukhov, Miller, Duranleau & Dorsey, "Decoupling Strokes and High-Level Attributes for Interactive Traditional Drawing", Eurographics Workshop on Rendering 2001 | partial (sections 1–3) | https://graphics.cs.yale.edu/sites/default/files/strokes.pdf |
+| LEE-2006 | Lee, Kwon & Lee, "Real-Time Pencil Rendering", NPAR 2006 | partial (sections 1–4) | https://cg.postech.ac.kr/papers/47_Real-Time-Pencil-Rendering.pdf |
+| HERTZMANN-2003 | Hertzmann, "A Survey of Stroke-Based Rendering" (course-notes version, "Stroke-Based Rendering") | partial (text searched) | https://www.dgp.toronto.edu/~hertzman/sbr02/hertzmann-sbr02.pdf |
+| VANHAEVRE-2007 | Van Haevre, Van Laerhoven, Di Fiore & Van Reeth, "From dust till drawn: a real-time bidirectional pastel simulation", *The Visual Computer* 23(9–11), 925–934, 2007 | abstract only | https://doi.org/10.1007/s00371-007-0144-5; repository http://hdl.handle.net/1942/4048 (down for maintenance) |
+| — | Bleser, Sibert & McGee, "Charcoal sketching: returning control to the artist", *ACM TOG* 7(1), 76–81, 1988 | abstract only (via search summary) | https://doi.org/10.1145/42188.42230 |
+| — | Murakami, Tsuruno & Genda, "Multiple illuminated paper textures for drawing strokes", CGI 2005, 156–161; "Natural-looking strokes for drawing applications", *The Visual Computer* 22(6), 2006; SIGGRAPH 2004 sketch | abstract only (via search and page summaries) | https://doi.org/10.1109/CGI.2005.1500408; https://history.siggraph.org/?p=92981 |
+| — | Takagi & Fujishiro, "Microscopic structural modeling of colored pencil drawings", SIGGRAPH 97 sketch; Takagi, Nakajima & Fujishiro, "Volumetric Modeling of Colored Pencil Drawing", Pacific Graphics 1999 | not obtained (record summaries only) | https://doi.org/10.1109/PCCGA.1999.803369; https://history.siggraph.org/?p=147986 |
+| — | "Real-Time Art-Directed Charcoal Cyber Arts", Cyberworlds 2018 | abstract only (via search summary) | https://ieeexplore.ieee.org/document/8590021/ |
+| — | Borevitz, "Charcoal Simulations", 2026 | partial (page summary with quotations) | https://onetwothree.net/portfolio/2026/charcoal-simulations |
+| — | DiVerdi, "A Brush Stroke Synthesis Toolbox", in *Image and Video-Based Artistic Stylisation*, Springer 2013 | abstract only (via search summary) | https://research.adobe.com/publication/a-brush-stroke-synthesis-toolbox |
+| — | Vermeulen & Tanner, "PencilSketch — A Pencil-Based Paint System", Graphics Interface '89; Mao et al. 2001 (LIC pencil) | not obtained (described by SOUSA-2000 and YANG-2017) | — |
+| — | US 4,758,540 (pencil lead production); US 2,986,472 (pencil clays) | not read (search summaries) | https://patents.google.com/patent/US2986472A/en |
+| PAINTER-HELP | Corel Painter Help: "Working with paper texture and grain", "Grain controls", "Chalk, Pastel, and Crayons" | full text (three help pages) | https://product.corel.com/help/Painter/540111155/Corel-Painter-en/Corel-Painter-Grain-controls.html |
+| ARTRAGE-TOOLS | ArtRage "Tools Panels" guide (PDF); ArtRage 5 pencil manual page | partial (tool list read; pencil page via search summary) | https://www.artrage.com/wp-content/uploads/Tools-Panels.pdf |
+| REBELLE-8.3 | Escape Motions, *Rebelle Manual v.8.3* | partial (sections 3.4.5, 3.4.6, 3.4.17) | https://escapemotions.com/products/rebelle/documents/Rebelle_Manual_v.8.3.pdf |
+| PROCREATE-HANDBOOK | Procreate Handbook, "Brush Studio Settings" (Grain) | partial (Grain section) | https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings |
 
 ## Sources for the charcoal and pastel physical sections
 
-`charcoal-phys/` = `/private/tmp/claude-501/-Users-juliacanzani--t3-scratch-2027-01-01-i-want-to-look-into-3138ca71/6af655f6-ca08-4a2b-b314-a3b642fa03e3/scratchpad/papers-media/charcoal-phys/`
-
-| Key | Source | Read | URL | Local file |
-|---|---|---|---|---|
-| ARCHAMBAULT-2026 | Archambault, Domino & Bertin, "The physics of pencil drawing", Research Square preprint, 2026, DOI 10.21203/rs.3.rs-10448967/v1 | full text | https://www.researchsquare.com/article/rs-10448967/v1 | `charcoal-phys/archambault.pdf`, `archambault_sq.txt` |
-| SAUVAGE-2018 | Sauvage, Wei & Martinez, "When Conservation Meets Engineering: Predicting the Damaging Effects of Vibrations on Pastel Paintings", *Stud. Conserv.* 63(sup1), S418–S420, 2018 | full text | https://doi.org/10.1080/00393630.2018.1504444 (PDF via pure.tudelft.nl) | `charcoal-phys/sauvage2018.pdf`, `.txt` |
-| STRATIS-1995 | Stratis, "A Technical Investigation of Odilon Redon's Pastels and Noirs", *Book and Paper Group Annual* 14, 1995 | full text | https://cool.culturalheritage.org/coolaic/sg/bpg/annual/v14/bp14-08.html | `charcoal-phys/redon_bp14-08.txt` |
-| ELLIS-1996 | Ellis, "The Shifting Function of Artists' Fixatives", *JAIC* 35(3), 239–254, 1996 | partial (sections 1–3.5 of main page; later pages downloaded, not read) | https://cool.culturalheritage.org/jaic/articles/jaic35-03-005.html | `charcoal-phys/jaic35-03-005*.txt` |
-| MELO-2022 | Melo et al., "Charcoal or black stone? Reconstructions as a tool to study the behaviour of dry underdrawing materials...", *Heritage Science* 10:23, 2022 | partial (charcoal, oiled charcoal, black stone passages) | https://doi.org/10.1186/s40494-022-00649-x (PDF via dspace.uevora.pt) | `charcoal-phys/blackstone2022.pdf`, `.txt` |
-| ROBERT-1880 | Karl Robert, *Charcoal Drawing without a Master*, trans. E. H. Appleton, 1880 | partial (materials chapters, after-fixing section) | https://archive.org/details/charcoaldrawingw00karl | `charcoal-phys/ia_charcoaldrawingw00karl.txt` |
-| LALANNE | Maxime Lalanne, *Le fusain*, Paris, Berville (edition of 1869/1875), with Berville's appended catalogue of materials | partial (paper grain, tools, charcoals, papers, fixing) | https://archive.org/details/lefusain00lala | `charcoal-phys/ia_lalanne.txt` |
-| CROSS-1901 | Anson K. Cross, *Light and Shade with Chapters on Charcoal, Pencil, and Brush Drawing*, 1897/1901 | partial ("Materials for Charcoal Drawing") | https://archive.org/details/lightshadewithch00cros | `charcoal-phys/ia_lightshadewithch00cros.txt` |
-| CENNINI | Cennino Cennini, *The Book of the Art*, trans. C. J. Herringham, 1899, chs. 30, 33, 34 | partial | https://archive.org/details/bookartcenninoc00herrgoog | `charcoal-phys/ia_bookartcenninoc00herrgoog.txt` |
-| BPG-MEDIA | AIC Book and Paper Group, *Paper Conservation Catalog*, ch. 3 "Media Problems" | partial (charcoal, chalks, fixative sections) | https://wikiworks-aic-images.s3.amazonaws.com/main/9/98/03_media-problems.pdf | `charcoal-phys/bpg_media_problems.pdf`, `.txt` |
-| BPG-CONSOL | AIC wiki, "BPG Consolidation, Fixing, and Facing" | partial | https://www.conservation-wiki.com/wiki/BPG_Consolidation,_Fixing,_and_Facing (Wayback copy) | `charcoal-phys/bpg_consolidation_wb.txt` |
-| MET-CHARCOAL | The Met, "Materials and Techniques: Charcoal", 2020 | full text | https://www.metmuseum.org/perspectives/materials-and-techniques-drawing-charcoal (Wayback copy) | `charcoal-phys/met_charcoal_wb.txt` |
-| MET-PASTEL | The Met, "Materials and Techniques: Pastel", 2020 | full text | https://www.metmuseum.org/perspectives/materials-and-techniques-drawing-pastel (Wayback copy) | `charcoal-phys/met_pastel_wb.txt` |
-| MET-CHALK | The Met, "Materials and Techniques: Chalk", 2020 | full text | https://www.metmuseum.org/perspectives/materials-and-techniques-drawing-chalk (Wayback copy) | `charcoal-phys/met_chalk_wb.txt` |
-| SHELLEY-2011 | Marjorie Shelley, "The Rise of Pastel in the Eighteenth Century", The Met, 2011 | full text | https://www.metmuseum.org/perspectives/the-rise-of-pastel-in-the-eighteenth-century (Wayback copy) | `charcoal-phys/met_rise_pastel.txt` |
-| MET-DEGAS | The Met, "Precious Powder: The Fragility of Degas's Pastels" | partial | https://www.metmuseum.org/essays/precious-powder-degas (Wayback copy) | `charcoal-phys/met_degas_powder.txt` |
-| MET-18C | The Met, "The Eighteenth-Century Pastel Portrait" | partial (one passage) | https://www.metmuseum.org/essays/the-eighteenth-century-pastel-portrait (Wayback copy) | `charcoal-phys/met_18c_pastel.txt` |
-| CAMEO-CHARCOAL, -CHARCOAL-BLACK, -CRAYON, -CONTE, -BLACK-CHALK, -OILED, -FIXATIVE, -PASTEL | MFA Boston CAMEO materials database entries | full text (short entries) | https://cameo.mfa.org/wiki/Charcoal etc. (Wayback copies) | `charcoal-phys/cameo_*.txt` |
-| COATES | L. Takahashi, "From Field to Studio: Coates Willow Charcoal", Jackson's Art Blog, 2019 | full text | https://www.jacksonsart.com/blog/2019/12/20/coates-willow-charcoal/ (Wayback copy) | `charcoal-phys/coates_wb.txt` |
-| JACKSONS-GC | "The Difference Between Graphite and Charcoal Explained", Jackson's Art Blog, 2018 | partial (charcoal sections) | https://www.jacksonsart.com/blog/2018/08/23/difference-between-graphite-and-charcoal/ (Wayback copy) | `charcoal-phys/jacksons_gc.txt` |
-| JACKSONS-FIX | "Fixatives Are Not All the Same", Jackson's Art Blog, 2014 | partial | https://www.jacksonsart.com/blog/2014/08/29/fixatives-are-not-all-the-same/ (Wayback copy) | `charcoal-phys/jacksons_fix_wb.txt` |
-| GETTY-NOIR | Getty, "Noir: Technical Examination and Analysis of 19th-century Black Drawing Materials" project page | full text | https://www.getty.edu/projects/noir/ | `charcoal-phys/getty_noir_proj.txt` |
-| GUGGENHEIM-SEURAT | Guggenheim Bilbao, "Seurat and his systematic study of light" | partial | https://guggenheim-bilbao.eus/en/did-you-know/seurat-and-his-systematic-study-of-light | `charcoal-phys/gugg_seurat.txt` |
-| FEARNLEY | Nasjonalmuseet, "Thomas Fearnley's fixed drawings: materials and conservation" project page | full text | https://nasjonalmuseet.no/en/about-the-national-museum/research-and-development/research--and-development-projects/2024/thomas-fearnleys-fixed-drawings | `charcoal-phys/fearnley.txt` |
-| WEBEXHIBITS | "Pigments through the Ages: Pigments in Pastels" | partial | https://www.webexhibits.org/pigments/intro/pastel.html | `charcoal-phys/webexh_pastel.txt` |
-| WIKI-CHARCOAL, WIKI-CONTE, WIKI-PASTEL | Wikipedia, "Charcoal (art)", "Conté", "Pastel" | full / full / partial | https://en.wikipedia.org/wiki/Charcoal_(art) etc. | `charcoal-phys/wiki_*.json` |
-| (Daly 2018) | Daly, Sullivan, Lee & Trentelman, "Multivariate analysis of Raman spectra of carbonaceous black drawing media...", *J. Raman Spectrosc.*, 2018 | abstract only | https://doi.org/10.1002/jrs.5417 | `charcoal-phys/s2_daly2018.json` |
-| (Daly 2019) | Daly et al., "Odilon Redon's noir drawings...", *Heritage Science* 7, 2019 | not reached | https://doi.org/10.1186/s40494-019-0286-z | none |
-| (Met Bulletin) | Baetjer & Shelley, "Pastel Portraits: Images of 18th-Century Europe", *Met Bulletin* 68(4), 2011 | not read (PDF downloaded, image-only, no text layer) | https://resources.metmuseum.org/resources/metpublications/pdf/Pastel_Portraits_Images_of_18th_Century_Europe.pdf | `charcoal-phys/met_pastelbulletin.pdf` |
-| (Allongé) | Auguste Allongé, *Le fusain*, 1893 | downloaded, not read | https://archive.org/details/lefusain00allo | `charcoal-phys/ia_allonge.txt` |
+| Key | Source | Read | URL |
+|---|---|---|--- |
+| ARCHAMBAULT-2026 | Archambault, Domino & Bertin, "The physics of pencil drawing", Research Square preprint, 2026, DOI 10.21203/rs.3.rs-10448967/v1 | full text | https://www.researchsquare.com/article/rs-10448967/v1 |
+| SAUVAGE-2018 | Sauvage, Wei & Martinez, "When Conservation Meets Engineering: Predicting the Damaging Effects of Vibrations on Pastel Paintings", *Stud. Conserv.* 63(sup1), S418–S420, 2018 | full text | https://doi.org/10.1080/00393630.2018.1504444 (PDF via pure.tudelft.nl) |
+| STRATIS-1995 | Stratis, "A Technical Investigation of Odilon Redon's Pastels and Noirs", *Book and Paper Group Annual* 14, 1995 | full text | https://cool.culturalheritage.org/coolaic/sg/bpg/annual/v14/bp14-08.html |
+| ELLIS-1996 | Ellis, "The Shifting Function of Artists' Fixatives", *JAIC* 35(3), 239–254, 1996 | partial (sections 1–3.5 of main page; later pages downloaded, not read) | https://cool.culturalheritage.org/jaic/articles/jaic35-03-005.html |
+| MELO-2022 | Melo et al., "Charcoal or black stone? Reconstructions as a tool to study the behaviour of dry underdrawing materials...", *Heritage Science* 10:23, 2022 | partial (charcoal, oiled charcoal, black stone passages) | https://doi.org/10.1186/s40494-022-00649-x (PDF via dspace.uevora.pt) |
+| ROBERT-1880 | Karl Robert, *Charcoal Drawing without a Master*, trans. E. H. Appleton, 1880 | partial (materials chapters, after-fixing section) | https://archive.org/details/charcoaldrawingw00karl |
+| LALANNE | Maxime Lalanne, *Le fusain*, Paris, Berville (edition of 1869/1875), with Berville's appended catalogue of materials | partial (paper grain, tools, charcoals, papers, fixing) | https://archive.org/details/lefusain00lala |
+| CROSS-1901 | Anson K. Cross, *Light and Shade with Chapters on Charcoal, Pencil, and Brush Drawing*, 1897/1901 | partial ("Materials for Charcoal Drawing") | https://archive.org/details/lightshadewithch00cros |
+| CENNINI | Cennino Cennini, *The Book of the Art*, trans. C. J. Herringham, 1899, chs. 30, 33, 34 | partial | https://archive.org/details/bookartcenninoc00herrgoog |
+| BPG-MEDIA | AIC Book and Paper Group, *Paper Conservation Catalog*, ch. 3 "Media Problems" | partial (charcoal, chalks, fixative sections) | https://wikiworks-aic-images.s3.amazonaws.com/main/9/98/03_media-problems.pdf |
+| BPG-CONSOL | AIC wiki, "BPG Consolidation, Fixing, and Facing" | partial | https://www.conservation-wiki.com/wiki/BPG_Consolidation,_Fixing,_and_Facing (Wayback copy) |
+| MET-CHARCOAL | The Met, "Materials and Techniques: Charcoal", 2020 | full text | https://www.metmuseum.org/perspectives/materials-and-techniques-drawing-charcoal (Wayback copy) |
+| MET-PASTEL | The Met, "Materials and Techniques: Pastel", 2020 | full text | https://www.metmuseum.org/perspectives/materials-and-techniques-drawing-pastel (Wayback copy) |
+| MET-CHALK | The Met, "Materials and Techniques: Chalk", 2020 | full text | https://www.metmuseum.org/perspectives/materials-and-techniques-drawing-chalk (Wayback copy) |
+| SHELLEY-2011 | Marjorie Shelley, "The Rise of Pastel in the Eighteenth Century", The Met, 2011 | full text | https://www.metmuseum.org/perspectives/the-rise-of-pastel-in-the-eighteenth-century (Wayback copy) |
+| MET-DEGAS | The Met, "Precious Powder: The Fragility of Degas's Pastels" | partial | https://www.metmuseum.org/essays/precious-powder-degas (Wayback copy) |
+| MET-18C | The Met, "The Eighteenth-Century Pastel Portrait" | partial (one passage) | https://www.metmuseum.org/essays/the-eighteenth-century-pastel-portrait (Wayback copy) |
+| CAMEO-CHARCOAL, -CHARCOAL-BLACK, -CRAYON, -CONTE, -BLACK-CHALK, -OILED, -FIXATIVE, -PASTEL | MFA Boston CAMEO materials database entries | full text (short entries) | https://cameo.mfa.org/wiki/Charcoal etc. (Wayback copies) |
+| COATES | L. Takahashi, "From Field to Studio: Coates Willow Charcoal", Jackson's Art Blog, 2019 | full text | https://www.jacksonsart.com/blog/2019/12/20/coates-willow-charcoal/ (Wayback copy) |
+| JACKSONS-GC | "The Difference Between Graphite and Charcoal Explained", Jackson's Art Blog, 2018 | partial (charcoal sections) | https://www.jacksonsart.com/blog/2018/08/23/difference-between-graphite-and-charcoal/ (Wayback copy) |
+| JACKSONS-FIX | "Fixatives Are Not All the Same", Jackson's Art Blog, 2014 | partial | https://www.jacksonsart.com/blog/2014/08/29/fixatives-are-not-all-the-same/ (Wayback copy) |
+| GETTY-NOIR | Getty, "Noir: Technical Examination and Analysis of 19th-century Black Drawing Materials" project page | full text | https://www.getty.edu/projects/noir/ |
+| GUGGENHEIM-SEURAT | Guggenheim Bilbao, "Seurat and his systematic study of light" | partial | https://guggenheim-bilbao.eus/en/did-you-know/seurat-and-his-systematic-study-of-light |
+| FEARNLEY | Nasjonalmuseet, "Thomas Fearnley's fixed drawings: materials and conservation" project page | full text | https://nasjonalmuseet.no/en/about-the-national-museum/research-and-development/research--and-development-projects/2024/thomas-fearnleys-fixed-drawings |
+| WEBEXHIBITS | "Pigments through the Ages: Pigments in Pastels" | partial | https://www.webexhibits.org/pigments/intro/pastel.html |
+| WIKI-CHARCOAL, WIKI-CONTE, WIKI-PASTEL | Wikipedia, "Charcoal (art)", "Conté", "Pastel" | full / full / partial | https://en.wikipedia.org/wiki/Charcoal_(art) etc. |
+| (Daly 2018) | Daly, Sullivan, Lee & Trentelman, "Multivariate analysis of Raman spectra of carbonaceous black drawing media...", *J. Raman Spectrosc.*, 2018 | abstract only | https://doi.org/10.1002/jrs.5417 |
+| (Daly 2019) | Daly et al., "Odilon Redon's noir drawings...", *Heritage Science* 7, 2019 | not reached | https://doi.org/10.1186/s40494-019-0286-z |
+| (Met Bulletin) | Baetjer & Shelley, "Pastel Portraits: Images of 18th-Century Europe", *Met Bulletin* 68(4), 2011 | not read (PDF downloaded, image-only, no text layer) | https://resources.metmuseum.org/resources/metpublications/pdf/Pastel_Portraits_Images_of_18th_Century_Europe.pdf |
+| (Allongé) | Auguste Allongé, *Le fusain*, 1893 | downloaded, not read | https://archive.org/details/lefusain00allo |
 
 Search queries that returned nothing usable:
 - "artists' willow charcoal manufacture kiln temperature hours ... soft medium hard grades Coates Nitram how made"
@@ -1291,115 +1285,113 @@ Search queries that returned nothing usable:
 
 ## Sources for the ink section
 
-| Source | Status | URL | Local file |
-|---|---|---|---|
-| Chu & Tai, MoXi, ACM TOG 24(3) 2005 (author version) | full text | http://visgraph.cse.ust.hk/MoXi/moxi.pdf (via web.archive.org) | `ink/moxi_e.pdf` / `.txt` |
-| MoXi supplementary material | full text | Wayback, same site, `MoXi_suppli.pdf` | `ink/moxi_suppl.txt` |
-| Chu, PhD thesis "Making Digital Painting Organic", HKUST 2007 | partial (grep only) | Wayback, `ChuPhDThesis2007.pdf` | `ink/chu_thesis2007.txt` |
-| Chu & Tai, IEEE CG&A 2004 | partial | https://cse.hkust.edu.hk/VCB/CGA%20Brush%202004.pdf | `ink/chu2004_cga.txt` |
-| Chu & Tai, Pacific Graphics 2002 | downloaded, not read | https://cse.hkust.edu.hk/VCB/PG02.pdf | `ink/vcb_pg02.txt` |
-| US 8,296,668 B1 (Adobe) | partial | patentimages.storage.googleapis.com/.../US8296668.pdf | `ink/patent_US8296668.txt` |
-| Huang, Way & Shih, WSCG 2003 | full text | http://wscg.zcu.cz/wscg2003/Papers_2003/H89.pdf | `ink/wscg_huang2003.txt` |
-| Way, Lin & Shih, J. Chin. Inst. Eng. 2006 | partial | https://ir.lib.nycu.edu.tw/handle/11536/11721 | `ink/nycu_color_ink2006.txt` |
-| Yu, Lee, Lee & Cho, J. WSCG 2003 | full text | http://wscg.zcu.cz/wscg2003/Papers_2003/G31.pdf | `ink/wscg_yu2003.txt` |
-| Wang & Rokne, GRAPP 2007 | full text | https://www.scitepress.org/Papers/2007/20719/20719.pdf | `ink/scitepress_20719.txt` |
-| Sun et al., i3D 2018 poster | full text | https://strathprints.strath.ac.uk/64963/ | `ink/sun2018.txt` |
-| Sato, Fujimoto, Muraoka & Chiba 2004 (describes Zhang 1999 CA) | partial | https://iwate-u.repo.nii.ac.jp/record/10208/files/jsas-v3n4p224-234.pdf | `ink/iwate_jsas.txt` |
-| Xu et al. 2012, Computers & Graphics 36 | partial | https://nlpr.ia.ac.cn/2012papers/gjkw/gk45.pdf | `ink/nlpr2012_gridparticle.txt` |
-| Xu, Lau, Xu & Pan 2005 | abstract read | https://i.cs.hku.hk/~fcmlau/papers/brush-sic.pdf | `ink/xu2005_brush_sic.txt` |
-| Dong, Lu & Jin 2012 (image-based ink rendering) | partial | http://www.cad.zju.edu.cn/home/jin/papers/ChineseInkPainting.pdf | `ink/zju_chineseinkpainting.txt` |
-| Survey arXiv:2307.14227 | partial | https://arxiv.org/pdf/2307.14227 | `ink/arxiv_2307.14227.txt` |
-| Curtis et al. 1997 | partial (related work only) | princeton.edu/.../curtis97.pdf | `ink/curtis97.txt` |
-| Ishimoto, arXiv:2612.10033 (2026) | partial (model, parameters, experiment, discussion) | https://arxiv.org/pdf/2612.10033 | `ink/arxiv_2612.10033.txt` |
-| Winter, "Chinese Ink", Expedition 1989 | full text | https://www.penn.museum/sites/expedition/chinese-ink/ | `ink/penn_chinese_ink.txt` |
-| Giaccai & Miller, J. Raman Spectrosc. 2024 | partial (introduction) | https://par.nsf.gov/servlets/purl/10508895 | `ink/nsf_10508895.txt` |
-| Shimokawa et al., arXiv:2512.24830 | partial (introduction) | https://arxiv.org/pdf/2512.24830v1 | `ink/arxiv_2512.24830.txt` |
-| Musabi glossary, "Inksticks (Sumi)" | full text | https://art-design-glossary.musabi.ac.jp/?p=279 | `ink/musabi_sumi.txt` |
-| PIGMENT Tokyo, "The Beauty of Sumi Ink" | partial | https://pigment.tokyo/en/blogs/article/sumi-ink | `ink/pigment_sumi.txt` |
-| Heritage Science 2022, chitosan–gelatin ink | partial | doi 10.1186/s40494-022-00739-w | `ink/hs2022_ink_gelatin.txt` |
-| Heritage Science 2017, Chinese papers | partial | doi 10.1186/s40494-017-0158-x | `ink/hs2017_s40494-017-0158-x.txt` |
-| Wikipedia, "Xuan paper", "India ink" | read | en.wikipedia.org | `ink/wiki_xuan.txt`, `ink/wiki_india_ink.txt` |
-| Hubbe, Gardner & Shen, BioResources 2015 | partial (Lucas–Washburn, Bristow, feathering sections) | bioresources.cnr.ncsu.edu/BioRes_10/BioRes_10_4_8657_... | `ink/hubbe2015_wettability.txt` |
-| Eklund, FRS 1989 | partial | bioresources.cnr.ncsu.edu/wp-content/uploads/2020/02/1989.2.833.pdf | `ink/frc1989_liquid_penetration.txt` |
-| Howarth & Schindler, FRS 1985 | partial | bioresources.cnr.ncsu.edu/wp-content/uploads/2022/04/1985.2.483.pdf | `ink/frc1985_howarth.txt` |
-| Heritage Science 2018, iron-gall reconstructions | partial | doi 10.1186/s40494-018-0228-8 | `ink/hs2018_irongall.txt` |
-| CSMC Hamburg, "Iron-gall Ink" | full text | csmc.uni-hamburg.de/profiling-guide/... | `ink/csmc_irongall.txt` |
-| Preuten & Marçal, UCL 2021 | partial | discovery.ucl.ac.uk/10139067/ | `ink/ucl_medieval_ink.txt` |
-| Vintage Pen News, Nov 2015 | read (one post) | vintagepensblog.blogspot.com/2015/11 | `ink/vintagepens_2015_11.txt` |
-| Winkenbach & Salesin 1994 | partial | https://www.cin.ufpe.br/~sbm/p91-winkenbach.pdf | `ink/winkenbach94.txt` |
-| Salisbury et al. 1994; 1997 | downloaded, abstract only used | ucdavis / brown mirrors | `ink/salisbury94.txt`, `ink/salisbury97.txt` |
-| arXiv:1307.2789; Yeh & Ouhyoung (NTU); 2013 PG Splattering; TU Delft LBM thesis; Stain formation TVCG 2016 | downloaded, not read | — | `ink/arxiv_1307.2789.txt`, `ink/ntu_dl.txt`, `ink/splatter2013.txt`, `ink/tudelft.txt`, `ink/nsf_10082382.txt` |
-| Swider, Hackley & Winter 2003 | abstract only | doi 10.1016/S1296-2074(03)00044-X (govdocs mirror unreachable) | — |
-| Guo & Kunii 1991; Guo & Kunii 2003 | abstract only | doi 10.1007/978-4-431-68147-2_21; 10.1109/CGI.2003.1214460 | — |
-| Kunii et al. 1995; 2001 | abstract only | dl.acm.org/doi/10.5555/791214.791456 | — |
-| Lee 1999; Lee 2001 | abstract only | doi 10.1109/38.761553; 10.1016/S0097-8493(00)00132-1 | — |
-| Zhang et al. 1999 | abstract only | Wiley, J. Vis. Comput. Animat. 10(1) | — |
-| Strassmann 1986; Small 1991 | abstract only | — | — |
-| Wang & Wang, TVCG 2007 | abstract only | doi 10.1109/TVCG.2007.41 | — |
-| Xu et al., Graphical Models 2004 | abstract only | doi 10.1016/j.gmod.2004.05.006 | — |
-| Luo et al., Cellulose 2020 (Xuan paper); RSC Adv. 2019 c9ra08349a; CAMEO entries; AIC wiki | not retrievable (403 / bot check) | — | — |
+| Source | Status | URL |
+|---|---|--- |
+| Chu & Tai, MoXi, ACM TOG 24(3) 2005 (author version) | full text | http://visgraph.cse.ust.hk/MoXi/moxi.pdf (via web.archive.org) |
+| MoXi supplementary material | full text | Wayback, same site, `MoXi_suppli.pdf` |
+| Chu, PhD thesis "Making Digital Painting Organic", HKUST 2007 | partial (grep only) | Wayback, `ChuPhDThesis2007.pdf` |
+| Chu & Tai, IEEE CG&A 2004 | partial | https://cse.hkust.edu.hk/VCB/CGA%20Brush%202004.pdf |
+| Chu & Tai, Pacific Graphics 2002 | downloaded, not read | https://cse.hkust.edu.hk/VCB/PG02.pdf |
+| US 8,296,668 B1 (Adobe) | partial | patentimages.storage.googleapis.com/.../US8296668.pdf |
+| Huang, Way & Shih, WSCG 2003 | full text | http://wscg.zcu.cz/wscg2003/Papers_2003/H89.pdf |
+| Way, Lin & Shih, J. Chin. Inst. Eng. 2006 | partial | https://ir.lib.nycu.edu.tw/handle/11536/11721 |
+| Yu, Lee, Lee & Cho, J. WSCG 2003 | full text | http://wscg.zcu.cz/wscg2003/Papers_2003/G31.pdf |
+| Wang & Rokne, GRAPP 2007 | full text | https://www.scitepress.org/Papers/2007/20719/20719.pdf |
+| Sun et al., i3D 2018 poster | full text | https://strathprints.strath.ac.uk/64963/ |
+| Sato, Fujimoto, Muraoka & Chiba 2004 (describes Zhang 1999 CA) | partial | https://iwate-u.repo.nii.ac.jp/record/10208/files/jsas-v3n4p224-234.pdf |
+| Xu et al. 2012, Computers & Graphics 36 | partial | https://nlpr.ia.ac.cn/2012papers/gjkw/gk45.pdf |
+| Xu, Lau, Xu & Pan 2005 | abstract read | https://i.cs.hku.hk/~fcmlau/papers/brush-sic.pdf |
+| Dong, Lu & Jin 2012 (image-based ink rendering) | partial | http://www.cad.zju.edu.cn/home/jin/papers/ChineseInkPainting.pdf |
+| Survey arXiv:2307.14227 | partial | https://arxiv.org/pdf/2307.14227 |
+| Curtis et al. 1997 | partial (related work only) | princeton.edu/.../curtis97.pdf |
+| Ishimoto, arXiv:2612.10033 (2026) | partial (model, parameters, experiment, discussion) | https://arxiv.org/pdf/2612.10033 |
+| Winter, "Chinese Ink", Expedition 1989 | full text | https://www.penn.museum/sites/expedition/chinese-ink/ |
+| Giaccai & Miller, J. Raman Spectrosc. 2024 | partial (introduction) | https://par.nsf.gov/servlets/purl/10508895 |
+| Shimokawa et al., arXiv:2512.24830 | partial (introduction) | https://arxiv.org/pdf/2512.24830v1 |
+| Musabi glossary, "Inksticks (Sumi)" | full text | https://art-design-glossary.musabi.ac.jp/?p=279 |
+| PIGMENT Tokyo, "The Beauty of Sumi Ink" | partial | https://pigment.tokyo/en/blogs/article/sumi-ink |
+| Heritage Science 2022, chitosan–gelatin ink | partial | doi 10.1186/s40494-022-00739-w |
+| Heritage Science 2017, Chinese papers | partial | doi 10.1186/s40494-017-0158-x |
+| Wikipedia, "Xuan paper", "India ink" | read | en.wikipedia.org |
+| Hubbe, Gardner & Shen, BioResources 2015 | partial (Lucas–Washburn, Bristow, feathering sections) | bioresources.cnr.ncsu.edu/BioRes_10/BioRes_10_4_8657_... |
+| Eklund, FRS 1989 | partial | bioresources.cnr.ncsu.edu/wp-content/uploads/2020/02/1989.2.833.pdf |
+| Howarth & Schindler, FRS 1985 | partial | bioresources.cnr.ncsu.edu/wp-content/uploads/2022/04/1985.2.483.pdf |
+| Heritage Science 2018, iron-gall reconstructions | partial | doi 10.1186/s40494-018-0228-8 |
+| CSMC Hamburg, "Iron-gall Ink" | full text | csmc.uni-hamburg.de/profiling-guide/... |
+| Preuten & Marçal, UCL 2021 | partial | discovery.ucl.ac.uk/10139067/ |
+| Vintage Pen News, Nov 2015 | read (one post) | vintagepensblog.blogspot.com/2015/11 |
+| Winkenbach & Salesin 1994 | partial | https://www.cin.ufpe.br/~sbm/p91-winkenbach.pdf |
+| Salisbury et al. 1994; 1997 | downloaded, abstract only used | ucdavis / brown mirrors |
+| arXiv:1307.2789; Yeh & Ouhyoung (NTU); 2013 PG Splattering; TU Delft LBM thesis; Stain formation TVCG 2016 | downloaded, not read | — |
+| Swider, Hackley & Winter 2003 | abstract only | doi 10.1016/S1296-2074(03)00044-X (govdocs mirror unreachable) |
+| Guo & Kunii 1991; Guo & Kunii 2003 | abstract only | doi 10.1007/978-4-431-68147-2_21; 10.1109/CGI.2003.1214460 |
+| Kunii et al. 1995; 2001 | abstract only | dl.acm.org/doi/10.5555/791214.791456 |
+| Lee 1999; Lee 2001 | abstract only | doi 10.1109/38.761553; 10.1016/S0097-8493(00)00132-1 |
+| Zhang et al. 1999 | abstract only | Wiley, J. Vis. Comput. Animat. 10(1) |
+| Strassmann 1986; Small 1991 | abstract only | — |
+| Wang & Wang, TVCG 2007 | abstract only | doi 10.1109/TVCG.2007.41 |
+| Xu et al., Graphical Models 2004 | abstract only | doi 10.1016/j.gmod.2004.05.006 |
+| Luo et al., Cellulose 2020 (Xuan paper); RSC Adv. 2019 c9ra08349a; CAMEO entries; AIC wiki | not retrievable (403 / bot check) | — |
 
 ## Sources for the woodblock and relief section
 
-| Key | Source | Status | Local file (under `.../scratchpad/papers-media/woodblock/`) |
-|---|---|---|---|
-| Mizuno et al. 2000 (FORMA) | S. Mizuno, M. Okada, J. Toriwaki, "Virtual Sculpting and Virtual Woodblock Printing as a Tool for Enjoying Creation of 3D Shapes", Forma 15, 29–39, 2000. https://forma.katachi-jp.com/pdf/1501/15010029.pdf | full text | `mizuno2000_forma.pdf/.txt`, `forma_p-06.png` |
-| Mizuno et al. 2001 | Mizuno, Ushida, Okada, Toriwaki, Yamamoto, "Improvement of the printing model in multi-colored and multi-woodblock virtual printing", Eurographics 2001 Short Presentations. https://diglib.eg.org/items/79a2119a-86bd-4b47-bcd4-090c256c647f | full text | `mizuno2001_eg_short77.pdf/.txt`, `eg01_*.png` |
-| Okada et al. 2002 | M. Okada, S. Mizuno, J. Toriwaki, "Virtual Sculpting and Virtual Woodblock Printing by a Model-Driven Scheme" (Japanese), J. Soc. Art and Science 1(2), 74–84, 2002. https://www.art-science.org/journal/v1n2/artsci-v1n2p74.pdf | full text | `okada2002_artsci.pdf/.txt` |
-| Mizuno et al. 2005 | Mizuno, Kobayashi, Okada, Toriwaki, Yamamoto, "Carving, Painting, and Printing with a Pen Tablet", Eurographics 2005 Short Presentations. https://diglib.eg.org/items/1d8eb5e3-51ca-41cc-a6e4-ccca0df22c3c | full text | `mizuno2005_eg_pen.pdf/.txt` |
-| Terai et al. 2004 (IWFHR) | T. Terai, S. Mizuno, M. Okada, "Base Color Recognition by Tetragonal Regression for Overlapped Watercolors", IWFHR-9, 2004. https://rdg.ext.hitachi.co.jp/iwfhr9/AfterWS/IWFHR9-Proceedings/docs/092_terai-BaseColorRecog.pdf | full text | `terai2004.pdf/.txt` |
-| Terai et al. 2004 (EG) | Terai, Mizuno, Okada, "A Color Decomposition Method for Preserving Ukiyo-e Woodblocks", Eurographics 2004 Short Presentations. https://diglib.eg.org/items/85d1d5d2-2397-424d-bfdf-a5cba0f39f43 | partial (pages 1–2 read) | `colordecomp_short19.pdf/.txt` |
-| Mizuno et al. 1998 | "Virtual sculpting and virtual woodcut printing", The Visual Computer 14(2), 39–51. doi 10.1007/s003710050122 | abstract only (paywalled; no open copy per Unpaywall) | – |
-| Mizuno et al. 1999 | "An Interactive Designing System with Virtual Sculpting and Virtual Woodcut Printing", CGF 18(3). https://diglib.eg.org/items/ec2acb9e-df72-480c-853e-5c85eb98a3b2 | abstract only (bitstream requires login) | – |
-| Mizuno et al. 2000 (CGF) | "Automatic Generation of Virtual Woodblocks and Multicolor Woodblock Printing", CGF 19(3). https://diglib.eg.org/items/49028574-98f9-401a-9bfe-f97a77cbe88e | abstract only (bitstream requires login) | – |
-| Mizuno et al. 2002 (ICPR) | "Improvement of the virtual printing scheme for synthesizing Ukiyo-e", ICPR 2002. doi 10.1109/ICPR.2002.1048217 | abstract only | – |
-| Mesquita & Walter 2019 | D. Mesquita, M. Walter, "Reaction-diffusion Woodcuts", GRAPP 2019. https://www.scitepress.org/Papers/2019/73859/73859.pdf | full text (method sections; results skimmed) | `mesquita2019_rdwoodcuts.pdf/.txt` |
-| Mello et al. 2007 | V. Mello, C. R. Jung, M. Walter, "Virtual woodcuts from images", GRAPHITE 2007. doi 10.1145/1321261.1321280 | abstract only / via Mesquita & Walter | – |
-| Li & Xu 2015, 2016 | doi 10.1109/cadgraphics.2015.42; doi 10.1007/978-3-319-40259-8_19 | abstract only / via Mesquita & Walter | – |
-| Panotopoulou et al. 2018 | A. Panotopoulou, S. Paris, E. Whiting, "Watercolor Woodblock Printing with Image Analysis", CGF 37(2). http://cs-people.bu.edu/whiting/resources/pubs/eg2018-watercolor-panotopoulou.pdf | full text | `panotopoulou2018.pdf/.txt` |
-| Tokuno 1894 | T. Tokuno (ed. S. R. Koehler), "Japanese Wood-Cutting and Wood-Cut Printing", Report of the U.S. National Museum for 1892, 1894. https://woodblock.com/encyclopedia/entries/011_02/011_02.html | full text | `tokuno1894.txt`, `enc/tokuno/` |
-| Yoshida 1939 | Hiroshi Yoshida, "Japanese Wood-Block Printing", Sanseido 1939. https://woodblock.com/encyclopedia/entries/011_07/011_07.html | partial (whole text downloaded; passages on wood, tools, paper, dosa, paste, brushes, baren, penetration, kinds of impression, mica, durability read) | `yoshida1939.txt`, `enc/yoshida/` |
-| Bull (Encyclopedia of Woodblock Printmaking) | David Bull, entries: 'hon' baren (001_01), Using the baren (001_04), Baren shims (018_09), Basic carving tools (014_01), Depth of carving (018_03), Key block method (000_01), Sizing process (016_03), Paste (013_03), Embossing (012_01), Gradation printing additional material (012_03), Mica (012_12). https://woodblock.com/encyclopedia/outline.html | full text of the listed entries (016_03 first half) | `enc/*.html/.txt` |
-| Korenberg et al. 2019 | C. Korenberg et al., "Developing a systematic approach to determine the sequence of impressions of Japanese woodblock prints: the case of Hokusai's 'Red Fuji'", Heritage Science 7, 2019. https://heritagesciencejournal.springeropen.com/articles/10.1186/s40494-019-0250-5 | partial (intro, wear, pigments, conclusions) | `web/redfuji.html/.txt` |
-| Fiorillo FAQ | J. Fiorillo, "FAQ: Impressions, States, Editions, and Quality", Viewing Japanese Prints. https://viewingjapaneseprints.net/texts/topics_faq/faq_states_imps.html | partial (first section) | `web/vjp_states.html/.txt` |
-| Lankes 1932 | J. J. Lankes, "A Woodcut Manual". https://woodblock.com/encyclopedia/entries/011_04/011_04.html | partial (Tools, Press Printing, Dampened Paper, Editions in full; Action and Woodcutting by extracted sentences) | `enc/lankes/` |
-| Beedham 1921 | R. J. Beedham, "Wood Engraving", Ditchling Press. https://woodblock.com/encyclopedia/entries/011_11/011_11.html | partial (ch. II–VI in full) | `enc/beedham/` |
-| Karttunen 1973 | S. T. P. Karttunen, "Structure and behaviour of a paper's surface in printing", Trans. Vth Fund. Res. Symp., Cambridge 1973, 544–560. https://bioresources.cnr.ncsu.edu/wp-content/uploads/2022/03/1973.2.544.pdf | partial (ink transfer models section) | `web/frc1973_544.pdf/.txt` |
-| Abbott | S. Abbott, "Walker-Fetsko", Practical Coatings. https://www.stevenabbott.co.uk/practical-coatings/Walker-Fetsko.php | full text | `web/abbott_wf.html/.txt` |
-| Cranfield Caligo sheet | "Caligo Safe Wash Relief Inks" product sheet. https://www.jacksonsart.com/media/pdf/Caligo-Relief.pdf | full text (page 1) | `web/caligo_relief.pdf/.txt` |
-| Briar Press thread | "Printing type pressures", 2014. https://briarpress.org/39913 | full text (forum) | `web/briar39913.html/.txt` |
+| Key | Source | Status |
+|---|---|--- |
+| Mizuno et al. 2000 (FORMA) | S. Mizuno, M. Okada, J. Toriwaki, "Virtual Sculpting and Virtual Woodblock Printing as a Tool for Enjoying Creation of 3D Shapes", Forma 15, 29–39, 2000. https://forma.katachi-jp.com/pdf/1501/15010029.pdf | full text |
+| Mizuno et al. 2001 | Mizuno, Ushida, Okada, Toriwaki, Yamamoto, "Improvement of the printing model in multi-colored and multi-woodblock virtual printing", Eurographics 2001 Short Presentations. https://diglib.eg.org/items/79a2119a-86bd-4b47-bcd4-090c256c647f | full text |
+| Okada et al. 2002 | M. Okada, S. Mizuno, J. Toriwaki, "Virtual Sculpting and Virtual Woodblock Printing by a Model-Driven Scheme" (Japanese), J. Soc. Art and Science 1(2), 74–84, 2002. https://www.art-science.org/journal/v1n2/artsci-v1n2p74.pdf | full text |
+| Mizuno et al. 2005 | Mizuno, Kobayashi, Okada, Toriwaki, Yamamoto, "Carving, Painting, and Printing with a Pen Tablet", Eurographics 2005 Short Presentations. https://diglib.eg.org/items/1d8eb5e3-51ca-41cc-a6e4-ccca0df22c3c | full text |
+| Terai et al. 2004 (IWFHR) | T. Terai, S. Mizuno, M. Okada, "Base Color Recognition by Tetragonal Regression for Overlapped Watercolors", IWFHR-9, 2004. https://rdg.ext.hitachi.co.jp/iwfhr9/AfterWS/IWFHR9-Proceedings/docs/092_terai-BaseColorRecog.pdf | full text |
+| Terai et al. 2004 (EG) | Terai, Mizuno, Okada, "A Color Decomposition Method for Preserving Ukiyo-e Woodblocks", Eurographics 2004 Short Presentations. https://diglib.eg.org/items/85d1d5d2-2397-424d-bfdf-a5cba0f39f43 | partial (pages 1–2 read) |
+| Mizuno et al. 1998 | "Virtual sculpting and virtual woodcut printing", The Visual Computer 14(2), 39–51. doi 10.1007/s003710050122 | abstract only (paywalled; no open copy per Unpaywall) |
+| Mizuno et al. 1999 | "An Interactive Designing System with Virtual Sculpting and Virtual Woodcut Printing", CGF 18(3). https://diglib.eg.org/items/ec2acb9e-df72-480c-853e-5c85eb98a3b2 | abstract only (bitstream requires login) |
+| Mizuno et al. 2000 (CGF) | "Automatic Generation of Virtual Woodblocks and Multicolor Woodblock Printing", CGF 19(3). https://diglib.eg.org/items/49028574-98f9-401a-9bfe-f97a77cbe88e | abstract only (bitstream requires login) |
+| Mizuno et al. 2002 (ICPR) | "Improvement of the virtual printing scheme for synthesizing Ukiyo-e", ICPR 2002. doi 10.1109/ICPR.2002.1048217 | abstract only |
+| Mesquita & Walter 2019 | D. Mesquita, M. Walter, "Reaction-diffusion Woodcuts", GRAPP 2019. https://www.scitepress.org/Papers/2019/73859/73859.pdf | full text (method sections; results skimmed) |
+| Mello et al. 2007 | V. Mello, C. R. Jung, M. Walter, "Virtual woodcuts from images", GRAPHITE 2007. doi 10.1145/1321261.1321280 | abstract only / via Mesquita & Walter |
+| Li & Xu 2015, 2016 | doi 10.1109/cadgraphics.2015.42; doi 10.1007/978-3-319-40259-8_19 | abstract only / via Mesquita & Walter |
+| Panotopoulou et al. 2018 | A. Panotopoulou, S. Paris, E. Whiting, "Watercolor Woodblock Printing with Image Analysis", CGF 37(2). http://cs-people.bu.edu/whiting/resources/pubs/eg2018-watercolor-panotopoulou.pdf | full text |
+| Tokuno 1894 | T. Tokuno (ed. S. R. Koehler), "Japanese Wood-Cutting and Wood-Cut Printing", Report of the U.S. National Museum for 1892, 1894. https://woodblock.com/encyclopedia/entries/011_02/011_02.html | full text |
+| Yoshida 1939 | Hiroshi Yoshida, "Japanese Wood-Block Printing", Sanseido 1939. https://woodblock.com/encyclopedia/entries/011_07/011_07.html | partial (whole text downloaded; passages on wood, tools, paper, dosa, paste, brushes, baren, penetration, kinds of impression, mica, durability read) |
+| Bull (Encyclopedia of Woodblock Printmaking) | David Bull, entries: 'hon' baren (001_01), Using the baren (001_04), Baren shims (018_09), Basic carving tools (014_01), Depth of carving (018_03), Key block method (000_01), Sizing process (016_03), Paste (013_03), Embossing (012_01), Gradation printing additional material (012_03), Mica (012_12). https://woodblock.com/encyclopedia/outline.html | full text of the listed entries (016_03 first half) |
+| Korenberg et al. 2019 | C. Korenberg et al., "Developing a systematic approach to determine the sequence of impressions of Japanese woodblock prints: the case of Hokusai's 'Red Fuji'", Heritage Science 7, 2019. https://heritagesciencejournal.springeropen.com/articles/10.1186/s40494-019-0250-5 | partial (intro, wear, pigments, conclusions) |
+| Fiorillo FAQ | J. Fiorillo, "FAQ: Impressions, States, Editions, and Quality", Viewing Japanese Prints. https://viewingjapaneseprints.net/texts/topics_faq/faq_states_imps.html | partial (first section) |
+| Lankes 1932 | J. J. Lankes, "A Woodcut Manual". https://woodblock.com/encyclopedia/entries/011_04/011_04.html | partial (Tools, Press Printing, Dampened Paper, Editions in full; Action and Woodcutting by extracted sentences) |
+| Beedham 1921 | R. J. Beedham, "Wood Engraving", Ditchling Press. https://woodblock.com/encyclopedia/entries/011_11/011_11.html | partial (ch. II–VI in full) |
+| Karttunen 1973 | S. T. P. Karttunen, "Structure and behaviour of a paper's surface in printing", Trans. Vth Fund. Res. Symp., Cambridge 1973, 544–560. https://bioresources.cnr.ncsu.edu/wp-content/uploads/2022/03/1973.2.544.pdf | partial (ink transfer models section) |
+| Abbott | S. Abbott, "Walker-Fetsko", Practical Coatings. https://www.stevenabbott.co.uk/practical-coatings/Walker-Fetsko.php | full text |
+| Cranfield Caligo sheet | "Caligo Safe Wash Relief Inks" product sheet. https://www.jacksonsart.com/media/pdf/Caligo-Relief.pdf | full text (page 1) |
+| Briar Press thread | "Printing type pressures", 2014. https://briarpress.org/39913 | full text (forum) |
 
 Downloaded but not used: `web/lehigh426047.pdf` (unrelated thesis), `web/speedball_relief.pdf`, `web/safer_relief.html`.
 
 ## Sources for the lithography section
 
-Local files are under `/private/tmp/claude-501/-Users-juliacanzani--t3-scratch-2027-01-01-i-want-to-look-into-3138ca71/6af655f6-ca08-4a2b-b314-a3b642fa03e3/scratchpad/papers-media/litho/`.
-
-| Key | Source | Coverage | URL | Local file |
-|---|---|---|---|---|
-| Cumming 1904 | D. Cumming, *Handbook of Lithography* (1904) | partial (chs. II–IV, VI, VII, IX, XI, XVIII passages; OCR) | https://archive.org/details/handbookoflithog00cummrich | `handbookoflithog00cummrich.txt` |
-| Senefelder 1819/1911 | A. Senefelder, *The Invention of Lithography*, tr. J. W. Muller (1911) | partial (crayon, paper, press passages; OCR) | https://archive.org/details/inventionoflitho00sene | `inventionoflitho00sene.txt` |
-| — | Senefelder, *A Complete Course of Lithography* (1819); Rhodes, *The Art of Lithography* (1914); Richmond, *The Grammar of Lithography* (1878) | downloaded, not read beyond keyword greps | archive.org ids `completecourseof00sene`, `artoflithography00rhod`, `grammarlithogra00richgoog` | matching `.txt` files |
-| Clark 1975; Adams 1975; Sommers 1975; Adams & Sommers 1975 | *Tamarind Technical Papers* 1(4), July 1975 (Solnhofen quarries; slate backing; Pedrara onyx; zinc plates) | partial (articles named read; gum-arabic-alternative article only skimmed) | https://digitalrepository.unm.edu/tamarind_papers/vol1/iss4/1/ (PDF via web.archive.org) | `tp_1003.pdf/.txt` |
-| Adams 1979 | C. Adams, "Rubbed Stones, Middle Tones and Hot Etches", *TTP* 2(2) | partial | https://digitalrepository.unm.edu/tamarind_papers/vol2/iss2/1/ | `tp_1007.pdf/.txt` |
-| Britton 1979; Cohen 1979 | D. Britton, "Water Tusche Washes"; R. Cohen, "Images Produced Directly in Lacquer", *TTP* 3(1) | full text (Britton); partial (Cohen) | https://digitalrepository.unm.edu/tamarind_papers/vol3/iss1/1/ | `tp_1009.pdf/.txt` |
-| Frye 1982 | T. Frye, "A Microscopic Study of Ink and Water Emulsions", *The Tamarind Papers* 6(1) | full text | https://digitalrepository.unm.edu/tamarind_papers/vol6/iss1/1/ | `tp_1014.pdf/.txt` |
-| Sommers 1987 | J. Sommers, "Information Exchange"; L. Allen, "Stones Crayons", *TTP* 10 | partial | https://digitalrepository.unm.edu/tamarind_papers/vol10/iss1/1/ | `tp_1021.pdf/.txt` |
-| Allen 1988 | L. Allen, "Aluminum Plate Lithography", *TTP* 11 | partial (graining, counter-etch, drawing, etch chemistry and tables read) | https://digitalrepository.unm.edu/tamarind_papers/vol11/iss1/1/ | `tp_1023.pdf/.txt` |
-| CSUS handout | "Etching and Stabilizing the Stone", CSU Sacramento printmaking course handout (Driesbach), undated | full text | https://web.archive.org/web/20240525074807/https://www.csus.edu/indiv/d/driesbachj/pdf/etchingandstabilizing.pdf | `csus_etch.pdf/.txt` |
-| Béguin | A. Béguin, *A Technical Dictionary of Printmaking*, entries "graining" and "tusche" | partial (graining entry mostly read; tusche entry first third) | https://polymetaal.nl/beguin/mapg/graining.htm ; https://www.polymetaal.nl/beguin/mapt/tusche.htm | `beguin_graining.txt`, `beguin_tusche.txt` |
-| — | Antreasian & Adams, *The Tamarind Book of Lithography* (1971) | not accessible (archive.org lending only) | https://archive.org/details/tamarindbookofli00antr | — |
-| Karttunen 1973 | S. T. P. Karttunen, "Structure and behaviour of a paper's surface in printing", Trans. Vth Fund. Res. Symp., pp. 544–560 | partial (ink-transfer and model sections) | https://bioresources.cnr.ncsu.edu/wp-content/uploads/2022/03/1973.2.544.pdf | `frc1973_544.pdf/.txt` |
-| Abbott | S. Abbott, "Walker-Fetsko", Practical Coatings web app page | full text | https://www.stevenabbott.co.uk/practical-coatings/Walker-Fetsko.php | `abbott_wf.html` |
-| — | FRC 1989 paper on printing roughness (fits modified W–F) | downloaded, not read | https://bioresources.cnr.ncsu.edu/wp-content/uploads/2020/02/1989.2.951.pdf | `frc1989_951.pdf/.txt` |
-| Wikipedia | "Neugebauer equations"; "Stefan adhesion" | partial (lead sections, raw wikitext) | https://en.wikipedia.org/wiki/Neugebauer_equations ; https://en.wikipedia.org/wiki/Stefan_adhesion | — |
-| Tasaki et al. 2005 | Tasaki, Mizuno, Okada, "Model-driven Virtual Mezzotint Techniques", Eurographics 2005 Short Presentations, pp. 29–32 | full text | https://diglib.eg.org/handle/10.2312/egs.20051016.029-032 | `mezzotint_egs2005.pdf/.txt` |
-| Tasaki et al. 2007 | Tasaki, Katou, Mizuno, Okada, "Physical Model to Achieve Virtual Mezzotint", IPSJ Digital Courier 3, pp. 244–254 | full text | https://www.jstage.jst.go.jp/article/ipsjdc/3/0/3_0_244/_article | `ipsjdc_mezzotint.pdf/.txt` |
-| — | Tasaki, Mizuno, Okada, "Virtual Drypoint by a Model-driven Strategy", CGF 23(3), 2004, pp. 431–440 | abstract only (paywalled at diglib.eg.org; no OA copy via Unpaywall; J-STAGE conference version 404) | https://diglib.eg.org/handle/10.2312/CGF.v23i3pp431-440 | — |
-| — | Okada, Mizuno, Toriwaki, "Virtual Sculpting and Virtual Woodblock Printing by a Model-Driven Scheme", J. Soc. Art and Science 1(2), pp. 74–84 (Japanese) | abstract only | https://www.jstage.jst.go.jp/article/artsci/1/2/1_2_74/_article/-char/en | `artsci.pdf/.txt` |
-| Ostromoukhov 1999 | V. Ostromoukhov, "Digital Facial Engraving", SIGGRAPH 99, pp. 417–424 | partial (sections 1–3 key passages) | https://www.cs.princeton.edu/courses/archive/fall00/cs597b/papers/SIGGRAPH99_FacialEngraving_1200dpi.pdf | `ostro_dfe.pdf/.txt` |
-| Leister 1994 | W. Leister, "Computer Generated Copper Plates", CGF 13(1), pp. 69–77 (author's HTML version) | partial | https://home.nr.no/~wolfgang/copper/copper.html | `leister_copper.html/.txt` |
-| — | Pnueli & Bruckstein, "DigiDürer — a digital engraving system", The Visual Computer 10(5), 1994 | abstract only | https://doi.org/10.1007/BF01901584 | — |
+| Key | Source | Coverage | URL |
+|---|---|---|--- |
+| Cumming 1904 | D. Cumming, *Handbook of Lithography* (1904) | partial (chs. II–IV, VI, VII, IX, XI, XVIII passages; OCR) | https://archive.org/details/handbookoflithog00cummrich |
+| Senefelder 1819/1911 | A. Senefelder, *The Invention of Lithography*, tr. J. W. Muller (1911) | partial (crayon, paper, press passages; OCR) | https://archive.org/details/inventionoflitho00sene |
+| — | Senefelder, *A Complete Course of Lithography* (1819); Rhodes, *The Art of Lithography* (1914); Richmond, *The Grammar of Lithography* (1878) | downloaded, not read beyond keyword greps | archive.org ids `completecourseof00sene`, `artoflithography00rhod`, `grammarlithogra00richgoog` |
+| Clark 1975; Adams 1975; Sommers 1975; Adams & Sommers 1975 | *Tamarind Technical Papers* 1(4), July 1975 (Solnhofen quarries; slate backing; Pedrara onyx; zinc plates) | partial (articles named read; gum-arabic-alternative article only skimmed) | https://digitalrepository.unm.edu/tamarind_papers/vol1/iss4/1/ (PDF via web.archive.org) |
+| Adams 1979 | C. Adams, "Rubbed Stones, Middle Tones and Hot Etches", *TTP* 2(2) | partial | https://digitalrepository.unm.edu/tamarind_papers/vol2/iss2/1/ |
+| Britton 1979; Cohen 1979 | D. Britton, "Water Tusche Washes"; R. Cohen, "Images Produced Directly in Lacquer", *TTP* 3(1) | full text (Britton); partial (Cohen) | https://digitalrepository.unm.edu/tamarind_papers/vol3/iss1/1/ |
+| Frye 1982 | T. Frye, "A Microscopic Study of Ink and Water Emulsions", *The Tamarind Papers* 6(1) | full text | https://digitalrepository.unm.edu/tamarind_papers/vol6/iss1/1/ |
+| Sommers 1987 | J. Sommers, "Information Exchange"; L. Allen, "Stones Crayons", *TTP* 10 | partial | https://digitalrepository.unm.edu/tamarind_papers/vol10/iss1/1/ |
+| Allen 1988 | L. Allen, "Aluminum Plate Lithography", *TTP* 11 | partial (graining, counter-etch, drawing, etch chemistry and tables read) | https://digitalrepository.unm.edu/tamarind_papers/vol11/iss1/1/ |
+| CSUS handout | "Etching and Stabilizing the Stone", CSU Sacramento printmaking course handout (Driesbach), undated | full text | https://web.archive.org/web/20240525074807/https://www.csus.edu/indiv/d/driesbachj/pdf/etchingandstabilizing.pdf |
+| Béguin | A. Béguin, *A Technical Dictionary of Printmaking*, entries "graining" and "tusche" | partial (graining entry mostly read; tusche entry first third) | https://polymetaal.nl/beguin/mapg/graining.htm ; https://www.polymetaal.nl/beguin/mapt/tusche.htm |
+| — | Antreasian & Adams, *The Tamarind Book of Lithography* (1971) | not accessible (archive.org lending only) | https://archive.org/details/tamarindbookofli00antr |
+| Karttunen 1973 | S. T. P. Karttunen, "Structure and behaviour of a paper's surface in printing", Trans. Vth Fund. Res. Symp., pp. 544–560 | partial (ink-transfer and model sections) | https://bioresources.cnr.ncsu.edu/wp-content/uploads/2022/03/1973.2.544.pdf |
+| Abbott | S. Abbott, "Walker-Fetsko", Practical Coatings web app page | full text | https://www.stevenabbott.co.uk/practical-coatings/Walker-Fetsko.php |
+| — | FRC 1989 paper on printing roughness (fits modified W–F) | downloaded, not read | https://bioresources.cnr.ncsu.edu/wp-content/uploads/2020/02/1989.2.951.pdf |
+| Wikipedia | "Neugebauer equations"; "Stefan adhesion" | partial (lead sections, raw wikitext) | https://en.wikipedia.org/wiki/Neugebauer_equations ; https://en.wikipedia.org/wiki/Stefan_adhesion |
+| Tasaki et al. 2005 | Tasaki, Mizuno, Okada, "Model-driven Virtual Mezzotint Techniques", Eurographics 2005 Short Presentations, pp. 29–32 | full text | https://diglib.eg.org/handle/10.2312/egs.20051016.029-032 |
+| Tasaki et al. 2007 | Tasaki, Katou, Mizuno, Okada, "Physical Model to Achieve Virtual Mezzotint", IPSJ Digital Courier 3, pp. 244–254 | full text | https://www.jstage.jst.go.jp/article/ipsjdc/3/0/3_0_244/_article |
+| — | Tasaki, Mizuno, Okada, "Virtual Drypoint by a Model-driven Strategy", CGF 23(3), 2004, pp. 431–440 | abstract only (paywalled at diglib.eg.org; no OA copy via Unpaywall; J-STAGE conference version 404) | https://diglib.eg.org/handle/10.2312/CGF.v23i3pp431-440 |
+| — | Okada, Mizuno, Toriwaki, "Virtual Sculpting and Virtual Woodblock Printing by a Model-Driven Scheme", J. Soc. Art and Science 1(2), pp. 74–84 (Japanese) | abstract only | https://www.jstage.jst.go.jp/article/artsci/1/2/1_2_74/_article/-char/en |
+| Ostromoukhov 1999 | V. Ostromoukhov, "Digital Facial Engraving", SIGGRAPH 99, pp. 417–424 | partial (sections 1–3 key passages) | https://www.cs.princeton.edu/courses/archive/fall00/cs597b/papers/SIGGRAPH99_FacialEngraving_1200dpi.pdf |
+| Leister 1994 | W. Leister, "Computer Generated Copper Plates", CGF 13(1), pp. 69–77 (author's HTML version) | partial | https://home.nr.no/~wolfgang/copper/copper.html |
+| — | Pnueli & Bruckstein, "DigiDürer — a digital engraving system", The Visual Computer 10(5), 1994 | abstract only | https://doi.org/10.1007/BF01901584 |
 
 Other files in the folder (fetched, little or nothing used): `usask_litho.txt` (University of Saskatchewan safer-printmaking page, skimmed), `duke_grain.txt`, `litografia_pl.txt`, `coopertoons4.txt` (not read).
 
