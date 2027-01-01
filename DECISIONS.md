@@ -56,6 +56,9 @@ Last updated 2027-01-01.
 | 46 | Light is a viewing condition, not part of the painting. The engine performs the file into a surface (height, pigment, wetness); a light config, a fourth kind beside tool, medium and surface, turns that surface into a picture. The painting file holds no light, and one painting can be viewed under several. The promise in decision 28 holds per light. | Julia |
 | 47 | There is one standard light, the same for every run. The critic, and any later pairwise comparison, see only that view. Other lights, such as raking light, are extra views for the painter. | Julia |
 | 48 | Light has three parts: color (light through pigment layers), relief (the height field catching light) and gloss (the surface mirroring light). Color and relief come with the first renderer. Gloss that follows wetness and oil content comes with the setting step in milestone 5, so the painter can see what is still workable. | Julia agreed |
+| 49 | The canvas is 400 by 300 mm with 0.15 mm cells for now. Julia notes that this is small in practical terms, so expect it to grow. | Julia |
+| 50 | The one brush of the first scope is a 12 mm round. | Julia |
+| 51 | Configs are part of the engine version: changing a shipped config in a way that alters pictures needs a new engine version. | Julia |
 
 ## Open
 

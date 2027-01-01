@@ -268,15 +268,14 @@ both sets side by side.
 
 ## Open questions
 
-Numbered. Each has a default the build may proceed on.
+Numbered. Each has a default the build may proceed on. An answered question
+keeps its number and points at its decision.
 
 1. **Which harness first?** Default: Claude Code, run headless on Julia's
    subscription.
-2. **Physical size and resolution of the canvas.** Brushmark spacing near
-   0.6 mm needs cells of roughly 0.15 mm or smaller for the flow step to see
-   a ridge, which makes a large canvas a large grid. Cell size is a header
-   value in the painting file. Measured at milestone 1 on an Apple M4, for a
-   400 by 300 mm canvas with 500 short strokes:
+2. **Physical size and resolution of the canvas.** Answered: D49. Measured at
+   milestone 1 on an Apple M4, for a 400 by 300 mm canvas with 500 short
+   strokes:
 
    | Cell | Picture | Performing | Lighting | Whole command | Memory |
    |---|---|---|---|---|---|
@@ -284,8 +283,6 @@ Numbered. Each has a default the build may proceed on.
    | 0.15 mm | 2667 × 2000 | 2.8 s | 0.07 s | 4.0 s | 0.5 GB |
    | 0.1 mm | 4000 × 3000 | 6.3 s | 0.2 s | 9.2 s | 1.1 GB |
    | 0.075 mm | 5333 × 4000 | 10.7 s | 0.3 s | 15.1 s | 1.9 GB |
-
-   Default: 400 by 300 mm at 0.15 mm.
 3. **Simulation on the processor or the graphics card?** D15 settles GPU
    rendering, not where the physics steps run. Default: physics on the
    processor first, since it makes D28 simple; move a step to the graphics
@@ -309,14 +306,16 @@ Numbered. Each has a default the build may proceed on.
 8. **Pressure has no physical unit.** The plan asks for physical units, but no
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
-9. **Are configs part of the engine version?** D28 promises the same picture
-   for the same file, seed and engine version, and tuning a config changes the
-   picture too. Default: yes. Changing a shipped config in a way that alters
-   pictures needs a new engine version; adding one does not. A file from
-   another version still renders, with a note.
-10. **How big is the one brush?** It sets the finest detail a painter can
-    reach. Default: a 12 mm round, which makes marks from about 4 mm wide at a
-    light touch to 12 mm at full pressure.
+9. **Are configs part of the engine version?** Answered: D51.
+10. **How big is the one brush?** Answered: D50.
+11. **What does each part of the engine version mean?** Julia wants rules for
+    this soon (D51). Proposed, and the default until she decides:
+    - Major: an older painting file can no longer be performed. Stays at 0
+      through the first scope.
+    - Minor: an existing painting file may look different under any light,
+      whether from code or from a config.
+    - Patch: every existing painting file looks the same. Speed, fixes that
+      change no picture, and new configs.
 
 ## Maybe later
 
