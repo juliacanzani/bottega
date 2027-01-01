@@ -4,7 +4,7 @@ The build plan for Bottega's first scope, written as a brief for the agent
 that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
 starting. Decisions are cited here as D1, D2 and so on.
 
-Written 2027-01-01. Milestone 1 is built.
+Written 2027-01-01. Milestones 1 and 2 are built.
 
 ## What Bottega is
 
@@ -166,6 +166,18 @@ Build:
   the painting is left as it stands (D14).
 - The studio stamps mark times from the paint clock (D40).
 
+As built:
+- The painter works in millimeters and microliters. A stroke is a list of
+  points the brush passes through, not curve control points, which models
+  place badly. The studio converts to the file's units.
+- The color and width of the flat preview are worked out from the pigments and
+  the tool, so a painter cannot write a preview that disagrees with them.
+- The probe reports thickness, cover and color. It says that wetness is not
+  known, since nothing computes it until milestone 5.
+- Pictures carry no ruler or grid. Each comes with its size in millimeters per
+  pixel. Add a ruler only if milestone 3 shows marks landing in the wrong
+  place.
+
 Checks:
 - A scripted MCP client makes calls up to the limit: each result carries the
   right turn count, the warning appears when it should, and the next call is
@@ -239,6 +251,13 @@ files, since the score does not change when the engine does.
 
 Wicking stays off for primed canvas.
 
+The canvas state has to change first. Today each new mark flattens everything
+beneath it to one color and one height, no cell knows its wetness, age or oil,
+and the engine ignores a mark's start time. Force and setting need all of
+these, so the first pull request of this milestone replaces the cell's
+contents with layers that keep their pigments, oil and time laid. Code outside
+the engine uses only `thickness` and `color` of a cell, so it can stay.
+
 Gloss follows the setting step (D48): how much a cell mirrors light depends
 on its wetness and oil content, so wet paint shines and dry or oil-poor paint
 goes matte. Read first: `research/fluid.md` (specular models used with
@@ -302,7 +321,10 @@ keeps its number and points at its decision.
    color fault that more bands would fix.
 7. **How the painter sees the picture.** Size and format of what look
    returns. Lights are settled (D46, D47): the standard light by default,
-   raking light on request. Default: one image at a size the harness accepts.
+   raking light on request. Default, built in milestone 2: one PNG with its
+   longest side at 1200 pixels (about 2 MB for a busy canvas), and a close look
+   at any region, never enlarged past one pixel per cell. To confirm with the
+   real harness in milestone 3.
 8. **Pressure has no physical unit.** The plan asks for physical units, but no
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
@@ -316,6 +338,13 @@ keeps its number and points at its decision.
       whether from code or from a config.
     - Patch: every existing painting file looks the same. Speed, fixes that
       change no picture, and new configs.
+12. **Should the standard light lift the darks?** The surface mirrors a little
+    of the light even where it is flat, which adds about 0.01 to every pixel.
+    Pure black comes out at 26 of 255 and the darkest mix of the shipped
+    pigments at `#2f2e2c`. Taking away the amount a flat surface mirrors gives
+    `#24221f` and deeper colors, and leaves light tints nearly as they were.
+    It changes every picture, so it needs a new engine version. Default: leave
+    it until Julia has seen the before-and-after images.
 
 ## Maybe later
 

@@ -17,7 +17,23 @@ cargo run --release -- validate examples/one-stroke.svg
 cargo test --workspace
 ```
 
-Add `--light raking` to see the relief under a low light.
+Add `--light raking` to see the relief under a low light, and
+`--region 150,60,100,75` (left, top, width and height in millimeters) to see a
+part of the picture.
+
+## The studio
+
+`bottega studio <file> --turns <limit>` starts a new painting and serves it to
+one painter over MCP, on stdin and stdout. Any MCP client can launch it, from
+this folder:
+
+```sh
+cargo build --release
+target/release/bottega studio out/first.svg --turns 40
+```
+
+The painter's tools are paint, preview, look, probe, wait, note and finish.
+Every call is a turn. Notes go beside the painting, in `first.notes.jsonl` here.
 
 Tools, media, pigments, surfaces and lights are TOML files in `configs/`. A file's name
 is its name, and adding one needs no rebuild.

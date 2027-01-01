@@ -1,0 +1,273 @@
+//! The studio's tools over MCP, and the budget of turns.
+//!
+//! The handler is written out and not generated, so that a call with a wrong
+//! name or wrong arguments is answered like any other: it costs a turn and
+//! carries the progress reminder (D12, D13).
+
+use std::sync::Arc;
+
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
+use bottega_engine::Picture;
+use rmcp::model::{
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
+    JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
+use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use tokio::sync::Mutex;
+
+use crate::passage::{Passage, names};
+use crate::studio::{Look, Note, Probe, Studio, Wait};
+use crate::view::png;
+
+/// How many of the last turns carry a warning.
+const WARNED_TURNS: u32 = 3;
+
+/// Serves the studio on stdin and stdout until the client leaves. Returns the
+/// number of turns used.
+pub fn serve(studio: Studio, turns: u32) -> Result<u32, Box<dyn std::error::Error + Send + Sync>> {
+    let server = Server {
+        tools: tools(&studio),
+        instructions: instructions(&studio, turns),
+        session: Arc::new(Mutex::new(Session {
+            studio,
+            turns,
+            used: 0,
+            finished: false,
+        })),
+    };
+    let session = server.session.clone();
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(async {
+            let running = server.serve(rmcp::transport::stdio()).await?;
+            running.waiting().await?;
+            Ok(session.lock().await.used)
+        })
+}
+
+struct Server {
+    tools: Vec<Tool>,
+    instructions: String,
+    /// Calls wait for one another, in the order they came.
+    session: Arc<Mutex<Session>>,
+}
+
+struct Session {
+    studio: Studio,
+    /// The limit.
+    turns: u32,
+    used: u32,
+    finished: bool,
+}
+
+/// What a tool answers with.
+enum Reply {
+    Text(String),
+    Picture(Picture, String),
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Finish {}
+
+impl Session {
+    /// Answers one call, which costs one turn whatever comes of it.
+    fn call(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
+        if self.finished {
+            return refusal("The painting is finished. Nothing was changed.");
+        }
+        if self.used >= self.turns {
+            return refusal(&format!(
+                "All {} turns are used. The painting stands as it is; nothing was changed.",
+                self.turns
+            ));
+        }
+        self.used += 1;
+        let (mut content, failed) = match self.run(name, arguments) {
+            Ok(Reply::Text(text)) => (vec![ContentBlock::text(text)], false),
+            Ok(Reply::Picture(picture, caption)) => {
+                let data = BASE64_STANDARD.encode(png(&picture));
+                let image = ContentBlock::image(data, "image/png");
+                (vec![image, ContentBlock::text(caption)], false)
+            }
+            Err(problem) => {
+                let text = format!("{name} did nothing: {problem}");
+                (vec![ContentBlock::text(text)], true)
+            }
+        };
+        content.push(ContentBlock::text(self.progress()));
+        if failed {
+            CallToolResult::error(content)
+        } else {
+            CallToolResult::success(content)
+        }
+    }
+
+    fn run(&mut self, name: &str, arguments: JsonObject) -> Result<Reply, String> {
+        let studio = &mut self.studio;
+        let picture = |(picture, caption)| Reply::Picture(picture, caption);
+        match name {
+            "paint" => studio.paint(&read(arguments)?).map(Reply::Text),
+            "preview" => studio.preview(&read(arguments)?).map(picture),
+            "look" => studio.look(&read(arguments)?).map(picture),
+            "probe" => studio.probe(&read(arguments)?).map(Reply::Text),
+            "wait" => studio.wait(&read(arguments)?).map(Reply::Text),
+            "note" => studio.note(&read(arguments)?, self.used).map(Reply::Text),
+            "finish" => {
+                let Finish {} = read(arguments)?;
+                self.finished = true;
+                Ok(Reply::Text("The painting is finished.".to_owned()))
+            }
+            _ => Err("there is no such tool".to_owned()),
+        }
+    }
+
+    /// The reminder every result carries.
+    fn progress(&self) -> String {
+        let (used, turns) = (self.used, self.turns);
+        let count = format!("Turn {used} of {turns}.");
+        match turns - used {
+            _ if self.finished => count,
+            0 => format!("{count} That was the last turn. The painting stands as it is."),
+            left if left < WARNED_TURNS => format!(
+                "{count} Warning: {left} {} left, then the painting stands as it is. \
+                 You may finish at any time.",
+                if left == 1 { "turn" } else { "turns" }
+            ),
+            _ => format!("{count} You may finish at any time."),
+        }
+    }
+}
+
+fn refusal(text: &str) -> CallToolResult {
+    CallToolResult::error(vec![ContentBlock::text(text)])
+}
+
+fn read<T: DeserializeOwned>(arguments: JsonObject) -> Result<T, String> {
+    serde_json::from_value(arguments.into()).map_err(|e| e.to_string())
+}
+
+impl ServerHandler for Server {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new(
+                "bottega-studio",
+                env!("CARGO_PKG_VERSION"),
+            ))
+            .with_instructions(self.instructions.clone())
+    }
+
+    async fn list_tools(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult::with_all_items(self.tools.clone()))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        _: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let mut session = self.session.lock().await;
+        let arguments = request.arguments.unwrap_or_default();
+        Ok(session.call(&request.name, arguments).into())
+    }
+}
+
+fn instructions(studio: &Studio, turns: u32) -> String {
+    let header = studio.header();
+    format!(
+        "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
+         millimeters from the top left corner. Paint stays once it is down: there is no undo. \
+         You have {turns} turns, every call to a tool is one, and you may finish at any time.",
+        header.medium,
+        header.width * 1e3,
+        header.height * 1e3,
+        header.support,
+    )
+}
+
+fn tools(studio: &Studio) -> Vec<Tool> {
+    let (header, library) = (studio.header(), studio.library());
+    let brushes: Vec<String> = library
+        .tools
+        .iter()
+        .map(|(name, tool)| {
+            format!(
+                "{name} ({:.0} mm wide pressed fully, {:.1} mm at the lightest touch)",
+                tool.width * 1e3,
+                tool.width * tool.light_touch * 1e3
+            )
+        })
+        .collect();
+    let passage = format!(
+        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. A load of 200 microliters \
+         starts a stroke about 0.1 mm thick at full pressure, and the paint thins as the brush \
+         empties.",
+        header.width * 1e3,
+        header.height * 1e3,
+        brushes.join(", "),
+        names(&library.pigments),
+    );
+    vec![
+        tool::<Passage>(
+            "paint",
+            format!(
+                "Paint a passage: any number of strokes, in order. It cannot be undone. If any \
+                 stroke is invalid, none are painted. {passage}"
+            ),
+        ),
+        tool::<Passage>(
+            "preview",
+            "See a flat picture of the painting with a draft passage on top, without painting \
+             it. Takes the same passage as paint."
+                .to_owned(),
+        ),
+        tool::<Look>(
+            "look",
+            format!(
+                "See the painting as it stands, with the relief of its paint, or a part of it \
+                 up close. Lights: {}.",
+                names(&library.lights)
+            ),
+        ),
+        tool::<Probe>(
+            "probe",
+            "Measure the paint in a region: thickness, cover and color.".to_owned(),
+        ),
+        tool::<Wait>(
+            "wait",
+            "Let time pass on the paint clock. Painting itself takes no time. Drying is not \
+             simulated yet."
+                .to_owned(),
+        ),
+        tool::<Note>(
+            "note",
+            "Write down something about the process for the people who run the studio. Set \
+             tool_problem if the studio or a tool is at fault."
+                .to_owned(),
+        ),
+        tool::<Finish>(
+            "finish",
+            "Declare the painting finished. No calls are taken after this.".to_owned(),
+        ),
+    ]
+}
+
+fn tool<T: JsonSchema>(name: &'static str, description: String) -> Tool {
+    // Written out in place, since not every client follows references.
+    let mut settings = SchemaSettings::draft2020_12();
+    settings.inline_subschemas = true;
+    let mut schema = settings.into_generator().into_root_schema_for::<T>();
+    let schema = std::mem::take(schema.ensure_object());
+    Tool::new(name, description, schema)
+}

@@ -3,8 +3,9 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use bottega_engine::{Kind, Library, Picture, Renderer, STANDARD_LIGHT, VERSION, perform};
-use bottega_score::{check_append_only, parse};
+use bottega_engine::{Kind, Library, Renderer, STANDARD_LIGHT, VERSION, perform};
+use bottega_score::{Header, check_append_only, parse};
+use bottega_studio::{Region, Studio, look, png, serve};
 use clap::{Parser, Subcommand};
 
 /// A local studio where AI agents paint with simulated physical media.
@@ -26,6 +27,33 @@ enum Command {
         /// Name of the light to see it under
         #[arg(long, default_value = STANDARD_LIGHT)]
         light: String,
+        /// Part of the canvas: left,top,width,height in millimeters
+        #[arg(long, value_parser = region)]
+        region: Option<Region>,
+        /// Shrink the picture so neither side is longer than this many pixels
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
+        longest: Option<u32>,
+        /// Folder of tool, medium, pigment, surface and light configs
+        #[arg(long, default_value = "configs")]
+        configs: PathBuf,
+    },
+    /// Start a painting and serve it to one painter over MCP, on stdin and
+    /// stdout
+    Studio {
+        /// The painting file to create. Notes go beside it.
+        file: PathBuf,
+        /// How many calls the painter may make
+        #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
+        turns: u32,
+        /// Name of the medium
+        #[arg(long, default_value = "oil")]
+        medium: String,
+        /// Seed of everything that varies by chance
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Turn drying and failure off
+        #[arg(long)]
+        no_constraints: bool,
         /// Folder of tool, medium, pigment, surface and light configs
         #[arg(long, default_value = "configs")]
         configs: PathBuf,
@@ -46,16 +74,86 @@ fn main() -> Result<()> {
             file,
             out,
             light,
+            region,
+            longest,
             configs,
         } => {
             let out = out.unwrap_or_else(|| file.with_extension("png"));
-            render(&file, &out, &light, &configs)
+            render(&file, &out, &light, region, longest, &configs)
         }
+        Command::Studio {
+            file,
+            turns,
+            medium,
+            seed,
+            no_constraints,
+            configs,
+        } => studio(&file, turns, medium, seed, !no_constraints, &configs),
         Command::Validate { file, since } => validate(&file, since.as_deref()),
     }
 }
 
-fn render(file: &Path, out: &Path, light: &str, configs: &Path) -> Result<()> {
+/// Width, height and cell of a new canvas, in meters (D49).
+const CANVAS: (f64, f64, f64) = (0.4, 0.3, 0.00015);
+
+fn studio(
+    file: &Path,
+    turns: u32,
+    medium: String,
+    seed: u64,
+    constraints: bool,
+    configs: &Path,
+) -> Result<()> {
+    // One studio lives as long as the program does.
+    let library: &'static Library = Box::leak(Box::new(library(configs)?));
+    let Some(config) = library.media.get(&medium) else {
+        bail!("there is no medium named {medium}");
+    };
+    let (width, height, cell) = CANVAS;
+    let header = Header {
+        engine: VERSION.to_owned(),
+        support: config.default_surface.clone(),
+        medium,
+        seed,
+        constraints,
+        width,
+        height,
+        cell,
+    };
+    let used =
+        serve(Studio::create(file, header, library)?, turns).map_err(anyhow::Error::from_boxed)?;
+    eprintln!("{}: {used} of {turns} turns used", file.display());
+    Ok(())
+}
+
+fn region(text: &str) -> Result<Region, String> {
+    let sides: Vec<f64> = text
+        .split(',')
+        .map(|side| {
+            side.trim()
+                .parse()
+                .map_err(|_| format!("{side} is not a number"))
+        })
+        .collect::<Result<_, _>>()?;
+    match sides[..] {
+        [left, top, width, height] => Ok(Region {
+            left,
+            top,
+            width,
+            height,
+        }),
+        _ => Err("give left,top,width,height".to_owned()),
+    }
+}
+
+fn render(
+    file: &Path,
+    out: &Path,
+    light: &str,
+    region: Option<Region>,
+    longest: Option<u32>,
+    configs: &Path,
+) -> Result<()> {
     let painting = parse(&read(file)?).with_context(|| file.display().to_string())?;
     let header = &painting.header;
     if header.engine != VERSION {
@@ -74,11 +172,18 @@ fn render(file: &Path, out: &Path, light: &str, configs: &Path) -> Result<()> {
     let performed = started.elapsed();
 
     let medium = &library.media[&header.medium];
+    let area = region
+        .map(|region| {
+            region
+                .area(&canvas)
+                .context("the region lies off the canvas")
+        })
+        .transpose()?;
     let renderer = pollster::block_on(Renderer::new())?;
     let ready = Instant::now();
-    let picture = pollster::block_on(renderer.render(&canvas, medium, light))?;
+    let picture = look(&renderer, &canvas, medium, light, area, longest)?;
     let lit = ready.elapsed();
-    write_png(out, &picture)?;
+    fs::write(out, png(&picture)).with_context(|| format!("cannot write {}", out.display()))?;
 
     println!("{}", out.display());
     println!(
@@ -131,18 +236,4 @@ fn library(folder: &Path) -> Result<Library> {
         }
     }
     Ok(library)
-}
-
-fn write_png(path: &Path, picture: &Picture) -> Result<()> {
-    let file =
-        fs::File::create(path).with_context(|| format!("cannot write {}", path.display()))?;
-    let mut encoder =
-        png::Encoder::new(std::io::BufWriter::new(file), picture.width, picture.height);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    encoder.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
-    let mut writer = encoder.write_header()?;
-    writer.write_image_data(&picture.rgba)?;
-    writer.finish()?;
-    Ok(())
 }

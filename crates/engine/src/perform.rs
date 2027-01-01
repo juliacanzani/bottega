@@ -1,6 +1,6 @@
 //! Runs a painting's marks over a fresh canvas.
 
-use bottega_score::{Mark, Painting};
+use bottega_score::{Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
 use crate::canvas::Canvas;
@@ -8,7 +8,6 @@ use crate::config::{Library, Tool};
 use crate::contact::{Footprint, Pose, press, radius, spread};
 use crate::force::{Load, deposit};
 use crate::noise::mix;
-use crate::optics::Optics;
 
 /// Distance between presses, as a fraction of the contact's radius. Close
 /// enough that the presses do not show.
@@ -25,56 +24,82 @@ pub enum PerformError {
     TooLarge(f64),
 }
 
+/// A painting being performed, one mark at a time.
+pub struct Performance<'a> {
+    library: &'a Library,
+    seed: u64,
+    marks: u32,
+    /// Pigments met so far, in the order of the canvas's planes.
+    pigments: Vec<String>,
+    canvas: Canvas,
+}
+
+impl<'a> Performance<'a> {
+    /// Sets up the bare support.
+    pub fn new(header: &Header, library: &'a Library) -> Result<Self, PerformError> {
+        let surface = find(&library.surfaces, "surface", &header.support)?;
+        find(&library.media, "medium", &header.medium)?;
+        let [columns, rows] =
+            [header.width, header.height].map(|side| (side / header.cell).round());
+        if columns * rows > MOST_CELLS {
+            return Err(PerformError::TooLarge(columns * rows / 1.0e6));
+        }
+        let grid = (columns as usize, rows as usize);
+        Ok(Self {
+            library,
+            seed: header.seed,
+            marks: 0,
+            pigments: Vec::new(),
+            canvas: Canvas::new(grid, header.cell, surface, header.seed),
+        })
+    }
+
+    /// Performs the next mark. Changes nothing if the mark names a tool or
+    /// pigment that does not exist.
+    pub fn add(&mut self, mark: &Mark) -> Result<(), PerformError> {
+        let tool = find(&self.library.tools, "tool", &mark.tool)?;
+        for (name, _) in &mark.pigments {
+            find(&self.library.pigments, "pigment", name)?;
+        }
+        let parts: f64 = mark.pigments.iter().map(|(_, parts)| parts).sum();
+        let pigments = mark
+            .pigments
+            .iter()
+            .map(|(name, part)| (self.plane(name), part / parts))
+            .collect();
+        self.marks += 1;
+        let load = Load {
+            volume: mark.load,
+            pigments,
+        };
+        let seed = mix(self.seed, i64::from(self.marks));
+        perform_mark(&mut self.canvas, mark, tool, self.marks, seed, load);
+        Ok(())
+    }
+
+    pub fn canvas(&self) -> &Canvas {
+        &self.canvas
+    }
+
+    /// The canvas plane holding a pigment, added when the pigment is new.
+    fn plane(&mut self, name: &str) -> usize {
+        if let Some(index) = self.pigments.iter().position(|n| n == name) {
+            return index;
+        }
+        self.pigments.push(name.to_owned());
+        self.canvas
+            .add_pigment(self.library.pigments[name].optics());
+        self.pigments.len() - 1
+    }
+}
+
 /// Performs a painting from bare support to its last mark.
 pub fn perform(painting: &Painting, library: &Library) -> Result<Canvas, PerformError> {
-    let header = &painting.header;
-    let surface = find(&library.surfaces, "surface", &header.support)?;
-    find(&library.media, "medium", &header.medium)?;
-
-    // Only the pigments the painting uses get a plane of their own.
-    let mut names: Vec<&str> = Vec::new();
+    let mut performance = Performance::new(&painting.header, library)?;
     for mark in &painting.marks {
-        for (name, _) in &mark.pigments {
-            if !names.contains(&name.as_str()) {
-                names.push(name);
-            }
-        }
+        performance.add(mark)?;
     }
-    let optics = names
-        .iter()
-        .map(|name| {
-            let pigment = find(&library.pigments, "pigment", name)?;
-            Ok(Optics::from_masstone(
-                pigment.masstone.linear,
-                pigment.scattering,
-            ))
-        })
-        .collect::<Result<_, PerformError>>()?;
-
-    let size = (header.width / header.cell).round() * (header.height / header.cell).round();
-    if size > MOST_CELLS {
-        return Err(PerformError::TooLarge(size / 1.0e6));
-    }
-    let grid = [header.width, header.height].map(|side| (side / header.cell).round() as usize);
-    let mut canvas = Canvas::new(
-        (grid[0], grid[1]),
-        header.cell,
-        surface,
-        header.seed,
-        optics,
-    );
-
-    let tools = painting
-        .marks
-        .iter()
-        .map(|mark| find(&library.tools, "tool", &mark.tool))
-        .collect::<Result<Vec<_>, _>>()?;
-    for (index, (mark, tool)) in painting.marks.iter().zip(tools).enumerate() {
-        let number = index as u32 + 1;
-        let seed = mix(header.seed, i64::from(number));
-        perform_mark(&mut canvas, mark, tool, number, seed, &names);
-    }
-    Ok(canvas)
+    Ok(performance.canvas)
 }
 
 fn find<'a, T>(
@@ -94,23 +119,8 @@ fn perform_mark(
     tool: &Tool,
     number: u32,
     seed: u64,
-    names: &[&str],
+    mut load: Load,
 ) {
-    let parts: f64 = mark.pigments.iter().map(|(_, parts)| parts).sum();
-    let mut load = Load {
-        volume: mark.load,
-        pigments: mark
-            .pigments
-            .iter()
-            .map(|(name, part)| {
-                let index = names
-                    .iter()
-                    .position(|n| n == name)
-                    .expect("collected above");
-                (index, part / parts)
-            })
-            .collect(),
-    };
     let route = Route::new(mark, canvas.cell);
     let mut footprint = Footprint::default();
     let mut paint = Vec::new();

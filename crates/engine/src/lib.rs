@@ -11,13 +11,16 @@ mod force;
 mod noise;
 mod optics;
 mod perform;
+mod picture;
 mod render;
 mod support;
 
 pub use canvas::Canvas;
-pub use config::{ConfigError, Kind, Library, Light, Medium, Pigment, Surface, Tool};
-pub use perform::{PerformError, perform};
-pub use render::{Picture, RenderError, Renderer};
+pub use config::{ConfigError, Kind, Library, Light, Medium, Pigment, Surface, Tool, to_bytes};
+pub use contact::track_width;
+pub use perform::{PerformError, Performance, perform};
+pub use picture::{Area, Picture};
+pub use render::{RenderError, Renderer};
 
 /// Name of the light every run is seen under.
 pub const STANDARD_LIGHT: &str = "standard";

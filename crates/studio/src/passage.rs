@@ -1,0 +1,268 @@
+//! What a painter sends, and how it becomes marks.
+//!
+//! Painters work in millimeters and microliters; the file holds meters and
+//! cubic meters.
+
+use std::collections::BTreeMap;
+
+use bottega_engine::{Library, track_width};
+use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
+use kurbo::{CubicBez, ParamCurveArclen, Point};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+/// How far past the canvas's edge a stroke may go, in millimeters.
+const OVERSHOOT: f64 = 50.0;
+/// More paint than a brush could carry, in microliters.
+const MOST_LOAD: f64 = 10_000.0;
+/// Places along a stroke where its pressure may be set.
+const STOPS: f64 = 1.0e4;
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Passage {
+    /// Groups of strokes, painted in order. Later strokes cover earlier ones.
+    pub passage: Vec<Group>,
+}
+
+/// Strokes made with the same tool and paint.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Group {
+    pub tool: String,
+    /// Pigments and their parts by volume, such as {"ultramarine": 1,
+    /// "titanium-white": 3}.
+    pub pigments: BTreeMap<String, f64>,
+    /// Paint picked up afresh before each stroke, in microliters.
+    pub load: f64,
+    pub strokes: Vec<Stroke>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Stroke {
+    /// [x, y] points the brush passes through, in millimeters from the top
+    /// left corner. The line between them is smooth; give a point twice for a
+    /// sharp corner. One point alone is a dab.
+    pub points: Vec<[f64; 2]>,
+    /// How hard the brush is pressed, from 0 to 1: one number for the whole
+    /// stroke, or a list with one for each point.
+    pub pressure: Touch,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(
+    untagged,
+    expecting = "pressure must be a number, or a list of numbers"
+)]
+pub enum Touch {
+    Even(f64),
+    PerPoint(Vec<f64>),
+}
+
+impl Passage {
+    /// The marks of the passage, all starting at `start`, or what is wrong
+    /// with the first stroke that cannot be painted.
+    pub fn marks(
+        &self,
+        header: &Header,
+        library: &Library,
+        start: f64,
+    ) -> Result<Vec<(Mark, Preview)>, String> {
+        let mut marks = Vec::new();
+        for (index, group) in self.passage.iter().enumerate() {
+            let group_marks = group
+                .marks(header, library, start)
+                .map_err(|problem| format!("passage[{index}]{problem}"))?;
+            marks.extend(group_marks);
+        }
+        if marks.is_empty() {
+            return Err("the passage holds no strokes".to_owned());
+        }
+        Ok(marks)
+    }
+}
+
+impl Group {
+    fn marks(
+        &self,
+        header: &Header,
+        library: &Library,
+        start: f64,
+    ) -> Result<Vec<(Mark, Preview)>, String> {
+        let Some(tool) = library.tools.get(&self.tool) else {
+            return Err(format!(
+                ".tool: there is no tool named {}; there is {}",
+                self.tool,
+                names(&library.tools)
+            ));
+        };
+        for (name, parts) in &self.pigments {
+            if !library.pigments.contains_key(name) {
+                return Err(format!(
+                    ".pigments: there is no pigment named {name}; there are {}",
+                    names(&library.pigments)
+                ));
+            }
+            if *parts <= 0.0 {
+                return Err(format!(".pigments: the parts of {name} must be above 0"));
+            }
+        }
+        if self.pigments.is_empty() {
+            return Err(".pigments: name at least one".to_owned());
+        }
+        if !(self.load > 0.0 && self.load <= MOST_LOAD) {
+            return Err(format!(
+                ".load: must be above 0 and at most {MOST_LOAD} microliters"
+            ));
+        }
+
+        let pigments: Vec<(String, f64)> = self.pigments.clone().into_iter().collect();
+        let color = library.mixture_color(&pigments);
+        self.strokes
+            .iter()
+            .enumerate()
+            .map(|(index, stroke)| {
+                let (path, pressure, mean) = stroke
+                    .line(header)
+                    .map_err(|problem| format!(".strokes[{index}]{problem}"))?;
+                let mark = Mark {
+                    path,
+                    tool: self.tool.clone(),
+                    pigments: pigments.clone(),
+                    load: self.load / 1e9,
+                    pressure,
+                    start,
+                };
+                let width = track_width(tool, mean);
+                Ok((mark, Preview { color, width }))
+            })
+            .collect()
+    }
+}
+
+impl Stroke {
+    /// The path in meters, the pressure along it, and the mean pressure.
+    fn line(&self, header: &Header) -> Result<(BezPath, Pressure, f64), String> {
+        let [width, height] = [header.width, header.height].map(|side| side * 1e3);
+        let reach = |at: f64, side: f64| (-OVERSHOOT..=side + OVERSHOOT).contains(&at);
+        for (index, &[x, y]) in self.points.iter().enumerate() {
+            if !reach(x, width) || !reach(y, height) {
+                return Err(format!(
+                    ".points[{index}]: [{x}, {y}] is too far off the canvas, which is \
+                     {width:.0} x {height:.0} mm"
+                ));
+            }
+        }
+        let values = match &self.pressure {
+            Touch::Even(value) => vec![*value],
+            Touch::PerPoint(values) if values.len() == self.points.len() => values.clone(),
+            Touch::PerPoint(values) => {
+                return Err(format!(
+                    ".pressure: {} values for {} points; give one each, or one number for all",
+                    values.len(),
+                    self.points.len()
+                ));
+            }
+        };
+        if values.iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err(".pressure: must be from 0 to 1".to_owned());
+        }
+        if values.iter().all(|&v| v == 0.0) {
+            return Err(".pressure: a brush that is not pressed leaves no mark".to_owned());
+        }
+
+        let points: Vec<Point> = self
+            .points
+            .iter()
+            .map(|&[x, y]| Point::new(x / 1e3, y / 1e3))
+            .collect();
+        let Some(&first) = points.first() else {
+            return Err(".points: give at least one".to_owned());
+        };
+        let segments = through(&points);
+
+        let mut path = BezPath::new();
+        path.move_to(first);
+        for curve in segments.iter().filter(|c| c.p0 != c.p3) {
+            path.curve_to(curve.p1, curve.p2, curve.p3);
+        }
+        if path.elements().len() == 1 {
+            path.line_to(first);
+        }
+
+        // Distance along the path at each point, which places its pressure.
+        let mut reached = vec![0.0];
+        for curve in &segments {
+            reached.push(reached[reached.len() - 1] + curve.arclen(1e-6));
+        }
+        let length = reached[reached.len() - 1];
+        let mut stops: Vec<(f64, f64)> = Vec::new();
+        for (&distance, &value) in reached.iter().zip(&values) {
+            let share = if length > 0.0 { distance / length } else { 0.0 };
+            let position = (share * STOPS).round() / STOPS;
+            if stops.last().is_none_or(|&(last, _)| position > last) {
+                stops.push((position, value));
+            }
+        }
+        let pressure = Pressure::new(stops).ok_or(".pressure: must be from 0 to 1")?;
+        let mean = values.iter().sum::<f64>() / values.len() as f64;
+        Ok((path, pressure, mean))
+    }
+}
+
+/// A smooth curve through every point: a centripetal Catmull-Rom spline, which
+/// neither loops nor overshoots between close points. One curve per gap.
+fn through(points: &[Point]) -> Vec<CubicBez> {
+    (1..points.len())
+        .map(|index| {
+            let (from, to) = (points[index - 1], points[index]);
+            let before = index.checked_sub(2).map_or(from, |i| points[i]);
+            let after = points.get(index + 1).copied().unwrap_or(to);
+            CubicBez::new(from, handle(before, from, to), handle(after, to, from), to)
+        })
+        .collect()
+}
+
+/// The control point beside `at` on the way to `next`, coming from `last`.
+fn handle(last: Point, at: Point, next: Point) -> Point {
+    let (a, b) = (last.distance(at), at.distance(next));
+    if a == 0.0 || b == 0.0 {
+        return at;
+    }
+    let (root_a, root_b) = (a.sqrt(), b.sqrt());
+    let weighted = next.to_vec2() * a - last.to_vec2() * b
+        + at.to_vec2() * (2.0 * a + 3.0 * root_a * root_b + b);
+    (weighted / (3.0 * root_a * (root_a + root_b))).to_point()
+}
+
+/// The names in a part of the library, for a message.
+pub fn names<T>(of: &BTreeMap<String, T>) -> String {
+    of.keys().map(String::as_str).collect::<Vec<_>>().join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kurbo::ParamCurve;
+
+    #[test]
+    fn a_line_through_points_is_smooth_and_corners_are_sharp() {
+        let at = |x: f64, y: f64| Point::new(x, y);
+        let curves = through(&[at(0.0, 0.0), at(3.0, 1.0), at(4.0, 4.0), at(9.0, 4.0)]);
+        assert_eq!(curves.len(), 3);
+        for pair in curves.windows(2) {
+            let (into, out) = (pair[0].p3 - pair[0].p2, pair[1].p1 - pair[1].p0);
+            assert!(into.cross(out).abs() < 1e-9 && into.dot(out) > 0.0);
+        }
+
+        // Evenly spaced points on a line stay on it.
+        let straight = through(&[at(0.0, 0.0), at(1.0, 1.0), at(2.0, 2.0)]);
+        let middle = straight[0].eval(0.4);
+        assert!((middle.x - middle.y).abs() < 1e-12);
+
+        let corner = through(&[at(0.0, 0.0), at(1.0, 0.0), at(1.0, 0.0), at(1.0, 1.0)]);
+        assert_eq!(corner[0].p2, at(1.0, 0.0));
+        assert_eq!(corner[2].p1, at(1.0, 0.0));
+    }
+}

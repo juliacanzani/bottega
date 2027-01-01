@@ -1,0 +1,308 @@
+//! Plays a painter: a scripted MCP client talking to `bottega studio` as a
+//! harness would. Needs a graphics device; a software one will do.
+
+use std::fs;
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Output, Stdio};
+
+use base64::Engine;
+use serde_json::{Value, json};
+
+fn bottega(arguments: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bottega"));
+    command
+        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        .args(arguments);
+    command
+}
+
+fn run(arguments: &[&str]) -> Output {
+    bottega(arguments).output().unwrap()
+}
+
+struct Painter {
+    studio: Child,
+    to: ChildStdin,
+    from: BufReader<ChildStdout>,
+    requests: u32,
+    file: PathBuf,
+    _folder: tempfile::TempDir,
+}
+
+struct Answer {
+    failed: bool,
+    /// All text, one block to a line. The progress reminder is last.
+    text: String,
+    picture: Option<Vec<u8>>,
+}
+
+impl Painter {
+    fn start(turns: u32) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("painting.svg");
+        let mut studio = bottega(&["studio", file.to_str().unwrap()])
+            .args(["--turns", &turns.to_string()])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut painter = Self {
+            to: studio.stdin.take().unwrap(),
+            from: BufReader::new(studio.stdout.take().unwrap()),
+            studio,
+            requests: 0,
+            file,
+            _folder: folder,
+        };
+        painter.request(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": { "name": "scripted", "version": "0" },
+            }),
+        );
+        painter.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
+        painter
+    }
+
+    fn send(&mut self, message: Value) {
+        writeln!(self.to, "{message}").unwrap();
+    }
+
+    fn request(&mut self, method: &str, params: Value) -> Value {
+        self.requests += 1;
+        let id = self.requests;
+        self.send(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
+        let mut line = String::new();
+        self.from.read_line(&mut line).unwrap();
+        let answer: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(answer["id"], id, "{answer}");
+        answer["result"].clone()
+    }
+
+    fn call(&mut self, tool: &str, arguments: Value) -> Answer {
+        let result = self.request(
+            "tools/call",
+            json!({ "name": tool, "arguments": arguments }),
+        );
+        let content = result["content"].as_array().unwrap();
+        let texts: Vec<&str> = content.iter().filter_map(|c| c["text"].as_str()).collect();
+        Answer {
+            failed: result["isError"] == true,
+            text: texts.join("\n"),
+            picture: content
+                .iter()
+                .find_map(|c| c["data"].as_str())
+                .map(|data| base64::prelude::BASE64_STANDARD.decode(data).unwrap()),
+        }
+    }
+
+    fn painting(&self) -> String {
+        fs::read_to_string(&self.file).unwrap()
+    }
+}
+
+impl Drop for Painter {
+    fn drop(&mut self) {
+        let _ = self.studio.kill();
+        let _ = self.studio.wait();
+    }
+}
+
+fn stroke(points: Value) -> Value {
+    json!({ "passage": [{
+        "tool": "round-hog",
+        "pigments": { "ultramarine": 1, "titanium-white": 3 },
+        "load": 200,
+        "strokes": [{ "points": points, "pressure": 1 }],
+    }] })
+}
+
+#[test]
+fn every_call_costs_a_turn_and_the_limit_holds() {
+    let mut painter = Painter::start(6);
+    let draft = || stroke(json!([[50, 50], [150, 60]]));
+    let last = |answer: Answer| answer.text.lines().last().unwrap().to_owned();
+
+    // Calls that fail cost a turn like any other.
+    let calls = [
+        ("wait", json!({ "minutes": 10 })),
+        ("erase", json!({})),
+        ("look", json!({ "zoom": 3 })),
+        (
+            "note",
+            json!({ "text": "The brush sheds.", "tool_problem": true }),
+        ),
+        ("preview", draft()),
+        ("paint", draft()),
+    ];
+    let expected = [
+        "Turn 1 of 6. You may finish at any time.",
+        "Turn 2 of 6. You may finish at any time.",
+        "Turn 3 of 6. You may finish at any time.",
+        "Turn 4 of 6. Warning: 2 turns left, then the painting stands as it is. \
+         You may finish at any time.",
+        "Turn 5 of 6. Warning: 1 turn left, then the painting stands as it is. \
+         You may finish at any time.",
+        "Turn 6 of 6. That was the last turn. The painting stands as it is.",
+    ];
+    for ((tool, arguments), expected) in calls.into_iter().zip(expected) {
+        assert_eq!(last(painter.call(tool, arguments)), expected, "{tool}");
+    }
+
+    let notes = fs::read_to_string(painter.file.with_extension("notes.jsonl")).unwrap();
+    let note: Value = serde_json::from_str(&notes).unwrap();
+    let expected =
+        json!({ "turn": 4, "clock": 600.0, "tool_problem": true, "text": "The brush sheds." });
+    assert_eq!(note, expected);
+
+    let before = painter.painting();
+    for _ in 0..2 {
+        let refused = painter.call("paint", draft());
+        assert!(refused.failed);
+        assert!(refused.text.starts_with("All 6 turns are used."));
+    }
+    assert!(
+        painter.painting() == before,
+        "a refused call changed the file"
+    );
+}
+
+#[test]
+fn a_passage_lands_at_the_end_with_stamped_times() {
+    let mut painter = Painter::start(20);
+    painter.call("paint", stroke(json!([[20, 20], [60, 40], [100, 20]])));
+    let first = painter.painting();
+    let earlier = painter.file.with_extension("earlier");
+    fs::write(&earlier, &first).unwrap();
+
+    painter.call("wait", json!({ "minutes": 90 }));
+    let painted = painter.call("paint", stroke(json!([[30, 30]])));
+    assert!(!painted.failed, "{}", painted.text);
+
+    let text = painter.painting();
+    let added = text
+        .strip_prefix(first.trim_end().strip_suffix("</svg>").unwrap())
+        .unwrap();
+    assert!(added.contains("b:start=\"5400\""), "{added}");
+    assert!(added.contains("d=\"M0.03,0.03 L0.03,0.03\""), "{added}");
+    assert!(added.contains("b:load=\"2e-7\""), "{added}");
+    // The preview's color and width come from the pigments and the tool.
+    assert!(added.contains("stroke-width=\"0.012\""), "{added}");
+    assert!(first.contains("b:start=\"0\""));
+
+    let (file, earlier) = (painter.file.to_str().unwrap(), earlier.to_str().unwrap());
+    let checked = run(&["validate", file, "--since", earlier]);
+    assert!(
+        checked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+}
+
+#[test]
+fn nothing_sent_reaches_an_earlier_mark() {
+    let mut painter = Painter::start(40);
+    painter.call("paint", stroke(json!([[20, 20], [100, 20]])));
+    let before = painter.painting();
+
+    let with = |pointer: &str, value: Value| {
+        let mut passage = stroke(json!([[20, 20], [100, 20]]));
+        *passage.pointer_mut(pointer).unwrap() = value;
+        passage
+    };
+    let mut timed = stroke(json!([[20, 20]]));
+    timed["passage"][0]["start"] = json!(0);
+    let mut half_good = stroke(json!([[20, 20]]));
+    half_good["passage"][0]["strokes"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "points": [[20, 2000]], "pressure": 1 }));
+    let refused = [
+        ("paint", with("/passage/0/tool", json!("x\"/></svg>"))),
+        ("paint", with("/passage/0/pigments", json!({ "a\" b": 1 }))),
+        ("paint", with("/passage/0/pigments", json!({}))),
+        (
+            "paint",
+            with("/passage/0/pigments", json!({ "ultramarine": -1 })),
+        ),
+        ("paint", with("/passage/0/load", json!(-200))),
+        ("paint", with("/passage/0/load", json!(1e300))),
+        ("paint", with("/passage/0/strokes/0/points", json!([]))),
+        ("paint", with("/passage/0/strokes/0/pressure", json!(2))),
+        ("paint", with("/passage/0/strokes/0/pressure", json!([1]))),
+        ("paint", with("/passage", json!([]))),
+        ("paint", timed),
+        ("paint", half_good),
+        ("wait", json!({ "minutes": -10 })),
+        ("undo", json!({})),
+    ];
+    for (tool, arguments) in refused {
+        let answer = painter.call(tool, arguments.clone());
+        assert!(answer.failed, "{tool} took {arguments}");
+        assert!(
+            painter.painting() == before,
+            "{tool} {arguments} changed the file"
+        );
+    }
+
+    // The studio does not write over what something else did to the file.
+    let edited = before.replace("2e-7", "3e-7");
+    fs::write(&painter.file, &edited).unwrap();
+    assert!(painter.call("paint", stroke(json!([[20, 20]]))).failed);
+    assert!(painter.painting() == edited);
+    fs::write(&painter.file, &before).unwrap();
+
+    assert!(!painter.call("finish", json!({})).failed);
+    assert!(painter.call("paint", stroke(json!([[20, 20]]))).failed);
+    assert!(painter.painting() == before);
+
+    let file = painter.file.to_str().unwrap();
+    assert!(!run(&["studio", file, "--turns", "5"]).status.success());
+    assert!(
+        painter.painting() == before,
+        "a second studio took over the file"
+    );
+}
+
+#[test]
+fn look_shows_what_render_writes() {
+    let mut painter = Painter::start(20);
+    painter.call("paint", stroke(json!([[20, 200], [200, 30], [380, 200]])));
+    painter.call("wait", json!({ "minutes": 5 }));
+    let mut second = stroke(json!([[40, 150], [200, 150], [200, 150], [220, 280]]));
+    second["passage"][0]["pigments"] = json!({ "cadmium-yellow": 1 });
+    second["passage"][0]["strokes"][0]["pressure"] = json!([0.2, 1, 1, 0.1]);
+    let before = painter.painting();
+    let draft = painter.call("preview", second.clone());
+    assert!(draft.picture.is_some(), "{}", draft.text);
+    assert!(painter.painting() == before, "a preview changed the file");
+    painter.call("paint", second);
+
+    let out = painter.file.with_extension("png");
+    let render = |extra: &[&str]| {
+        let mut arguments = vec!["render", painter.file.to_str().unwrap()];
+        arguments.extend(["--out", out.to_str().unwrap(), "--longest", "1200"]);
+        arguments.extend(extra);
+        let run = run(&arguments);
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        fs::read(&out).unwrap()
+    };
+    let whole = render(&[]);
+    let part = render(&["--light", "raking", "--region", "150,20,100,60"]);
+
+    let seen = painter.call("look", json!({})).picture.unwrap();
+    assert!(seen == whole, "look and render differ");
+    let region = json!({ "left": 150, "top": 20, "width": 100, "height": 60 });
+    let seen = painter.call("look", json!({ "light": "raking", "region": region }));
+    assert!(
+        seen.picture.unwrap() == part,
+        "a close look and render differ"
+    );
+}
