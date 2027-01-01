@@ -261,6 +261,30 @@ Perform all three before and after each milestone 5 change. On an Apple M4 they
 take 7 to 14 seconds each at 1000 to 1500 strokes, much of it in the large
 brush, so they also show what a change does to speed.
 
+### Side step: a die for ideas
+
+Built. `bottega run` rolls a twelve-sided die and tells the painter the number.
+The painter lists twelve ideas and paints that one (D61). The number is kept in
+`run.toml`.
+
+The two rain paintings shared one idea. Nothing leaks between runs: the whole
+first request, caught on its way out, holds only the instructions, the tools,
+the prompt and what Claude Code adds. The idea is the model's habit. Claude Opus
+5.6, asked six times each way for two sentences on what it would paint for "The
+feeling just before rain":
+
+| Asked to | What came back |
+|---|---|
+| Just paint it | A washing line 6 times, a lone woman 6 times |
+| Think of five and avoid the obvious one | An emptied swimming pool 4 times |
+| Start from a particular place and hour | An allotment 4 times |
+| Use three random words | A washing line 6 times |
+| List twelve and paint the die's number | Six different pictures |
+
+Being told to be original moves a model to its next habit; only a choice made
+outside it does more. With "A lemon and a blue cup on a windowsill, morning
+light" the die gave five different pictures in six.
+
 ### Side step: hiding covered ridges
 
 Built. The ridges of covered strokes showed through everything laid over them
@@ -371,10 +395,14 @@ keeps its number and points at its decision.
    Default: the simplest one that makes blue and yellow give green, with its
    license checked before use. Milestone 1 uses Kubelka–Munk in three bands
    (red, green, blue), written from the published equations, with pigment
-   values set by eye. No outside code or data, so no license applies.
+   values first set by eye. No outside code. Pigment data is CC BY-NC 4.0 since 0.4.0.
    Still open: three bands or more. One engine in `research/engines.md`
    uses 12 wavelength bands. Default: stay at three until a picture shows a
    color fault that more bands would fix.
+   Since engine 0.4.0 the pigments are fitted to measured oils
+   (`research/color-mixing.md`, section 3). Three bands match mixes with white
+   closely, except phthalo blue and cadmium yellow, whose colors lie outside
+   sRGB. Mixes between colors have no measurements to hold them against.
 7. **How the painter sees the picture.** Size and format of what look
    returns. Lights are settled (D46, D47): the standard light by default,
    raking light on request. Default, built in milestone 2: one PNG with its

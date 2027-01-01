@@ -1,3 +1,9 @@
-# Set by eye, not measured. Nearly black when thick, a strong greenish blue in tints.
-masstone = "#06204d"
-scattering = 1.5e4
+# Masstone measured: Michael Harding 209 Phthalocyanine Blue Lake (PB15:3).
+# Scattering fitted in each band so that one part in ten by weight, the rest
+# white, lands near its measured color, taking all paints to be equally dense.
+# Transparent, so the white paper shows a little in the measured masstone and a
+# thick opaque layer would be darker.
+# Data: research/data/michael-harding-oils.json, CC BY-NC 4.0, measurements by
+# artistpigments.org, paint samples courtesy of Michael Harding.
+masstone = "#1a0d37"
+scattering = [6.00e5, 1.10e4, 2.52e4]

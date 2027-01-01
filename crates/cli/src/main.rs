@@ -85,6 +85,13 @@ enum Command {
         /// How many calls the painter may make
         #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
         turns: u32,
+        /// Paint this number of the twelve ideas the painter begins with
+        /// [default: the roll of a die]
+        #[arg(long, value_name = "NUMBER", value_parser = clap::value_parser!(u32).range(1..=run::SIDES.into()))]
+        die: Option<u32>,
+        /// Have the painter paint the first thing it thinks of
+        #[arg(long, conflicts_with = "die")]
+        no_die: bool,
         /// The agent program that paints
         #[arg(long, value_enum, default_value_t)]
         harness: harness::Harness,
@@ -166,8 +173,11 @@ fn main() -> Result<()> {
             runs,
             configs,
             program,
+            die,
+            no_die,
         } => run::run(&run::Order {
             prompt,
+            die: (!no_die).then(|| die.unwrap_or_else(run::roll)),
             turns,
             harness,
             model,

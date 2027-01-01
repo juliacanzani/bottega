@@ -42,8 +42,9 @@ pub struct Medium {
 pub struct Pigment {
     /// Color of a layer too thick to see through.
     pub masstone: Color,
-    /// How strongly a layer scatters light, per meter of thickness.
-    pub scattering: f32,
+    /// How strongly a layer scatters red, green and blue light, per meter of
+    /// thickness.
+    pub scattering: Band,
 }
 
 impl Pigment {
@@ -169,7 +170,11 @@ impl Library {
             }
             Kind::Pigment => {
                 let pigment: Pigment = read(&name, toml)?;
-                check(&name, "scattering", pigment.scattering > 0.0)?;
+                check(
+                    &name,
+                    "scattering",
+                    pigment.scattering.iter().all(|s| *s > 0.0),
+                )?;
                 self.pigments.insert(name, pigment);
             }
             Kind::Surface => {

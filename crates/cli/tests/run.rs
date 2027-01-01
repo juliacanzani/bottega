@@ -20,6 +20,10 @@ struct Run {
 /// Runs the script with a limit of three turns. `ending` is what it does once
 /// its calls are answered.
 fn run(calls: &[Value], ending: &str) -> Run {
+    run_with(calls, ending, &[])
+}
+
+fn run_with(calls: &[Value], ending: &str, options: &[&str]) -> Run {
     let runs = tempfile::tempdir().unwrap();
     let mut requests = vec![
         json!({ "jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {
@@ -39,6 +43,7 @@ fn run(calls: &[Value], ending: &str) -> Run {
     // The studio's command is read from the config the harness is given.
     let script = format!(
         r#"#!/bin/sh
+asked="$*"
 echo '{{"type":"system","subtype":"init","apiKeySource":"none","model":"scripted-1","claude_code_version":"0","mcp_servers":[{{"name":"studio","status":"connected"}}]}}'
 while [ $# -gt 0 ]; do [ "$1" = --mcp-config ] && config=$2; shift; done
 painting=$(grep -o '"[^"]*painting.svg"' "$config" | tr -d '"')
@@ -62,6 +67,7 @@ log="${{painting%.svg}}.calls.jsonl"
         .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
         .env("ANTHROPIC_API_KEY", "must not reach the harness")
         .args(["run", "A red barn", "--turns", "3", "--minutes", "1"])
+        .args(options)
         .arg("--runs")
         .arg(&kept)
         .arg("--program")
@@ -127,6 +133,33 @@ fn a_painter_that_finishes_early_leaves_a_whole_run() {
     assert!(said.contains("HOME="), "{said}");
     assert!(!said.contains("must not reach"), "a paid key was passed on");
     assert!(String::from_utf8_lossy(&run.output.stdout).contains("turns_used = 2"));
+}
+
+#[test]
+fn a_die_picks_the_idea_unless_told_not_to() {
+    let said = |options: &[&str]| {
+        let run = run_with(&[], r#"echo "asked: $asked""#, options);
+        let said = fs::read_to_string(run.folder.join("transcript.jsonl")).unwrap();
+        (
+            run.record.get("die").and_then(toml::Value::as_integer),
+            said,
+        )
+    };
+    let (die, told) = said(&["--die", "7"]);
+    assert_eq!(die, Some(7));
+    assert!(told.contains("The die shows 7."), "{told}");
+
+    let (die, told) = said(&[]);
+    let number = die.unwrap();
+    assert!((1..=12).contains(&number));
+    assert!(told.contains(&format!("The die shows {number}.")), "{told}");
+
+    let (die, told) = said(&["--no-die"]);
+    assert_eq!(die, None);
+    assert!(
+        told.contains("A red barn") && !told.contains("The die"),
+        "{told}"
+    );
 }
 
 #[test]

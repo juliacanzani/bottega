@@ -18,8 +18,17 @@ use crate::harness::{Event, Harness, Painter};
 /// The painting's name in a run's folder.
 const PAINTING: &str = "painting.svg";
 
+/// Sides of the die that picks which of a painter's ideas it paints.
+pub const SIDES: u32 = 12;
+
+pub fn roll() -> u32 {
+    fastrand::u32(1..=SIDES)
+}
+
 pub struct Order {
     pub prompt: String,
+    /// What the die shows, if one is used (D61).
+    pub die: Option<u32>,
     pub turns: u32,
     pub harness: Harness,
     pub model: Option<String>,
@@ -39,6 +48,8 @@ struct Record<'a> {
     run: &'a str,
     date: String,
     prompt: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    die: Option<u32>,
     mode: &'static str,
     outcome: Outcome,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -107,8 +118,13 @@ pub fn run(order: &Order) -> Result<()> {
         "--configs".into(),
         fs::canonicalize(&order.configs)?.into_os_string(),
     ];
+    // What the painter does with the number is in its instructions.
+    let prompt = match order.die {
+        Some(number) => format!("{}\n\nThe die shows {number}.", order.prompt),
+        None => order.prompt.clone(),
+    };
     let painter = Painter {
-        prompt: &order.prompt,
+        prompt: &prompt,
         model: order.model.as_deref(),
         instructions: &instructions,
         studio: &studio,
@@ -128,6 +144,7 @@ pub fn run(order: &Order) -> Result<()> {
         run: &id,
         date: now.timestamp().strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
         prompt: &order.prompt,
+        die: order.die,
         mode: "studio",
         outcome,
         problem: sitting.trouble,

@@ -27,7 +27,9 @@ part of the picture.
 cargo run --release -- run "A red barn in snow" --turns 40
 ```
 
-An agent paints the prompt inside the turn limit. The run's folder, in `runs/`,
+An agent paints the prompt inside the turn limit. It first lists twelve ideas, and
+the roll of a die decides which one it paints; `--die 3` picks the number yourself
+and `--no-die` leaves the choice to the painter. The run's folder, in `runs/`,
 ends up with the painting file, the picture, the painter's notes and the run
 record, `run.toml`. The agent is Claude Code, which must be installed and signed
 in to a subscription; a run stops before it would cost money. Its instructions
