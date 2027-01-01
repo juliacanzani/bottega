@@ -16,7 +16,7 @@ mod picture;
 mod render;
 mod support;
 
-pub use brush::full_load;
+pub use brush::{Brushes, Held, Shares, full_load, same};
 pub use canvas::Canvas;
 pub use config::{
     ConfigError, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,

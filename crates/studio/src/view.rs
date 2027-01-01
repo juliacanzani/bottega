@@ -3,14 +3,16 @@
 use std::fmt::Write;
 
 use bottega_engine::{
-    Area, Canvas, Library, Light, Medium, Picture, RenderError, Renderer, Shape, contact_length,
-    track_width,
+    Area, Brushes, Canvas, Library, Light, Medium, Picture, RenderError, Renderer, Shape,
+    contact_length, track_width,
 };
 use bottega_score::{Header, Mark, Painting};
 use kurbo::{ParamCurve, ParamCurveArclen, Vec2};
 use resvg::{tiny_skia, usvg};
 use schemars::JsonSchema;
 use serde::Deserialize;
+
+use crate::kit::tinted;
 
 /// Part of the canvas, in millimeters from the top left corner.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, JsonSchema)]
@@ -64,8 +66,13 @@ pub fn flat(painting: &Painting, library: &Library, longest: u32) -> Result<Pict
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\">\
          <rect width=\"{width}\" height=\"{height}\" fill=\"#{r:02x}{g:02x}{b:02x}\"/>"
     );
-    for mark in &painting.marks {
-        draw(&mut svg, mark, library);
+    let Painting {
+        marks, cleanings, ..
+    } = painting;
+    let cell = painting.header.cell;
+    let colors = tinted(&mut Brushes::default(), marks, cleanings, library, cell);
+    for (mark, color) in marks.iter().zip(colors) {
+        draw(&mut svg, mark, color, library);
     }
     svg.push_str("</svg>");
 
@@ -85,8 +92,7 @@ pub fn flat(painting: &Painting, library: &Library, longest: u32) -> Result<Pict
 }
 
 /// Draws a mark as short pieces, each the outline the brush sweeps there.
-fn draw(svg: &mut String, mark: &Mark, library: &Library) {
-    let [r, g, b] = library.mixture_color(&mark.pigments);
+fn draw(svg: &mut String, mark: &Mark, [r, g, b]: [u8; 3], library: &Library) {
     let tool = &library.tools[&mark.tool];
     let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
     let mut traveled = 0.0;

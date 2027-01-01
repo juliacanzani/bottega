@@ -48,11 +48,13 @@ echo '{{"type":"system","subtype":"init","apiKeySource":"none","model":"scripted
 while [ $# -gt 0 ]; do [ "$1" = --mcp-config ] && config=$2; shift; done
 painting=$(grep -o '"[^"]*painting.svg"' "$config" | tr -d '"')
 program=$(grep '"command"' "$config" | cut -d'"' -f4)
+kit=$(grep -A1 -e '"--kit"' "$config" | tail -1 | cut -d'"' -f2)
 configs=$(grep -A1 -e '"--configs"' "$config" | tail -1 | cut -d'"' -f2)
+if [ -n "$kit" ]; then set -- --kit "$kit"; else set -- --no-constraints; fi
 log="${{painting%.svg}}.calls.jsonl"
 {{ cat '{requests}'
   until [ "$(cat "$log" 2>/dev/null | wc -l)" -ge {count} ]; do sleep 0.1; done
-}} | "$program" studio "$painting" --turns 3 --configs "$configs" > /dev/null
+}} | "$program" studio "$painting" --turns 3 --configs "$configs" "$@" > /dev/null
 {ending}
 "#,
         requests = runs.path().join("requests").display(),
@@ -91,7 +93,7 @@ log="${{painting%.svg}}.calls.jsonl"
 
 fn paint() -> Value {
     json!({ "name": "paint", "arguments": { "passage": [{
-        "tool": "round-hog", "pigments": { "cadmium-red": 1 }, "load": 200,
+        "tool": "round-hog 1", "pigments": { "cadmium-red": 1 }, "load": 200,
         "strokes": [{ "points": [[50, 50], [150, 60]], "pressure": 1 }],
     }] } })
 }
@@ -114,6 +116,8 @@ fn a_painter_that_finishes_early_leaves_a_whole_run() {
     assert_eq!(text("harness"), "claude-code");
     assert_eq!(text("painting"), "painting.svg");
     assert_eq!(run.record["turns_used"].as_integer(), Some(2));
+    let brushes = &run.record["kit"]["brushes"];
+    assert_eq!(brushes["round-hog"].as_integer(), Some(3));
     assert_eq!(run.record["turn_limit"].as_integer(), Some(3));
     for file in [
         "painting.svg",
@@ -191,4 +195,15 @@ exec sleep 50"#;
     let problem = paid.record["problem"].as_str().unwrap();
     assert!(problem.contains("cost money"), "{problem}");
     assert!(paid.record["seconds"].as_float().unwrap() < 40.0);
+}
+
+#[test]
+fn a_run_without_constraints_has_no_kit() {
+    let mut plain = paint();
+    plain["arguments"]["passage"][0]["tool"] = json!("round-hog");
+    let run = run_with(&[plain], "exit 0", &["--no-constraints"]);
+    assert!(!run.record.contains_key("kit"));
+    let painting = fs::read_to_string(run.folder.join("painting.svg")).unwrap();
+    assert!(painting.contains("b:constraints=\"off\""));
+    assert_eq!(painting.matches("<path").count(), 1);
 }

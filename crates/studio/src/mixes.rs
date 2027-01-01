@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::Library;
+use bottega_engine::{Library, Shares, same};
 
 use crate::passage::names;
 
@@ -92,6 +92,17 @@ impl Mixes {
             }
         }
         Ok(pigments)
+    }
+
+    /// The name of the mix with these shares, if there is one.
+    pub fn name_of(&self, shares: &Shares) -> Option<String> {
+        self.0
+            .iter()
+            .find(|(_, mix)| {
+                let mix: Shares = mix.iter().map(|(p, s)| (p.clone(), *s)).collect();
+                same(&mix, shares)
+            })
+            .map(|(name, _)| name.clone())
     }
 
     /// The names, or none if there are no mixes.

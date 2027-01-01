@@ -39,10 +39,15 @@ struct Answer {
 
 impl Painter {
     fn start(turns: u32) -> Self {
+        Self::start_with(turns, &[])
+    }
+
+    fn start_with(turns: u32, options: &[&str]) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("new/painting.svg");
         let mut studio = bottega(&["studio", file.to_str().unwrap()])
             .args(["--turns", &turns.to_string()])
+            .args(options)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -139,9 +144,9 @@ fn a_preview_shows_where_the_paint_will_land() {
     // at full pressure, and 37% of that at a tenth of it. An eighth of the 12 mm
     // flat does.
     for (tool, load, pressure, left, right) in [
-        ("large-round-hog", 5000, json!([1, 0.1]), 82.0, 306.7),
-        ("large-round-hog", 5000, json!([0.1, 1]), 93.3, 318.0),
-        ("flat-hog", 1000, json!(1), 98.5, 301.5),
+        ("large-round-hog 1", 5000, json!([1, 0.1]), 82.0, 306.7),
+        ("large-round-hog 1", 5000, json!([0.1, 1]), 93.3, 318.0),
+        ("flat-hog 1", 1000, json!(1), 98.5, 301.5),
     ] {
         let mut painter = Painter::start(5);
         let mut passage = stroke(json!([[100, 150], [300, 150]]));
@@ -166,7 +171,7 @@ fn a_preview_shows_where_the_paint_will_land() {
 
 fn stroke(points: Value) -> Value {
     json!({ "passage": [{
-        "tool": "round-hog",
+        "tool": "round-hog 1",
         "pigments": { "ultramarine": 1, "titanium-white": 3 },
         "load": 200,
         "strokes": [{ "points": points, "pressure": 1 }],
@@ -366,7 +371,7 @@ fn a_named_mix_works_like_a_pigment() {
     let mut painter = Painter::start(20);
     let passage = |mixes: Value, pigments: Value| {
         json!({ "mixes": mixes, "passage": [{
-            "tool": "round-hog", "pigments": pigments, "load": 100,
+            "tool": "round-hog 1", "pigments": pigments, "load": 100,
             "strokes": [{ "points": [[50, 50], [90, 50]], "pressure": 1 }],
         }] })
     };
@@ -453,4 +458,154 @@ fn a_named_mix_works_like_a_pigment() {
         .collect();
     assert_eq!(named.len(), 2, "{log}");
     assert_eq!(named[0]["sky"]["titanium-white"], 3);
+}
+
+/// A stroke 100 mm long, 20 mm below the top for each step of `row`.
+fn band(tool: &str, pigment: &str, row: u32) -> Value {
+    let y = 20 * (row + 1);
+    json!({ "passage": [{
+        "tool": tool, "pigments": { pigment: 1 }, "load": 400,
+        "strokes": [{ "points": [[50, y], [150, y]], "pressure": 1 }],
+    }] })
+}
+
+/// The line of an answer that tells what is on the brushes.
+fn brushes(answer: &Answer) -> String {
+    let line = answer.text.lines().find_map(|line| {
+        let line = line.strip_prefix("If you paint this: ").unwrap_or(line);
+        (line.starts_with("On the brushes") || line.starts_with("All your")).then_some(line)
+    });
+    line.unwrap_or_else(|| panic!("no brushes in {}", answer.text))
+        .to_owned()
+}
+
+fn hex(color: &str) -> [u8; 3] {
+    [1, 3, 5].map(|at| u8::from_str_radix(&color[at..at + 2], 16).unwrap())
+}
+
+fn furthest(a: [u8; 3], b: [u8; 3]) -> u8 {
+    a.iter().zip(b).map(|(a, b)| a.abs_diff(b)).max().unwrap()
+}
+
+#[test]
+fn a_used_brush_tints_the_next_color_and_the_preview_shows_it() {
+    let mut painter = Painter::start(20);
+    let after_blue = painter.call("paint", band("round-hog 1", "ultramarine", 0));
+    assert_eq!(
+        brushes(&after_blue),
+        "On the brushes: round-hog 1: ultramarine. The others are clean."
+    );
+
+    let white = band("round-hog 1", "titanium-white", 1);
+    let preview = painter.call("preview", white.clone());
+    let told = preview.text.split(" round-hog 1: ").nth(1).unwrap();
+    let (told, mixed) = (hex(&told[..7]), {
+        let at = told.find("not the ").unwrap() + 8;
+        hex(&told[at..at + 7])
+    });
+    assert!(told[0] + 20 < mixed[0], "blue takes red away: {told:?}");
+
+    // What was told is what the preview shows, at [100, 40] mm.
+    let picture = preview.picture.as_ref().unwrap();
+    let mut reader = png::Decoder::new(std::io::Cursor::new(picture.clone()))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let width = reader.next_frame(&mut pixels).unwrap().width as usize;
+    let at = 3 * (40 * 3 * width + 100 * 3);
+    assert!(furthest(told, pixels[at..at + 3].try_into().unwrap()) <= 1);
+
+    // And what the file and the canvas then hold.
+    let painted = painter.call("paint", white);
+    assert_eq!(brushes(&preview), brushes(&painted));
+    assert!(painted.text.contains("passage[0] starts tinted"));
+    let painting = painter.painting();
+    let last = painting.rsplit("<path").next().unwrap();
+    let stroke = last.split("stroke=\"").nth(1).unwrap();
+    assert_eq!(hex(stroke), told);
+    assert!(last.contains("b:pigments=\"titanium-white 1\""), "{last}");
+    let region = json!({ "region": { "left": 60, "top": 38, "width": 10, "height": 4 } });
+    let probed = painter.call("probe", region).text;
+    let color = hex(&probed[probed.find('#').unwrap()..]);
+    assert!(
+        furthest(color, told) < furthest(color, mixed),
+        "the canvas has {color:?}, told {told:?}, mixed {mixed:?}"
+    );
+}
+
+#[test]
+fn one_call_cleans_several_brushes() {
+    let mut painter = Painter::start(20);
+    for (row, brush) in ["round-hog 1", "round-hog 2", "flat-hog 1"]
+        .into_iter()
+        .enumerate()
+    {
+        painter.call("paint", band(brush, "ultramarine", row as u32));
+    }
+    let both = json!({ "brushes": ["round-hog 1", "flat-hog 1", "round-hog 1"] });
+    let cleaned = painter.call("clean", both);
+    assert!(
+        cleaned.text.starts_with("Cleaned 2 brushes."),
+        "{}",
+        cleaned.text
+    );
+    assert!(cleaned.text.contains("Turn 4 of 20."));
+    assert_eq!(
+        brushes(&cleaned),
+        "On the brushes: round-hog 2: ultramarine. The others are clean."
+    );
+    let painting = painter.painting();
+    assert!(painting.contains("b:brushes=\"round-hog 1, flat-hog 1\""));
+
+    for (brush, tinted) in [("round-hog 1", false), ("round-hog 2", true)] {
+        let answer = painter.call("paint", band(brush, "titanium-white", 4));
+        assert_eq!(answer.text.contains("starts tinted"), tinted, "{brush}");
+    }
+    assert!(painter.painting().contains("b:start=\"120\""));
+    let file = painter.file.to_str().unwrap();
+    assert!(run(&["validate", file]).status.success());
+
+    let before = painter.painting();
+    let mut beside = band("round-hog 2", "titanium-white", 5);
+    beside["passage"][0]["strokes"][0]["points"] = json!([[50, -40], [150, -40]]);
+    for (tool, arguments, problem) in [
+        ("clean", json!({ "brushes": [] }), "at least one"),
+        (
+            "clean",
+            json!({ "brushes": ["round-hog 1", "mop 1"] }),
+            "no brush named mop 1",
+        ),
+        ("paint", band("round-hog", "ivory-black", 5), "you have"),
+        ("paint", band("round-hog 4", "ivory-black", 5), "you have"),
+        ("paint", band("round-hog 0", "ivory-black", 5), "you have"),
+        ("paint", beside, "wholly off the canvas"),
+    ] {
+        let answer = painter.call(tool, arguments);
+        assert!(
+            answer.failed && answer.text.contains(problem),
+            "{}",
+            answer.text
+        );
+    }
+    assert_eq!(before, painter.painting());
+}
+
+#[test]
+fn without_constraints_brushes_are_always_clean() {
+    let tools = |painter: &mut Painter| painter.request("tools/list", json!({})).to_string();
+    assert!(tools(&mut Painter::start(5)).contains("\"clean\""));
+
+    let mut painter = Painter::start_with(5, &["--no-constraints"]);
+    let offered = tools(&mut painter);
+    assert!(!offered.contains("\"clean\"") && !offered.contains("round-hog 1"));
+    painter.call("paint", band("round-hog", "ultramarine", 0));
+    let painted = painter.call("paint", band("round-hog", "titanium-white", 1));
+    assert!(!painted.failed && !painted.text.contains("brushes"));
+    assert!(
+        painter
+            .call("clean", json!({ "brushes": ["round-hog 1"] }))
+            .failed
+    );
+    let painting = painter.painting();
+    assert!(!painting.contains("b:brush") && !painting.contains("b:clean"));
 }

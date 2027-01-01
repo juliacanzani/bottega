@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use bottega_engine::{Kind, Library, Renderer, STANDARD_LIGHT, VERSION, perform};
 use bottega_score::{Header, check_append_only, parse};
-use bottega_studio::{Region, Studio, look, png, serve};
+use bottega_studio::{Kit, Region, Studio, look, png, serve};
 use clap::{Parser, Subcommand};
 
 /// A local studio where AI agents paint with simulated physical media.
@@ -58,7 +58,10 @@ enum Command {
         /// Seed of everything that varies by chance
         #[arg(long, default_value_t = 1)]
         seed: u64,
-        /// Turn drying and failure off
+        /// What the painter has to work with
+        #[arg(long, default_value = KIT)]
+        kit: PathBuf,
+        /// Always clean brushes, one of each kind; drying and failure off
         #[arg(long)]
         no_constraints: bool,
         /// Folder of tool, medium, pigment, surface and light configs
@@ -103,6 +106,12 @@ enum Command {
         /// Stop the run after this many minutes
         #[arg(long, default_value_t = 120)]
         minutes: u64,
+        /// What the painter has to work with
+        #[arg(long, default_value = KIT)]
+        kit: PathBuf,
+        /// Always clean brushes, one of each kind; drying and failure off
+        #[arg(long)]
+        no_constraints: bool,
         /// The painter's instructions; give it again for each further file
         #[arg(long, default_values = ["instructions/painter.md", "instructions/painter-handbook.md"])]
         instructions: Vec<PathBuf>,
@@ -167,9 +176,13 @@ fn main() -> Result<()> {
             turns,
             medium,
             seed,
+            kit,
             no_constraints,
             configs,
-        } => studio(&file, turns, medium, seed, !no_constraints, &configs),
+        } => {
+            let kit = (!no_constraints).then_some(&*kit);
+            studio(&file, turns, medium, seed, kit, &configs)
+        }
         Command::Flow {
             file,
             style,
@@ -201,6 +214,8 @@ fn main() -> Result<()> {
             program,
             die,
             no_die,
+            kit,
+            no_constraints,
         } => run::run(&run::Order {
             prompt,
             die: (!no_die).then(|| die.unwrap_or_else(run::roll)),
@@ -211,6 +226,7 @@ fn main() -> Result<()> {
             instructions,
             runs,
             configs,
+            kit: (!no_constraints).then_some(kit),
             program,
         }),
         Command::Critique {
@@ -237,6 +253,15 @@ fn make_folder(file: &Path) -> std::io::Result<()> {
     file.parent().map_or(Ok(()), fs::create_dir_all)
 }
 
+/// The kit of a run that names no other.
+const KIT: &str = "kits/standard.toml";
+
+fn read_kit(file: &Path, library: &Library) -> Result<Kit> {
+    let text =
+        fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))?;
+    Kit::read(&text, library).map_err(|problem| anyhow::anyhow!("{}: {problem}", file.display()))
+}
+
 /// Width, height and cell of a new canvas, in meters (D49).
 const CANVAS: (f64, f64, f64) = (0.4, 0.3, 0.00015);
 
@@ -245,7 +270,7 @@ fn studio(
     turns: u32,
     medium: String,
     seed: u64,
-    constraints: bool,
+    kit: Option<&Path>,
     configs: &Path,
 ) -> Result<()> {
     // One studio lives as long as the program does.
@@ -253,19 +278,20 @@ fn studio(
     let Some(config) = library.media.get(&medium) else {
         bail!("there is no medium named {medium}");
     };
+    let kit = kit.map(|file| read_kit(file, library)).transpose()?;
     let (width, height, cell) = CANVAS;
     let header = Header {
         engine: VERSION.to_owned(),
         support: config.default_surface.clone(),
         medium,
         seed,
-        constraints,
+        constraints: kit.is_some(),
         width,
         height,
         cell,
     };
-    let used =
-        serve(Studio::create(file, header, library)?, turns).map_err(anyhow::Error::from_boxed)?;
+    let used = serve(Studio::create(file, header, library, kit)?, turns)
+        .map_err(anyhow::Error::from_boxed)?;
     eprintln!("{}: {used} of {turns} turns used", file.display());
     Ok(())
 }

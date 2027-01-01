@@ -343,8 +343,8 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Steps 1 and 2, named mixes and carry-over in the file and engine, are built; the
-rest is designed. It carries out D67 to D73 and D76. Question 20 below is
+Steps 1 to 3 are built: named mixes, carry-over in the file and engine, and the kit
+with its clean tool and tinted preview. The rest is designed. It carries out D67 to D73 and D76. Question 20 below is
 open, and its default is what gets built unless Julia says otherwise.
 
 **What the painter sees.** One new call to start with, one new tool, and small
@@ -427,7 +427,7 @@ one line on the brushes that are not clean, and say nothing of the others:
 A preview draws each stroke in the color it will really have, working forward from
 the brushes as they are, and names the strokes that are visibly off:
 
-> passage[2] on small-round-hog 2 starts tinted: #9dad92, not the #ebca9a you mixed.
+> passage[2] starts tinted by what was on small-round-hog 2: #b9bd96, not the #ebca9a you mixed.
 
 Once milestone 5 lets brushes pick paint up, a flat preview can only show the
 carry-over and will have to say so.
@@ -439,7 +439,7 @@ nothing until paint dries. The file records when it starts.
 
 - In the painting file: which brush made each mark, and each cleaning. The engine
   works out the tints from those, so a stroke's recipe stays what the painter asked
-  for, and D28 holds. See "Planned" in [docs/painting-file.md](docs/painting-file.md).
+  for, and D28 holds. See "Brushes that stay dirty" in [docs/painting-file.md](docs/painting-file.md).
 - In the run record: the kit and the tubes chosen. The suggestion was to put tubes
   and mixes in the file. They are not needed to perform it, since each mark already
   spells out its recipe in pigments.
@@ -452,8 +452,8 @@ kit with its own tubes.
 
 **With constraints off** brushes are always clean and come one of each kind, all
 tubes are there, `choose_tubes` and `clean` are not offered, and marks carry no
-brush number. The same calls give the same file and picture as today. The runner
-gets the flag too; today only `bottega studio` has it.
+brush number. The same calls give the same file and picture as today. Both
+`bottega studio` and `bottega run` take `--no-constraints`.
 
 **Engine version.** Existing files have no brush numbers, and a mark without one is
 made with a clean brush, as now. So every old painting looks the same and this is
@@ -481,7 +481,7 @@ a patch version (D52). Changing the remnant later is a minor one.
 
 What could go wrong: painters may spend turns on cleaning that they need for
 painting, or paint around the rule by using each brush for one color only. The
-trial is there to show it. Strokes wholly off the canvas will be refused, since
+trial is there to show it. Strokes wholly off the canvas are refused, since
 they would be a free way to wipe a brush.
 
 ### 5. Physics refinement

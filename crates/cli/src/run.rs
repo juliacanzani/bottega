@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use bottega_engine::STANDARD_LIGHT;
-use bottega_studio::{Call, Log};
+use bottega_studio::{Call, Kit, Log};
 use serde::Serialize;
 
 use crate::harness::{Harness, Painter, Role};
@@ -35,6 +35,8 @@ pub struct Order {
     pub instructions: Vec<PathBuf>,
     pub runs: PathBuf,
     pub configs: PathBuf,
+    /// None turns constraints off.
+    pub kit: Option<PathBuf>,
     pub program: Option<PathBuf>,
 }
 
@@ -64,6 +66,9 @@ struct Record<'a> {
     model: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     painting: Option<&'static str>,
+    /// What the painter had to work with, with constraints on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kit: Option<Kit>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -80,6 +85,13 @@ enum Outcome {
 }
 
 pub fn run(order: &Order) -> Result<()> {
+    // Read first, so that a mistake in it costs nothing.
+    let library = crate::library(&order.configs)?;
+    let kit = order
+        .kit
+        .as_ref()
+        .map(|file| crate::read_kit(file, &library))
+        .transpose()?;
     let now = jiff::ZonedDateTime::now();
     let id = now.strftime("%Y-%m-%d-%H%M%S").to_string();
     fs::create_dir_all(&order.runs)?;
@@ -98,7 +110,7 @@ pub fn run(order: &Order) -> Result<()> {
     println!("{}", folder.display());
 
     let painting = folder.join(PAINTING);
-    let studio = [
+    let mut studio = vec![
         std::env::current_exe()?.into_os_string(),
         "studio".into(),
         painting.clone().into_os_string(),
@@ -107,6 +119,10 @@ pub fn run(order: &Order) -> Result<()> {
         "--configs".into(),
         fs::canonicalize(&order.configs)?.into_os_string(),
     ];
+    match &order.kit {
+        Some(file) => studio.extend(["--kit".into(), fs::canonicalize(file)?.into_os_string()]),
+        None => studio.push("--no-constraints".into()),
+    }
     // What the painter does with the number is in its instructions.
     let prompt = match order.die {
         Some(number) => format!("{}\n\nThe die shows {number}.", order.prompt),
@@ -153,6 +169,7 @@ pub fn run(order: &Order) -> Result<()> {
         harness_version: sitting.version,
         model: sitting.model,
         painting: painted.then_some(PAINTING),
+        kit,
     };
     let text = toml::to_string(&record)?;
     fs::write(folder.join("run.toml"), &text)?;

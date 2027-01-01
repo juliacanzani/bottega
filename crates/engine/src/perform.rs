@@ -68,26 +68,17 @@ impl<'a> Performance<'a> {
         for (name, _) in &mark.pigments {
             find(&self.library.pigments, "pigment", name)?;
         }
-        let parts: f64 = mark.pigments.iter().map(|(_, parts)| parts).sum();
-        let recipe: Vec<(usize, f64)> = mark
-            .pigments
-            .iter()
-            .map(|(name, part)| (self.plane(name), part / parts))
-            .collect();
-        self.marks += 1;
-        let brush = mark.brush.map(|number| (mark.tool.clone(), number));
-        let mut load = match &brush {
-            Some(brush) => self.brushes.load(brush, tool, &recipe, mark.load),
-            None => Load {
-                volume: mark.load,
-                pigments: recipe.clone(),
-            },
+        let paint = self.brushes.take(mark, tool, self.canvas.cell);
+        let mut load = Load {
+            volume: mark.load,
+            pigments: paint
+                .iter()
+                .map(|(name, share)| (self.plane(name), *share))
+                .collect(),
         };
+        self.marks += 1;
         let seed = mix(self.seed, i64::from(self.marks));
         perform_mark(&mut self.canvas, mark, tool, self.marks, seed, &mut load);
-        if let Some(brush) = brush {
-            self.brushes.put_down(brush, recipe, load);
-        }
         Ok(())
     }
 
@@ -96,10 +87,12 @@ impl<'a> Performance<'a> {
         for (tool, _) in &cleaning.brushes {
             find(&self.library.tools, "tool", tool)?;
         }
-        for brush in &cleaning.brushes {
-            self.brushes.clean(brush);
-        }
+        self.brushes.clean(cleaning);
         Ok(())
+    }
+
+    pub fn brushes(&self) -> &Brushes {
+        &self.brushes
     }
 
     pub fn canvas(&self) -> &Canvas {
@@ -161,46 +154,72 @@ fn perform_mark(
         .control_box()
         .inflate(farthest(tool), farthest(tool));
     canvas.measure_relief(bounds, RELIEF_REACH);
-    let mut traveled = 0.0;
-    loop {
-        let position = if route.length > 0.0 {
-            traveled / route.length
-        } else {
-            0.0
+    for touch in touches(&route, mark, tool, canvas.cell) {
+        let (at, heading) = route.at(touch.traveled);
+        let pose = Pose {
+            at,
+            heading,
+            pressure: touch.pressure,
+            traveled: touch.traveled,
         };
-        let pressure = mark.pressure.at(position);
-        let step = (PRESS_SPACING * half_length(tool, pressure)).max(canvas.cell);
-        if pressure > 0.0 {
-            let (at, heading) = route.at(traveled);
-            let pose = Pose {
-                at,
-                heading,
-                pressure,
-                traveled,
-            };
-            press(tool, &pose, canvas.cell, seed, &mut footprint);
-            // A dab gives up what a stroke as long as its contact would.
-            let distance = if route.length > 0.0 {
-                step.min(route.length - traveled)
-            } else {
-                contact_length(tool, pressure)
-            };
-            let released = 1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
-            deposit(
-                canvas,
-                number,
-                load,
-                released,
-                &footprint,
-                tool.hiding_thickness,
-                &mut scratch,
-            );
-        }
-        traveled += step;
-        if traveled >= route.length {
-            break;
-        }
+        press(tool, &pose, canvas.cell, seed, &mut footprint);
+        deposit(
+            canvas,
+            number,
+            load,
+            touch.released,
+            &footprint,
+            tool.hiding_thickness,
+            &mut scratch,
+        );
     }
+}
+
+/// Share of its load that a tool still holds after a mark.
+pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
+    let route = Route::new(mark, cell);
+    touches(&route, mark, tool, cell)
+        .map(|touch| 1.0 - touch.released)
+        .product()
+}
+
+/// One press of the tool.
+struct Touch {
+    /// Distance from the start of the mark, in meters.
+    traveled: f64,
+    pressure: f64,
+    /// Share of the paint on the tool that it gives up.
+    released: f64,
+}
+
+/// The presses that make a mark, without those where the tool is lifted.
+fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> impl Iterator<Item = Touch> {
+    let length = route.length;
+    let mut next = Some(0.0);
+    std::iter::from_fn(move || {
+        loop {
+            let traveled = next?;
+            let position = if length > 0.0 { traveled / length } else { 0.0 };
+            let pressure = mark.pressure.at(position);
+            let step = (PRESS_SPACING * half_length(tool, pressure)).max(cell);
+            next = Some(traveled + step).filter(|&further| further < length);
+            if pressure > 0.0 {
+                // A dab gives up what a stroke as long as its contact would.
+                let distance = if length > 0.0 {
+                    step.min(length - traveled)
+                } else {
+                    contact_length(tool, pressure)
+                };
+                let released =
+                    1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
+                return Some(Touch {
+                    traveled,
+                    pressure,
+                    released,
+                });
+            }
+        }
+    })
 }
 
 /// A path as straight pieces, measured by distance along it.
