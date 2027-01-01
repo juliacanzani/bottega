@@ -20,6 +20,9 @@ pub struct Call {
     pub failed: bool,
     /// Time the studio took to answer.
     pub seconds: f64,
+    /// Mixes a painted passage named, as the painter wrote them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixes: Option<serde_json::Value>,
 }
 
 /// A painting's log, held by its studio for as long as the studio runs.

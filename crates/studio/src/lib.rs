@@ -5,6 +5,7 @@
 //! [`serve`] puts it on stdin and stdout and keeps the budget.
 
 mod log;
+mod mixes;
 mod passage;
 mod server;
 mod studio;
