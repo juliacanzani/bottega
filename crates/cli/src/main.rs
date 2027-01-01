@@ -1,7 +1,9 @@
+mod flow;
 mod harness;
 mod run;
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -57,6 +59,21 @@ enum Command {
         /// Turn drying and failure off
         #[arg(long)]
         no_constraints: bool,
+        /// Folder of tool, medium, pigment, surface and light configs
+        #[arg(long, default_value = "configs")]
+        configs: PathBuf,
+    },
+    /// Make a painting of strokes that follow a flow field, and its picture
+    Flow {
+        /// The painting file to create. The picture goes beside it
+        file: PathBuf,
+        #[arg(long, value_enum, default_value_t)]
+        style: flow::Style,
+        #[command(flatten)]
+        changes: flow::Changes,
+        /// Write the painting file only
+        #[arg(long)]
+        no_picture: bool,
         /// Folder of tool, medium, pigment, surface and light configs
         #[arg(long, default_value = "configs")]
         configs: PathBuf,
@@ -121,6 +138,24 @@ fn main() -> Result<()> {
             no_constraints,
             configs,
         } => studio(&file, turns, medium, seed, !no_constraints, &configs),
+        Command::Flow {
+            file,
+            style,
+            changes,
+            no_picture,
+            configs,
+        } => {
+            let text = flow::painting(style, &changes, &library(&configs)?)?;
+            fs::File::create_new(&file)
+                .and_then(|mut f| f.write_all(text.as_bytes()))
+                .with_context(|| format!("cannot create {}", file.display()))?;
+            println!("{}", file.display());
+            if no_picture {
+                return Ok(());
+            }
+            let picture = file.with_extension("png");
+            render(&file, &picture, STANDARD_LIGHT, None, None, &configs)
+        }
         Command::Run {
             prompt,
             turns,

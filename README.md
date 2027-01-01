@@ -36,8 +36,15 @@ are in [instructions/painter.md](instructions/painter.md).
 ## Test paintings
 
 `examples/flow-*.svg` are generated paintings with many long, overlapping strokes,
-for comparing pictures before and after a change to the engine. To write them
-again: `cargo run --release -p bottega-engine --example flow_field`.
+for comparing pictures before and after a change to the engine. To make your own:
+
+```sh
+cargo run --release -- flow out/waves.svg --style long --seed 42 --swirl 90 \
+  --color "burnt-sienna 1" --color "phthalo-blue 1, titanium-white 3"
+```
+
+It writes the painting and its picture. Styles are `long`, `short` and `angular`;
+`flow --help` lists the rest.
 
 ## The studio
 

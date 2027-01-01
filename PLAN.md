@@ -233,8 +233,8 @@ Read first: `research/agent-loop.md` in full.
 
 ### Side step: flow-field test paintings
 
-Built. A generator, `crates/engine/examples/flow_field.rs`, turns noise fields
-into three ordinary painting files: `examples/flow-long.svg` (long curves of
+Built. `bottega flow` turns noise fields into ordinary painting files. Three are
+kept: `examples/flow-long.svg` (long curves of
 close colors), `flow-short.svg` (short strokes, strong colors meeting) and
 `flow-angular.svg` (directions in steps). The same seed gives the same file. It
 is a tool for us and not part of the studio.

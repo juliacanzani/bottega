@@ -159,6 +159,7 @@ dependencies = [
  "bottega-studio",
  "clap",
  "jiff",
+ "kurbo",
  "png",
  "pollster",
  "serde",

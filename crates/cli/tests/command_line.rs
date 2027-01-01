@@ -81,6 +81,34 @@ fn a_light_changes_the_picture_and_not_the_painting() {
 }
 
 #[test]
+fn flow_paintings_come_out_as_they_were_kept() {
+    let folder = tempfile::tempdir().unwrap();
+    // All but the header, which names the engine version.
+    let marks = |text: &str| text.split_once("<rect").unwrap().1.to_owned();
+    for style in ["long", "short", "angular"] {
+        let file = folder.path().join(style);
+        let flow = |extra: &[&str]| {
+            let mut arguments = vec!["flow", file.to_str().unwrap(), "--style", style];
+            arguments.push("--no-picture");
+            arguments.extend(extra);
+            bottega(&arguments)
+        };
+        assert!(flow(&[]).status.success());
+        let kept = repository().join(format!("examples/flow-{style}.svg"));
+        let (made, kept) = (fs::read_to_string(&file), fs::read_to_string(kept));
+        assert!(
+            marks(&made.unwrap()) == marks(&kept.unwrap()),
+            "{style} changed"
+        );
+
+        assert!(!flow(&[]).status.success(), "it wrote over a painting");
+        fs::remove_file(&file).unwrap();
+        let unknown = flow(&["--color", "mauve 1"]);
+        assert!(String::from_utf8_lossy(&unknown.stderr).contains("no pigment named mauve"));
+    }
+}
+
+#[test]
 fn validate_accepts_growth_and_refuses_an_edit() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("edited.svg");
