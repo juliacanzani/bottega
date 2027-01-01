@@ -34,7 +34,8 @@ pub struct Order {
     pub model: Option<String>,
     /// Longest the run may take.
     pub limit: Duration,
-    pub instructions: PathBuf,
+    /// Files the painter is given as one, in this order.
+    pub instructions: Vec<PathBuf>,
     pub runs: PathBuf,
     pub configs: PathBuf,
     pub program: Option<PathBuf>,
@@ -97,8 +98,14 @@ pub fn run(order: &Order) -> Result<()> {
     fs::create_dir(&folder).with_context(|| format!("cannot create {}", folder.display()))?;
     // Kept with the run, since their wording may change between runs.
     let instructions = folder.join("instructions.md");
-    fs::copy(&order.instructions, &instructions)
-        .with_context(|| format!("cannot read {}", order.instructions.display()))?;
+    let parts: Vec<String> = order
+        .instructions
+        .iter()
+        .map(|file| {
+            fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))
+        })
+        .collect::<Result<_>>()?;
+    fs::write(&instructions, parts.join("\n"))?;
     println!("{}", folder.display());
 
     let painting = folder.join(PAINTING);

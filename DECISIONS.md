@@ -69,6 +69,8 @@ Last updated 2027-01-01.
 | 59 | A third brush, a 4 mm round, for detail, thin lines and edges, after a painter left a face blank because its smallest brush was too wide. Changes decision 55. | Julia agreed |
 | 60 | Painters are asked to file a note whenever the tools make them leave something out or settle for less, not only when a tool is at fault. | Julia agreed |
 | 61 | By default a run rolls a twelve-sided die: the painter lists twelve ideas and paints the one with that number. The number can be set or the die left out. Without it, paintings of an open prompt share one idea. | Julia agreed |
+| 62 | Pigments come from measured Michael Harding oils and not by eye, with a scattering value for each of the three bands. | Julia agreed |
+| 63 | Painters get Julia's handbook on painting beside the instructions about the studio. Changes to its wording go to her first. | Julia agreed |
 
 ## Open
 

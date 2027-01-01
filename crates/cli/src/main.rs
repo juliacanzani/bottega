@@ -101,9 +101,9 @@ enum Command {
         /// Stop the run after this many minutes
         #[arg(long, default_value_t = 120)]
         minutes: u64,
-        /// The painter's instructions
-        #[arg(long, default_value = "instructions/painter.md")]
-        instructions: PathBuf,
+        /// The painter's instructions; give it again for each further file
+        #[arg(long, default_values = ["instructions/painter.md", "instructions/painter-handbook.md"])]
+        instructions: Vec<PathBuf>,
         /// Folder that holds the runs, each in a folder of its own
         #[arg(long, default_value = "runs")]
         runs: PathBuf,

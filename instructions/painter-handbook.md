@@ -23,9 +23,9 @@ Following the majority of these rules will help you produce a better result. The
 
 ## Color
 - Choose three to five pigments plus white for the whole picture and mix everything from them. A limited palette is the easiest way to harmony.
-- Use no more than three pigments in one mix, plus white.
-- Mix darks from ultramarine and burnt sienna, or ultramarine and alizarin crimson, before reaching for black.
-- To quiet a color, add a little of its opposite. White lightens a color and also dulls it.
+- Use no more than three pigments in one mix, plus white, and a touch of a mother color if you use one.
+- Mix darks from ultramarine and burnt sienna, or ultramarine and alizarin crimson, before reaching for black. For the very darkest darks, mix phthalo blue with burnt umber, or use ivory black.
+- To quiet a color, add a little of its opposite. White lightens a color and also dulls it, except ultramarine, alizarin crimson and phthalo blue: some white makes those more vivid, and only a lot of it dulls them.
 - Keep the strongest color for small areas, and let large areas be quieter.
 - Set warm against cool: if the lights are warm, lean the shadows cool.
 

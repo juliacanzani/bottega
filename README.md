@@ -56,6 +56,10 @@ To have an agent paint:
 cargo run --release -- run "A red barn in snow" --turns 40
 ```
 
+The painter first lists twelve ideas, and the roll of a die decides which one it
+paints; `--die 3` picks the number yourself and `--no-die` leaves the choice to
+the painter.
+
 The run's folder, in `runs/`, ends up with the painting file, the picture, the
 painter's notes and a record of the run. The agent is Claude Code, which must
 be installed and signed in to a subscription; a run stops before it would cost
@@ -75,7 +79,8 @@ paintings.
 fluid simulation, pigment and color data, surfaces, existing painting engines,
 and painting craft. They record what each source says and how far it was read,
 without recommendations. What painters are told is in
-[instructions/](instructions/).
+[instructions/](instructions/): `painter.md` on the studio and
+`painter-handbook.md` on painting.
 
 ## License and credits
 

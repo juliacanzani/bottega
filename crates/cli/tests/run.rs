@@ -123,6 +123,12 @@ fn a_painter_that_finishes_early_leaves_a_whole_run() {
     ] {
         assert!(run.folder.join(file).exists(), "{file} is missing");
     }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let given = fs::read_to_string(run.folder.join("instructions.md")).unwrap();
+    for file in ["painter.md", "painter-handbook.md"] {
+        let text = fs::read_to_string(root.join("instructions").join(file)).unwrap();
+        assert!(given.contains(&text), "{file} was not handed over whole");
+    }
     let said = fs::read_to_string(run.folder.join("transcript.jsonl")).unwrap();
     assert!(said.contains("HOME="), "{said}");
     assert!(!said.contains("must not reach"), "a paid key was passed on");
