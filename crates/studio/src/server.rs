@@ -25,13 +25,14 @@ use tokio::sync::Mutex;
 use crate::kit::numbered;
 use crate::log::Call;
 use crate::passage::{Passage, names};
-use crate::studio::{Clean, Look, Note, Probe, Studio, Tubes, Wait};
+use crate::studio::{Clean, Look, Note, Probe, Studio, Try, Tubes, Wait};
 use crate::view::png;
 
 /// How many of the last turns carry a warning.
 const WARNED_TURNS: u32 = 3;
-/// The one tool that costs no turn.
+/// The tools that cost no turn: the painter thinking (D56, D79).
 const PREVIEW: &str = "preview";
+const MIX: &str = "mix";
 const CHOOSE: &str = "choose_tubes";
 
 /// Serves the studio on stdin and stdout until the client leaves. Returns the
@@ -106,8 +107,8 @@ impl Session {
         result
     }
 
-    /// Any call but a preview costs one turn, whatever comes of it, until none
-    /// are left (D13, D56).
+    /// Any call but a preview or a look at mixes costs one turn, whatever comes
+    /// of it, until none are left (D13, D56, D79).
     fn answer(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         if self.finished {
             return refusal("The painting is finished. Nothing was changed.");
@@ -118,7 +119,7 @@ impl Session {
                 self.turns
             ));
         }
-        let free = name == PREVIEW;
+        let free = [PREVIEW, MIX].contains(&name);
         self.used += u32::from(!free);
         let (mut content, failed) = match self.run(name, arguments) {
             Ok(Reply::Text(text)) => (vec![ContentBlock::text(text)], false),
@@ -128,13 +129,18 @@ impl Session {
                 (vec![image, ContentBlock::text(caption)], false)
             }
             Err(problem) => {
-                let text = format!("{name} did nothing: {problem}");
+                let missing = if [PREVIEW, MIX, "look"].contains(&name) {
+                    " There is no picture."
+                } else {
+                    ""
+                };
+                let text = format!("{name} did nothing: {problem}.{missing}");
                 (vec![ContentBlock::text(text)], true)
             }
         };
         let progress = self.progress();
         content.push(ContentBlock::text(if free {
-            format!("Previews are free. {progress}")
+            format!("This was free. {progress}")
         } else {
             progress
         }));
@@ -151,6 +157,7 @@ impl Session {
         match name {
             "paint" => studio.paint(read(arguments)?).map(Reply::Text),
             PREVIEW => studio.preview(read(arguments)?).map(picture),
+            MIX => studio.mix(read(arguments)?).map(picture),
             "look" => studio.look(&read(arguments)?).map(picture),
             "probe" => studio.probe(&read(arguments)?).map(Reply::Text),
             CHOOSE => studio.choose_tubes(&read(arguments)?).map(Reply::Text),
@@ -225,7 +232,7 @@ fn instructions(studio: &Studio, turns: u32) -> String {
     format!(
         "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
          millimeters from the top left corner. Paint stays once it is down: there is no undo. \
-         You have {turns} turns. Every call to a tool is one, except preview, which is free. \
+         You have {turns} turns. Every call to a tool is one, except preview and mix, which are free. \
          You may finish at any time.{}",
         header.medium,
         header.width * 1e3,
@@ -292,6 +299,12 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             "See a flat picture of the painting with a draft passage on top, without painting \
              it: a quick way to check that shapes and edges land where you mean them to. It is free \
              and costs no turn. Takes the same passage as paint."
+                .to_owned(),
+        ),
+        tool::<Try>(
+            MIX,
+            "See mixes before you paint with them: each thick, and as a thin film over the bare \
+             canvas and over black, with its colors in numbers. Costs no turn and keeps nothing."
                 .to_owned(),
         ),
         tool::<Look>(

@@ -1,5 +1,6 @@
 //! One painting being worked on: its file, its canvas and its clock.
 
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -16,14 +17,21 @@ use serde::{Deserialize, Serialize};
 
 use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
-use crate::mixes::Mixes;
-use crate::passage::{Passage, names};
-use crate::view::{self, Region};
+use crate::mixes::{Mixes, Recipe};
+use crate::passage::{LEFT_OUT, Passage, names, without_empty};
+use crate::view::{self, Region, Swatch};
 
 /// Longest side of a picture the painter is shown, in pixels.
 const LONGEST: u32 = 1200;
 /// Time it takes to clean one brush, in seconds of paint time. By eye.
 const CLEANING: f64 = 60.0;
+/// Mixes shown in one picture.
+const MOST_SWATCHES: usize = 12;
+/// Thickness of a thin film in meters. By eye: at four times this, most mixes
+/// already hide what is beneath them.
+const THIN: f64 = 5e-6;
+/// What thin films are shown over besides the bare canvas.
+const DARK: [u8; 3] = [0x1c, 0x1b, 0x1a];
 /// Longest single wait, in minutes: a year.
 const LONGEST_WAIT: f64 = 525_600.0;
 
@@ -106,6 +114,15 @@ pub struct Note {
     /// missing, or something they kept you from doing.
     #[serde(default)]
     pub tool_problem: bool,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Try {
+    /// Up to 12 mixes to see, each with its paints and their parts by volume,
+    /// such as {"sky": {"titanium-white": 6, "ultramarine": 1}}. They may be
+    /// made from one another and from mixes you have painted with.
+    pub mixes: BTreeMap<String, Recipe>,
 }
 
 /// A painting with a passage at its end, and how things would then stand.
@@ -242,6 +259,48 @@ impl Studio {
             },
         );
         Ok((picture, caption))
+    }
+
+    /// Mixes as they look thick, and thin over light and dark. None is kept.
+    pub fn mix(&self, mut asked: Try) -> Result<(Picture, String), String> {
+        if !(1..=MOST_SWATCHES).contains(&asked.mixes.len()) {
+            return Err(format!("name from 1 to {MOST_SWATCHES} mixes"));
+        }
+        let empty: usize = asked.mixes.values_mut().map(without_empty).sum();
+        let tubes = self.tubes()?;
+        let mixes = self.mixes.with(&asked.mixes, self.library, tubes)?;
+        let ground = self.library.surfaces[&self.header.support].color.srgb;
+        let mut swatches = Vec::new();
+        let mut list = String::new();
+        for (index, name) in asked.mixes.keys().enumerate() {
+            let paint = BTreeMap::from([(name.clone(), 1.0)]);
+            let pigments: Vec<_> = mixes
+                .pigments(&paint, self.library, tubes)?
+                .into_iter()
+                .collect();
+            let thin = |backing| self.library.film_color(&pigments, THIN, backing);
+            let swatch = Swatch {
+                thick: self.library.mixture_color(&pigments),
+                over_light: thin(ground),
+                over_dark: thin(DARK),
+            };
+            list.push_str(&format!(
+                "\n{}. {name}: {} thick; thin, {} over the bare canvas and {} over black",
+                index + 1,
+                kit::hex(swatch.thick),
+                kit::hex(swatch.over_light),
+                kit::hex(swatch.over_dark)
+            ));
+            swatches.push(swatch);
+        }
+        let caption = format!(
+            "Your mixes, numbered in rows of {} from the top left. In each, the upper part is thick paint. \
+             The lower part is a very thin film, as a nearly empty brush leaves: on the left over the \
+             bare canvas, on the right over black. Nothing was painted or kept.{list}{}",
+            view::ACROSS,
+            if empty > 0 { LEFT_OUT } else { "" }
+        );
+        Ok((view::swatches(&swatches), caption))
     }
 
     pub fn look(&self, look: &Look) -> Result<(Picture, String), String> {
@@ -391,11 +450,8 @@ impl Studio {
     /// The painting with a passage at its end.
     fn with(&self, passage: &Passage) -> Result<Draft, String> {
         let (header, library) = (&self.header, self.library);
-        let kit = self.kit.as_ref().map(|kit| (kit, &*self.tubes));
-        if kit.is_some() && self.tubes.is_empty() {
-            return Err("you have no paint yet; choose your tubes first, with choose_tubes".into());
-        }
-        let tubes = kit.map(|(_, tubes)| tubes);
+        let tubes = self.tubes()?;
+        let kit = self.kit.as_ref().zip(tubes);
         let mixes = self.mixes.with(&passage.mixes, library, tubes)?;
         let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
         let mut brushes = self.performance.brushes().clone();
@@ -427,6 +483,17 @@ impl Studio {
             brushes,
             tints,
         })
+    }
+
+    /// The tubes the painter has to keep to, if it had to choose some.
+    fn tubes(&self) -> Result<Option<&[String]>, String> {
+        match self.kit {
+            Some(_) if self.tubes.is_empty() => {
+                Err("you have no paint yet; choose your tubes first, with choose_tubes".to_owned())
+            }
+            Some(_) => Ok(Some(&self.tubes)),
+            None => Ok(None),
+        }
     }
 
     /// A line on the brushes, if they are ever dirty.

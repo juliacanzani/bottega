@@ -215,7 +215,7 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
          You may finish at any time.",
         "Turn 5 of 6. Warning: 1 turn left, then the painting stands as it is. \
          You may finish at any time.",
-        "Previews are free. Turn 5 of 6. Warning: 1 turn left, then the painting stands as it \
+        "This was free. Turn 5 of 6. Warning: 1 turn left, then the painting stands as it \
          is. You may finish at any time.",
         "Turn 6 of 6. That was the last turn. The painting stands as it is.",
     ];
@@ -721,4 +721,62 @@ fn slips_that_can_only_mean_one_thing_do_not_cost_a_passage() {
         assert!(painter.call("paint", wrong).failed, "{pointer} {value}");
     }
     assert!(painter.painting() == painting);
+}
+
+#[test]
+fn mixes_can_be_seen_for_nothing() {
+    let mut painter = Painter::start(5);
+    let before = painter.painting();
+    let asked = json!({ "mixes": {
+        "deep": { "ultramarine": 1, "ivory-black": 0 },
+        "sky": { "titanium-white": 6, "deep": 1 },
+    } });
+    let shown = painter.call("mix", asked);
+    assert!(!shown.failed, "{}", shown.text);
+    assert!(shown.text.contains("This was free. Turn 1 of 5."));
+    assert!(shown.text.contains("0 parts were left out"));
+    assert!(painter.painting() == before);
+
+    // Two swatches of 180 pixels with 12 around them. The numbers told are
+    // the colors drawn.
+    let mut reader = png::Decoder::new(std::io::Cursor::new(shown.picture.unwrap()))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let frame = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((frame.width, frame.height), (396, 204));
+    let sky = shown.text.split(" sky: ").nth(1).unwrap();
+    let told: Vec<[u8; 3]> = sky
+        .split('#')
+        .skip(1)
+        .take(3)
+        .map(|c| hex(&format!("#{c}")))
+        .collect();
+    for (told, (x, y)) in told.iter().zip([(290, 50), (210, 150), (380, 150)]) {
+        let at = 3 * (y * frame.width as usize + x);
+        assert_eq!(told[..], pixels[at..at + 3]);
+    }
+    let [thick, over_light, over_dark] = told[..] else {
+        panic!("{sky}")
+    };
+    assert!(
+        over_light[1] > thick[1] && thick[1] > over_dark[1],
+        "{told:?}"
+    );
+
+    // Nothing is kept, and only the painter's own paints can be tried.
+    let sky = json!({ "mixes": { "pale": { "sky": 1 } } });
+    assert!(painter.call("mix", sky).failed);
+    let red = json!({ "mixes": { "rose": { "cadmium-red": 1 } } });
+    assert!(
+        painter
+            .call("mix", red)
+            .text
+            .contains("no tube or mix named cadmium-red")
+    );
+    assert!(painter.call("mix", json!({ "mixes": {} })).failed);
+    let many: serde_json::Map<_, _> = (0..13)
+        .map(|n| (format!("m{n}"), json!({ "ultramarine": 1 })))
+        .collect();
+    assert!(painter.call("mix", json!({ "mixes": many })).failed);
 }
