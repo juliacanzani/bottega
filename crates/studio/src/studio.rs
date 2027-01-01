@@ -91,7 +91,8 @@ struct NoteLine<'a> {
 }
 
 impl Studio {
-    /// Starts a painting in a new file. Refuses one that exists.
+    /// Starts a painting in a new file, making its folder if need be. Refuses a
+    /// file that exists.
     pub fn create(
         file: &Path,
         header: Header,
@@ -103,7 +104,9 @@ impl Studio {
         let header = parse(&text)?.header;
         let notes = notes_path(file);
         for (path, content) in [(&notes, ""), (&file.to_owned(), &text)] {
-            File::create_new(path)
+            path.parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| File::create_new(path))
                 .and_then(|mut f| f.write_all(content.as_bytes()))
                 .map_err(|error| OpenError::Create {
                     path: path.display().to_string(),

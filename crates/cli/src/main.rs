@@ -153,7 +153,8 @@ fn main() -> Result<()> {
             configs,
         } => {
             let text = flow::painting(style, &changes, &library(&configs)?)?;
-            fs::File::create_new(&file)
+            make_folder(&file)
+                .and_then(|()| fs::File::create_new(&file))
                 .and_then(|mut f| f.write_all(text.as_bytes()))
                 .with_context(|| format!("cannot create {}", file.display()))?;
             println!("{}", file.display());
@@ -189,6 +190,11 @@ fn main() -> Result<()> {
         }),
         Command::Validate { file, since } => validate(&file, since.as_deref()),
     }
+}
+
+/// Makes the folder a file is to go in, if it is not there.
+fn make_folder(file: &Path) -> std::io::Result<()> {
+    file.parent().map_or(Ok(()), fs::create_dir_all)
 }
 
 /// Width, height and cell of a new canvas, in meters (D49).
@@ -283,7 +289,9 @@ fn render(
     let ready = Instant::now();
     let picture = look(&renderer, &canvas, medium, light, area, longest)?;
     let lit = ready.elapsed();
-    fs::write(out, png(&picture)).with_context(|| format!("cannot write {}", out.display()))?;
+    make_folder(out)
+        .and_then(|()| fs::write(out, png(&picture)))
+        .with_context(|| format!("cannot write {}", out.display()))?;
 
     println!("{}", out.display());
     println!(
