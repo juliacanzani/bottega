@@ -15,9 +15,9 @@ plan and no recommendations.
 | [other-media.md](other-media.md) | Graphite, charcoal, pastel, ink, woodblock and relief printing, lithography: physical process and simulation work | 42,500 |
 | [engines.md](engines.md) | Ten open-source paint engines read at code level, including four with agent interfaces | 19,700 |
 | [agent-loop.md](agent-loop.md) | Models drawing and painting through tools with visual feedback; stroke planning; model judges of artwork | 26,100 |
-| [pigment-and-liquid.md](pigment-and-liquid.md) | Pigment particles in a liquid: viscosity against solids fraction, pigment volume concentration, how artists change the ratio, drying and curing, particle motion in a drying film | 6,300 |
-| [particles-in-porous-surfaces.md](particles-in-porous-surfaces.md) | A particle-laden liquid meeting a porous surface: wicking, filtration, pore structure, sizing, pressure-driven penetration, spread, staining | 6,100 |
-| [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 5,600 |
+| [pigment-and-liquid.md](pigment-and-liquid.md) | Pigment particles in a liquid: viscosity against solids fraction, pigment volume concentration, how artists change the ratio, drying and curing, particle motion in a drying film | 6,700 |
+| [particles-in-porous-surfaces.md](particles-in-porous-surfaces.md) | A particle-laden liquid meeting a porous surface: wicking, filtration, pore structure, sizing, pressure-driven penetration, spread, staining | 6,600 |
+| [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.
