@@ -6,3 +6,4 @@ groove_spacing = 0.0006 # the brushmark spacing measured on a Van Gogh
 groove_depth = 0.75
 release_length = 0.15
 hiding_thickness = 6.0e-5
+remnant = 0.02          # no measurement was found

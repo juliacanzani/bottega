@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use bottega_engine::{Picture, Shape};
+use bottega_engine::{Picture, Shape, full_load};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -241,9 +241,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                 },
                 tool.width * 1e3,
                 tool.width * tool.light_touch * 1e3,
-                // The thickness a full load is laid at, 0.1 mm, over the area
-                // the brush empties on. In microliters.
-                1.0e-4 * tool.width * tool.release_length * 1e9,
+                full_load(tool) * 1e9,
             )
         })
         .collect();

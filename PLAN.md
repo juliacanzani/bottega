@@ -343,8 +343,9 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Step 1, named mixes, is built; the rest is designed. It carries out D67 to D73. Questions 19 and 20 below are
-open, and the defaults there are what gets built unless Julia says otherwise.
+Steps 1 and 2, named mixes and carry-over in the file and engine, are built; the
+rest is designed. It carries out D67 to D73 and D76. Question 20 below is
+open, and its default is what gets built unless Julia says otherwise.
 
 **What the painter sees.** One new call to start with, one new tool, and small
 changes to paint. Everything else stays.
@@ -387,8 +388,8 @@ only 8 to 20% of its paint. If all the rest stayed, a new color would hardly sho
 The remnant is the one made-up number. The research notes describe brushes that
 carry old paint (`research/brush.md`, 7.1, 8.3 and 8.4) but none gives a measured
 amount; the nearest is a painting program that refills its brush by 5% per stamp.
-Default, by eye: a remnant of 5% of the brush's full load (0.1 mm thick over its
-width and release length), as a value in each tool's config.
+The remnant is 2% of the brush's full load (0.1 mm thick over its width and release
+length), chosen by eye from pictures (D76), as a value in each tool's config.
 
 Small amounts matter a great deal, because dark pigments are strong:
 
@@ -594,8 +595,7 @@ keeps its number and points at its decision.
 16. **Does choosing tubes cost a turn, and how many may be chosen?** Answered: D72.
 17. **Can the painter add a tube later?** Answered: D72.
 18. **What is in the starting kit?** Answered: D73.
-19. **How much old paint stays on a brush given a new color?** Default: 5% of a full
-   load, by eye, settled when Julia has seen step 2's pictures.
+19. **How much old paint stays on a brush given a new color?** Answered: D76.
 20. **Do runs with constraints off get named mixes?** They are a help and not a
    constraint, and leaving them out would make the two kinds of run differ in two
    ways at once. Default: yes, as an option that changes nothing when unused.

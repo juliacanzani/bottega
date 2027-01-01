@@ -44,10 +44,11 @@ mean pressure. The studio's own preview follows the pressure along the mark
 instead, so it can show a tapering mark's true edges. The validator does not compare them, because it does not read
 configs.
 
-## Planned: brushes that stay dirty
+## Brushes that stay dirty
 
-Not built yet; the design is in [PLAN.md](../PLAN.md), under "a kit, a palette and
-dirty brushes". Two additions. Files without them stay valid and look the same.
+Two optional additions, since engine 0.5.1. Files without them stay valid and look
+the same. The studio does not write them yet; the design is in
+[PLAN.md](../PLAN.md), under "a kit, a palette and dirty brushes".
 
 A mark may say which brush made it, out of several of one kind:
 
@@ -68,8 +69,8 @@ Cleaning is an element of its own, between the marks. Plain SVG viewers skip it.
 
 The engine keeps what is on each numbered brush and works out the tint of every
 load. `b:pigments` therefore holds what the painter mixed, not what reached the
-canvas, and `b:load` the whole load, old paint included. `stroke` shows the tinted
-color at the start of the mark. A mark without `b:brush` is made with a clean brush.
+canvas, and `b:load` the whole load, old paint included. `stroke` will show the
+tinted color at the start of the mark. A mark without `b:brush` is made with a clean brush.
 
 Either every mark has a `b:brush` or none does, and with `b:constraints="off"` none
 may. Times may not run backwards across marks and cleanings together.
