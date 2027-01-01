@@ -24,7 +24,7 @@ use tokio::sync::Mutex;
 
 use crate::kit::numbered;
 use crate::log::Call;
-use crate::passage::{Passage, names};
+use crate::passage::{Sent, names};
 use crate::studio::{Clean, Look, Note, Probe, Studio, Try, Tubes, Wait};
 use crate::view::png;
 
@@ -89,17 +89,18 @@ impl Session {
     fn call(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         let started = Instant::now();
         let refused = self.finished || self.used >= self.turns;
-        let mixes = arguments.get("mixes").cloned();
         let tubes = arguments.get("tubes").cloned();
         let result = self.answer(name, arguments);
         let failed = result.is_error == Some(true);
+        let named = self.studio.named();
+        let mixes = (name == "paint" && !failed && !named.is_empty()).then(|| named.clone());
         self.studio.log(&Call {
             turn: self.used,
             tool: name.to_owned(),
             refused,
             failed,
             seconds: started.elapsed().as_secs_f64(),
-            mixes: mixes.filter(|_| name == "paint" && !failed),
+            mixes,
             tubes: tubes
                 .filter(|_| name == CHOOSE && !failed)
                 .and_then(|tubes| serde_json::from_value(tubes).ok()),
@@ -287,14 +288,14 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         },
     );
     let mut tools = vec![
-        tool::<Passage>(
+        tool::<Sent>(
             "paint",
             format!(
                 "Paint a passage: any number of strokes, in order. It cannot be undone. If any \
                  stroke is invalid, none are painted. {passage}"
             ),
         ),
-        tool::<Passage>(
+        tool::<Sent>(
             PREVIEW,
             "See a flat picture of the painting with a draft passage on top, without painting \
              it: a quick way to check that shapes and edges land where you mean them to. It is free \

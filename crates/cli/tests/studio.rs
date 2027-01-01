@@ -466,7 +466,7 @@ fn a_named_mix_works_like_a_pigment() {
         .filter(|mixes| mixes.as_object().is_some_and(|m| !m.is_empty()))
         .collect();
     assert_eq!(named.len(), 2, "{log}");
-    assert_eq!(named[0]["sky"]["titanium-white"], 3);
+    assert_eq!(named[0]["sky"]["titanium-white"], 3.0);
 }
 
 /// A stroke 100 mm long, 20 mm below the top for each step of `row`.
@@ -812,4 +812,61 @@ fn a_look_can_leave_out_color_or_detail() {
     );
     assert!(steepest(&squint) * 4 < steepest(&plain));
     assert!(painter.call("look", json!({ "as": "mirror" })).failed);
+}
+
+#[test]
+fn groups_of_the_last_preview_can_be_used_again() {
+    let again = |numbers: &[usize]| json!({ "previewed": numbers });
+    let group = |pigments: Value, y: u32| {
+        json!({
+            "tool": "round-hog 1", "pigments": pigments, "load": 100,
+            "strokes": [{ "points": [[50, y], [90, y]], "pressure": 1 }],
+        })
+    };
+    let (sea, sand, wrong) = (
+        group(json!({ "sea": 1 }), 50),
+        group(json!({ "yellow-ochre": 1 }), 90),
+        group(json!({ "mauve": 1 }), 130),
+    );
+    let mixes = json!({ "sea": { "ultramarine": 1, "titanium-white": 1 } });
+
+    let mut painter = Painter::start(9);
+    let early = painter.call("paint", json!({ "passage": [again(&[0])] }));
+    assert!(early.failed && early.text.contains("no preview yet"));
+
+    // Even a preview that failed is remembered, mixes and all.
+    let draft = json!({ "mixes": mixes, "passage": [sea, wrong, sand] });
+    assert!(painter.call("preview", draft).failed);
+    let fixed = painter.call("preview", json!({ "passage": [again(&[2, 0])] }));
+    assert!(!fixed.failed, "{}", fixed.text);
+    assert!(fixed.text.contains("Its groups, 0 to 1,"));
+    let beyond = painter.call("paint", json!({ "passage": [again(&[2])] }));
+    assert!(beyond.failed && beyond.text.contains("no group 2; the last preview had 2"));
+
+    // The same as writing it out.
+    let paint = json!({ "passage": [again(&[0, 1]), group(json!({ "sea": 1 }), 170)] });
+    assert!(!painter.call("paint", paint).failed);
+    let mut other = Painter::start(9);
+    let in_full =
+        json!({ "mixes": mixes, "passage": [sand, sea, group(json!({ "sea": 1 }), 170)] });
+    assert!(!other.call("paint", in_full).failed);
+    let marks = |painting: String| painting.split_once("<path").unwrap().1.to_owned();
+    assert_eq!(marks(painter.painting()), marks(other.painting()));
+    let log = fs::read_to_string(painter.file.with_extension("calls.jsonl")).unwrap();
+    assert!(log.lines().last().unwrap().contains("\"sea\""), "{log}");
+
+    // A new recipe changes the color of groups used again.
+    let deeper = json!({ "mixes": { "sea": { "ultramarine": 1 } }, "passage": [again(&[1])] });
+    assert!(!painter.call("paint", deeper).failed);
+    let painting = painter.painting();
+    let last = painting.rsplit("<path").next().unwrap();
+    assert!(last.contains("b:pigments=\"ultramarine 1\""), "{last}");
+
+    let odd = json!({ "passage": [{ "tool": "round-hog 1", "load": 100, "strokes": [] }] });
+    assert!(
+        painter
+            .call("paint", odd)
+            .text
+            .contains("missing field `pigments`")
+    );
 }

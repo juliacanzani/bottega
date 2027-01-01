@@ -7,6 +7,7 @@ use std::process::Command;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD as BASE64;
+use serde::Serialize;
 use serde_json::Value;
 
 #[derive(Debug, Clone, Copy, Default, clap::ValueEnum)]
@@ -63,7 +64,42 @@ pub enum Event {
     Trouble(String),
 }
 
+/// What a harness says its model has used.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Tokens {
+    /// All of the below.
+    pub total: u64,
+    pub written: u64,
+    pub read: u64,
+    /// Read again from the harness's cache, at each step.
+    pub read_again: u64,
+}
+
+/// What a part has taken so far.
+#[derive(Debug, Default)]
+pub struct Use {
+    /// How often the model answered. One answer may hold several calls.
+    pub steps: u32,
+    /// Not known if the harness was stopped.
+    pub tokens: Option<Tokens>,
+    /// What it would cost at the provider's prices, in US dollars. Nothing is
+    /// charged for it (D26).
+    pub list_price: Option<f64>,
+    /// The answer counted last, which may come in several lines.
+    last: Option<String>,
+}
+
 impl Harness {
+    /// Adds what a line of its output tells of use.
+    pub fn count(self, line: &str, so_far: &mut Use) {
+        let Ok(event) = serde_json::from_str::<Value>(line) else {
+            return;
+        };
+        match self {
+            Self::ClaudeCode => count_claude_code(&event, so_far),
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::ClaudeCode => "claude-code",
@@ -153,6 +189,35 @@ fn claude_code(program: Option<&PathBuf>, instructions: &Path, model: Option<&st
     command
 }
 
+fn count_claude_code(event: &Value, so_far: &mut Use) {
+    match event["type"].as_str() {
+        Some("assistant") => {
+            let id = event["message"]["id"].as_str().map(str::to_owned);
+            if id.is_some() && id != so_far.last {
+                so_far.steps += 1;
+                so_far.last = id;
+            }
+        }
+        Some("result") => {
+            let usage = &event["usage"];
+            let tokens = |name: &str| usage[name].as_u64();
+            so_far.tokens = (|| {
+                let written = tokens("output_tokens")?;
+                let read = tokens("input_tokens")? + tokens("cache_creation_input_tokens")?;
+                let read_again = tokens("cache_read_input_tokens")?;
+                Some(Tokens {
+                    total: written + read + read_again,
+                    written,
+                    read,
+                    read_again,
+                })
+            })();
+            so_far.list_price = event["total_cost_usd"].as_f64();
+        }
+        _ => {}
+    }
+}
+
 fn read_claude_code(role: Role, event: &Value) -> Option<Event> {
     let text = |value: &Value| value.as_str().unwrap_or("unknown").to_owned();
     match event["type"].as_str()? {
@@ -196,6 +261,32 @@ fn read_claude_code(role: Role, event: &Value) -> Option<Event> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn steps_and_tokens_are_counted() {
+        let mut so_far = Use::default();
+        for line in [
+            r#"{"type":"assistant","message":{"id":"a"}}"#,
+            r#"{"type":"assistant","message":{"id":"a"}}"#,
+            r#"{"type":"user"}"#,
+            r#"{"type":"assistant","message":{"id":"b"}}"#,
+            "not JSON",
+        ] {
+            Harness::ClaudeCode.count(line, &mut so_far);
+        }
+        assert_eq!((so_far.steps, so_far.tokens), (2, None));
+        let end = r#"{"type":"result","total_cost_usd":1.5,"usage":{"input_tokens":30,
+            "cache_creation_input_tokens":400,"cache_read_input_tokens":5000,"output_tokens":60}}"#;
+        Harness::ClaudeCode.count(end, &mut so_far);
+        let tokens = Tokens {
+            total: 5490,
+            written: 60,
+            read: 430,
+            read_again: 5000,
+        };
+        assert_eq!(so_far.tokens, Some(tokens));
+        assert_eq!(so_far.list_price, Some(1.5));
+    }
 
     #[test]
     fn claude_code_is_stopped_before_it_costs_money() {

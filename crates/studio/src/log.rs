@@ -1,11 +1,14 @@
 //! The log of calls a studio keeps beside its painting. It outlives a crash, so
 //! a runner can tell from it how a run went.
 
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+use crate::mixes::Recipe;
 
 /// One call from the painter.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -20,9 +23,10 @@ pub struct Call {
     pub failed: bool,
     /// Time the studio took to answer.
     pub seconds: f64,
-    /// Mixes a painted passage named, as the painter wrote them.
+    /// Mixes a painted passage named, as the painter wrote them, with those of
+    /// the preview it took groups from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mixes: Option<serde_json::Value>,
+    pub mixes: Option<BTreeMap<String, Recipe>>,
     /// Tubes the painter asked for and got.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tubes: Option<Vec<String>>,

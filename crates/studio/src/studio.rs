@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
 use crate::mixes::{Mixes, Recipe};
-use crate::passage::{LEFT_OUT, Passage, names, without_empty};
+use crate::passage::{LEFT_OUT, Passage, Sent, names, without_empty};
 use crate::view::{self, Region, Swatch};
 
 /// Longest side of a picture the painter is shown, in pixels.
@@ -67,6 +67,10 @@ pub struct Studio {
     performance: Performance<'static>,
     /// Those the painter named in passages it painted.
     mixes: Mixes,
+    /// What the painter last previewed, in full, whether or not it could be.
+    previewed: Option<Passage>,
+    /// The mixes the last painted passage named, as the painter wrote them.
+    named: BTreeMap<String, Recipe>,
     /// The paint clock, in seconds.
     clock: f64,
 }
@@ -197,8 +201,15 @@ impl Studio {
             marks: 0,
             performance,
             mixes: Mixes::default(),
+            previewed: None,
+            named: BTreeMap::new(),
             clock: 0.0,
         })
+    }
+
+    /// The mixes named in the last painted passage, those of reused groups too.
+    pub fn named(&self) -> &BTreeMap<String, Recipe> {
+        &self.named
     }
 
     pub fn kit(&self) -> Option<&Kit> {
@@ -222,7 +233,9 @@ impl Studio {
     }
 
     /// Appends a passage to the painting, all of it or none.
-    pub fn paint(&mut self, mut passage: Passage) -> Result<String, String> {
+    pub fn paint(&mut self, sent: Sent) -> Result<String, String> {
+        let mut passage = sent.in_full(self.previewed.as_ref())?;
+        let named = passage.mixes.clone();
         let tidied = passage.tidy();
         let Draft {
             text: grown,
@@ -241,6 +254,7 @@ impl Studio {
         }
         self.marks = painting.marks.len();
         self.mixes = mixes;
+        self.named = named;
         let mixes = self.mixes.names();
         let brushes = self.state(self.performance.brushes());
         Ok(format!(
@@ -253,14 +267,19 @@ impl Studio {
     }
 
     /// The flat picture with a passage added, which is not kept.
-    pub fn preview(&self, mut passage: Passage) -> Result<(Picture, String), String> {
+    pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
+        let mut passage = sent.in_full(self.previewed.as_ref())?;
+        // Kept first, so that one bad stroke does not mean writing it all again.
+        self.previewed = Some(passage.clone());
+        let last = passage.passage.len().saturating_sub(1);
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
         let painting = parse(&draft.text).map_err(|e| e.to_string())?;
         let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
             "Flat preview with the draft on top. Edges are where the paint will land; relief \
-             and thinning paint are not shown. Nothing was painted. {}{tidied}{}{}",
+             and thinning paint are not shown. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
+             again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,
             match self.kit {

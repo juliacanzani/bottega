@@ -88,6 +88,7 @@ Last updated 2027-01-01.
 | 78 | After the kit trial come two small things, a way to see mixes and two ways of looking, and then milestone 5. Everything else from the stillwet notes and the outside test waits until its force step lets paint blend. | Julia agreed |
 | 79 | Seeing mixes before painting with them costs no turn, like a preview. | Julia agreed |
 | 80 | Generated strokes are worth playing with, once paint blends. The first route to try is hatching and flow fields, from the methods behind our test paintings. | Julia |
+| 81 | A passage may take groups from the last preview by number, so painters do not write them twice. A run records its steps, its tokens with cache included, and their list price. | Julia agreed |
 
 ## Open
 

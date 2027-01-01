@@ -557,11 +557,23 @@ first three:
 The third answers a report that whites look muted. The light is not at fault: the
 paint is a warm white, and thin coats of it show the ground.
 
-**How painters make strokes.** In the outside test the model that wrote small
-programs to generate its strokes laid 2,846 strokes per million tokens and made the
-most paint-like pictures; the one that wrote them by hand laid 39. That is one
-comparison between different models, so how much is due to the programs is not known.
-Our painters have only the studio and write every stroke by hand.
+**How painters make strokes.** In the outside test painters had a shell, and the model
+that wrote small programs to generate its strokes made the most paint-like pictures
+and was the quickest and cheapest. Averages for a painting, with four runs by hand
+from our kit trial below:
+
+| Painter | Time | Cost at list prices | Tokens, cache included | Strokes | Strokes for a dollar |
+|---|---|---|---|---|---|
+| GPT-6.3 Astra, with programs | 3 min 49 s | $0.83 | 773,000 | 2,178 | 2,600 |
+| Gemini Neon | 16 min 1 s | $3.63 | 7,050,000 | 1,275 | 350 |
+| Claude Fable 5.2 | 10 min 13 s | $4.65 | 4,280,000 | 1,128 | 240 |
+| Grok 4.7 | 8 min 30 s | not known | not known | 258 | not known |
+| Claude Opus 5.6, ours, by hand | 5 min 58 s | $1.52 | 617,000 | 230 | 150 |
+
+Models, prompts, harness and engine version all differ, so how much is due to the
+programs is not known. Most of our tokens are the conversation read again at each
+step, so the number of steps counts as well as the length of a call. Our painters
+have only the studio and write every stroke by hand.
 
 | Way | What it takes | What it risks |
 |---|---|---|
@@ -586,11 +598,10 @@ stroke to stroke, by the seed. The preview shows the strokes before they are pai
 and the file holds them like any others, so the engine does not change.
 
 To judge it: the same prompt by the same model with and without `fill`, side by side
-for Julia, with the critic's list and the tokens each run wrote. A small language is worth building only if
+for Julia, with the critic's list, the tokens with cache included, and the number of steps. A small language is worth building only if
 painters want passages that this cannot make.
 
-**What a painting costs.** In the outside test the model that wrote programs was also
-the cheapest. In the kit trial, strokes by hand took:
+**What a painting costs.** In the kit trial, strokes by hand took:
 
 | Run (2027-01-01-) | Tokens written | Strokes | Written in calls, characters | Of those, strokes sent before, unchanged |
 |---|---|---|---|---|
@@ -600,11 +611,13 @@ the cheapest. In the kit trial, strokes by hand took:
 | 170656 | 46,442 | 226 | 67,010 | 25% |
 
 So there are two savings. Generated passages replace a list of strokes, about 300
-characters each, with one area. And a painter writes a passage out to preview it and
-again to paint it, often with one group changed. If a passage could take groups from
-the last preview by number, that quarter would go, and the pictures would be the
-same. See question 28. The run record should hold the tokens, so that runs can be
-compared.
+characters each, with one area. And a painter wrote a passage out to preview it and
+again to paint it, often with one group changed.
+
+The second is built (D81). `{"previewed": [0, 1, 3]}` in place of a group takes those
+groups from the last preview, with its mixes, even if that preview failed. Replayed on
+paper, whole groups and mixes sent again were 23 to 34% of what those four runs wrote
+in calls. The run record now holds the steps, the tokens and their list price.
 
 **Picking up a run that died.** Not possible today. The painting file holds everything
 up to the last call, but the studio refuses a file that exists, and the clock, the
@@ -762,8 +775,7 @@ keeps its number and points at its decision.
 26. **May painters generate strokes?** Answered: D80.
 27. **Does thinning with medium come before the force step of milestone 5?** Default:
    no. It could, but blending is what painters ask for.
-28. **May a passage reuse groups from the last preview?** Default: yes, soon, since it
-   saves about a quarter of what painters write and changes no picture.
+28. **May a passage reuse groups from the last preview?** Answered: D81.
 
 ## Maybe later
 
