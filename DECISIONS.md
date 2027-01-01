@@ -89,6 +89,11 @@ Last updated 2027-01-01.
 | 79 | Seeing mixes before painting with them costs no turn, like a preview. | Julia agreed |
 | 80 | Generated strokes are worth playing with, once paint blends. The first route to try is hatching and flow fields, from the methods behind our test paintings. | Julia |
 | 81 | A passage may take groups from the last preview by number, so painters do not write them twice. A run records its steps, its tokens with cache included, and their list price. | Julia agreed |
+| 82 | A short stroke lays at least what a dab at its firmest pressure would, until it is longer than the brush's own contact. | Julia agreed |
+| 83 | Wet paint blends gently: a brush lifts up to 20 µm at each touch. Twice that softened hard bands no better and streaked more where strokes merely overlap. | Julia agreed |
+| 84 | Painters may stroke with a clean, empty brush to blend. It picks up color as it goes, so it gets dirty like any other. | Julia |
+| 85 | A brush has the same hairs in every painting: they follow its kind and number, not the painting's seed. | Julia |
+| 86 | Once paint blends, brushes get their bundles of hairs before painters get generated strokes, since a passage of many strokes repeats whatever is too regular in one. Adds to decision 80. | Julia agreed |
 
 ## Open
 

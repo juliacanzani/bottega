@@ -675,14 +675,15 @@ Bundles replace the strips and, in the end, the grooves: a groove is the gap bet
 
 | What a bundle has | Changes | Where it comes from |
 |---|---|---|
-| Place on the brush, width, reach (how far its hairs extend) | never | the painting's seed, the brush's kind and number |
-| How it gathers with its neighbors | each time the brush is loaded | the same, and how many marks the brush has made |
+| Place on the brush, width, reach (how far its hairs extend) | never, not even between paintings (D85) | the brush's kind and number |
+| How it gathers with its neighbors | each time the brush is loaded | the painting's seed, the brush, and how many marks it has made |
 | Paint: volume and pigments | as it lays and picks up | kept on the brush from mark to mark |
 | Contact: whether it touches, and how widely | along the stroke | pressure, tilt, its reach and the surface beneath |
 | Bend | along the stroke | lags behind pressure as the brush lifts |
 
 - **Rotation.** A round is turned in the hand, so each mark meets the same bundles
-  from another side. A flat shows one of its two faces. Both are drawn from the seed.
+  from another side. A flat shows one of its two faces. Both are drawn from
+  the painting's seed.
   Paint stays with its bundle, so a brush can be dirty on one side.
 - **Splitting.** As pressure falls each bundle leaves the surface at its own moment,
   and each runs out of its own paint. Wisps then open near the lift, not in a loaded
@@ -703,7 +704,7 @@ Bundles replace the strips and, in the end, the grooves: a groove is the gap bet
   the spread in reach and the gathering are set by eye.
 
 **What goes in the painting file.** Only what the painter chooses. Everything else
-follows from the seed and the order of the marks, so a painting replays the same.
+follows from the brush, the seed and the order of the marks, so a painting replays the same.
 
 | Attribute | Meaning | Without it |
 |---|---|---|
@@ -724,12 +725,13 @@ across the brush. Each is a pull request with pictures for Julia first:
 
 1. Layers that keep their pigments and the time they were laid. No picture changes.
 2. Pickup: brushes lift wet paint, carry it strip by strip and lay it down. Paint
-   dries by the clock. Paint left on the brush stays there for its next mark.
+   dries by the clock. Paint left on the brush stays there for its next mark. An
+   empty brush can blend, and gets dirty from what it lifts (D84).
 3. Bundles: uneven strips with their own reach, contact and paint, and rotation.
 4. `b:angle` and `b:tilt`, with the painter's instructions for them.
 5. Bend that lags on lifting, and light strokes that skim the tops of ridges.
 
-Flow, the rest of setting, and gloss follow.
+Generated strokes (D80) come after step 3. Flow, the rest of setting, and gloss follow.
 
 Checks, beyond those below:
 - Pickup: a brush drawn across a wet stripe, half red and half blue, leaves two separate trails.
@@ -857,19 +859,11 @@ keeps its number and points at its decision.
 27. **Does thinning with medium come before the force step of milestone 5?** Default:
    no. It could, but blending is what painters ask for.
 28. **May a passage reuse groups from the last preview?** Answered: D81.
-29. **How much does a very short stroke lay?** At least what a dab at its firmest
-    pressure would, until it is longer than the brush's own contact. Default: this
-    rule, which changes no longer stroke. A smoother change would also thicken
-    strokes up to twice that length, and no measurement favors either.
-30. **How strongly does a brush lift wet paint?** Default: up to 20 µm at each touch.
-    Twice that softened hard bands no better and streaked more where strokes merely overlap.
-31. **May painters stroke with an empty brush, to blend?** The studio refuses a load
-    of 0 today. Default: yes, as part of pickup.
-32. **Does a brush have the same hairs in every painting?** Default: no. They follow
-    the painting's seed, so each run has its own set of brushes.
-33. **Do bundles come before generated strokes?** D78 and D80 put generated strokes
-    after blending. Default: bundles first, since a passage of many strokes repeats
-    whatever is too regular in one.
+29. **How much does a very short stroke lay?** Answered: D82.
+30. **How strongly does a brush lift wet paint?** Answered: D83.
+31. **May painters stroke with an empty brush, to blend?** Answered: D84.
+32. **Does a brush have the same hairs in every painting?** Answered: D85.
+33. **Do bundles come before generated strokes?** Answered: D86.
 34. **Is the angle of a flat measured from its path or from the canvas?** From the
     canvas gives the thick and thin of a broad pen on a curve. Default: from the path,
     which is how it works now.
