@@ -8,7 +8,7 @@ How the paint behaves today:
 - Paint thins as the brush empties, and the ground or the color below starts to show through. Long strokes need more paint or a second stroke.
 - The brush leaves ridges along its path, and they catch the light. The direction of a stroke shows, so let it follow the form.
 - Points say where the middle of the brush goes. The paint reaches half the brush's width past them on every side, ends included, and ends are round. To fill a shape cleanly, keep the points half a width inside its edge, or follow the edge with a stroke. The canvas's own border is different: run strokes past it, or it stays bare.
-- Less pressure makes a narrower stroke. The large brush (large-round-hog) is for broad areas, the middle one (round-hog) for form, and the small one (small-round-hog) for detail, thin lines and crisp edges. The small one runs out soonest.
+- Less pressure makes a narrower stroke. Pressure 0 lifts the brush off; the lightest touch is just above it, such as 0.01. The large brush (large-round-hog) is for broad areas, the middle one (round-hog) for form, and the small one (small-round-hog) for detail, thin lines and crisp edges. The small one runs out soonest.
 - Strokes laid side by side join up when their points are no more than two thirds of the brush's width apart: 24 mm for the large brush, 8 mm for the middle one, under 3 mm for the small one, at full pressure.
 - Nothing can be undone. To change something, paint over it.
 

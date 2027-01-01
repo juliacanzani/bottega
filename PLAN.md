@@ -226,6 +226,13 @@ As built:
   ultramarine in 77% of its strokes. To watch: the three share one composition
   and palette, tones do not blend, and the ridges of covered strokes show
   through everything laid over them.
+- Two runs of an open prompt, "The feeling just before rain" (2027-01-01-144120
+  before the small brush, -145032 with it), used 18 turns each and 269 and 315
+  strokes. Both chose a field, a strip of pale yellow light under slate cloud,
+  rain on the right, a washing line and one red accent, so the sameness is the
+  model's as well as the subject's. The second used the small brush for half its
+  strokes and filed two notes: no soft edges or blending, and no finer or
+  pointed brush.
 - No API key is passed on. A run stops itself when the subscription's allowance
   is used up, because Claude Code would go on at a cost (D26).
 

@@ -50,6 +50,7 @@ pub struct Stroke {
     pub points: Vec<[f64; 2]>,
     /// How hard the brush is pressed, from 0 to 1: one number for the whole
     /// stroke, or a list with one for each point.
+    /// 0 lifts the brush off; the lightest touch is just above 0, such as 0.01.
     pub pressure: Touch,
 }
 
@@ -172,7 +173,7 @@ impl Stroke {
             return Err(".pressure: must be from 0 to 1".to_owned());
         }
         if values.iter().all(|&v| v == 0.0) {
-            return Err(".pressure: a brush that is not pressed leaves no mark".to_owned());
+            return Err(".pressure: 0 lifts the brush off, so this stroke leaves no mark; the lightest touch is just above 0, such as 0.01".to_owned());
         }
 
         let points: Vec<Point> = self
