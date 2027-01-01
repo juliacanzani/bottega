@@ -292,12 +292,12 @@ fn a_used_brush_tints_the_next_color_and_the_tint_fades() {
         "not fading: {redness:?}"
     );
 
-    // A twentieth of a full load of 0.18 ml stays, as worked out by hand.
+    // A fiftieth of a full load of 0.18 ml stays, as worked out by hand.
     let by_hand = painting(
         1,
         &[(
             "M 0.023 0.005 v 0.03",
-            "ultramarine 1, titanium-white 19",
+            "ultramarine 1, titanium-white 49",
             load,
         )],
     );
