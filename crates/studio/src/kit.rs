@@ -19,6 +19,10 @@ const TRACE: f64 = 0.005;
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kit {
+    /// The pigments on offer.
+    pub tubes: Vec<String>,
+    /// How many of them the painter may have.
+    pub most_tubes: usize,
     /// How many there are of each kind of brush.
     pub brushes: BTreeMap<String, u32>,
 }
@@ -38,7 +42,45 @@ impl Kit {
                 return Err(format!("there are no {tool} brushes; leave it out"));
             }
         }
+        for (index, tube) in kit.tubes.iter().enumerate() {
+            if !library.pigments.contains_key(tube) {
+                return Err(format!("there is no pigment named {tube}"));
+            }
+            if kit.tubes[..index].contains(tube) {
+                return Err(format!("{tube} is on offer twice"));
+            }
+        }
+        if kit.tubes.is_empty() || kit.most_tubes == 0 {
+            return Err("a painter needs at least one tube".to_owned());
+        }
         Ok(kit)
+    }
+
+    /// The tubes a painter has after asking for more, in the order it took them.
+    pub fn choose(&self, has: &[String], asked: &[String]) -> Result<Vec<String>, String> {
+        let mut tubes = has.to_vec();
+        for tube in asked {
+            if !self.tubes.contains(tube) {
+                return Err(format!(
+                    "there is no tube named {tube}; there are {}",
+                    self.tubes.join(", ")
+                ));
+            }
+            if !tubes.contains(tube) {
+                tubes.push(tube.clone());
+            }
+        }
+        if tubes.len() == has.len() {
+            return Err("name at least one tube you do not have yet".to_owned());
+        }
+        if tubes.len() > self.most_tubes {
+            return Err(format!(
+                "that would make {} tubes, and you may have {}",
+                tubes.len(),
+                self.most_tubes
+            ));
+        }
+        Ok(tubes)
     }
 
     /// Finds a brush by the name a painter gives it, such as `round-hog 2`.

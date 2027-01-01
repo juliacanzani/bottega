@@ -21,6 +21,7 @@ impl Mixes {
         &self,
         recipes: &BTreeMap<String, Recipe>,
         library: &Library,
+        tubes: Option<&[String]>,
     ) -> Result<Self, String> {
         for name in recipes.keys() {
             if name.trim().is_empty() {
@@ -49,7 +50,7 @@ impl Mixes {
             }
             for (name, recipe) in ready {
                 let pigments = all
-                    .pigments(recipe, library)
+                    .pigments(recipe, library, tubes)
                     .map_err(|problem| format!("mixes.{name}: {problem}"))?;
                 let total: f64 = pigments.values().sum();
                 let shares = pigments.into_iter().map(|(p, part)| (p, part / total));
@@ -60,11 +61,13 @@ impl Mixes {
         Ok(all)
     }
 
-    /// A recipe in pigments alone. One without mixes comes back as it is.
+    /// A recipe in pigments alone. One without mixes comes back as it is. Only
+    /// the painter's tubes may be in it, if it had to choose some.
     pub fn pigments(
         &self,
         recipe: &Recipe,
         library: &Library,
+        tubes: Option<&[String]>,
     ) -> Result<BTreeMap<String, f64>, String> {
         if recipe.is_empty() {
             return Err("name at least one pigment or mix".to_owned());
@@ -74,7 +77,11 @@ impl Mixes {
             if parts <= 0.0 {
                 return Err(format!("the parts of {paint} must be above 0"));
             }
-            if library.pigments.contains_key(paint) {
+            let usable = match tubes {
+                Some(tubes) => tubes.contains(paint),
+                None => library.pigments.contains_key(paint),
+            };
+            if usable {
                 *pigments.entry(paint.clone()).or_insert(0.0) += parts;
             } else if let Some(mix) = self.0.get(paint) {
                 for (pigment, share) in mix {
@@ -85,10 +92,17 @@ impl Mixes {
                     Some(mixes) => format!("your mixes are {mixes}"),
                     None => "you have named no mixes".to_owned(),
                 };
-                return Err(format!(
-                    "there is no pigment or mix named {paint}; the pigments are {}, and {mixes}",
-                    names(&library.pigments)
-                ));
+                return Err(match tubes {
+                    Some(tubes) => format!(
+                        "you have no tube or mix named {paint}; your tubes are {}, and {mixes}",
+                        tubes.join(", ")
+                    ),
+                    None => format!(
+                        "there is no pigment or mix named {paint}; the pigments are {}, and \
+                         {mixes}",
+                        names(&library.pigments)
+                    ),
+                });
             }
         }
         Ok(pigments)

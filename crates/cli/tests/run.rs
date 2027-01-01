@@ -98,24 +98,31 @@ fn paint() -> Value {
     }] } })
 }
 
+fn choose(tubes: &[&str]) -> Value {
+    json!({ "name": "choose_tubes", "arguments": { "tubes": tubes } })
+}
+
 fn finish() -> Value {
     json!({ "name": "finish", "arguments": {} })
 }
 
 #[test]
 fn a_painter_that_finishes_early_leaves_a_whole_run() {
-    let note = json!({ "name": "note", "arguments": { "text": "Done." } });
-    let run = run(&[paint(), note], "exit 0");
+    let run = run(&[choose(&["cadmium-red"]), paint()], "exit 0");
     assert_eq!(run.record["outcome"].as_str(), Some("left"));
 
-    let run = self::run(&[paint(), finish()], "env");
+    let run = self::run(&[choose(&["cadmium-red"]), paint(), finish()], "env");
     let text = |key: &str| run.record[key].as_str().unwrap();
     assert_eq!(text("outcome"), "finished");
     assert_eq!(text("prompt"), "A red barn");
     assert_eq!(text("model"), "scripted-1");
     assert_eq!(text("harness"), "claude-code");
     assert_eq!(text("painting"), "painting.svg");
-    assert_eq!(run.record["turns_used"].as_integer(), Some(2));
+    assert_eq!(run.record["turns_used"].as_integer(), Some(3));
+    let tubes = |value: &toml::Value| value.as_array().unwrap().len();
+    assert_eq!(run.record["tubes"][0].as_str(), Some("cadmium-red"));
+    assert_eq!(tubes(&run.record["tubes"]), 1);
+    assert_eq!(tubes(&run.record["kit"]["tubes"]), 10);
     let brushes = &run.record["kit"]["brushes"];
     assert_eq!(brushes["round-hog"].as_integer(), Some(3));
     assert_eq!(run.record["turn_limit"].as_integer(), Some(3));
@@ -136,7 +143,7 @@ fn a_painter_that_finishes_early_leaves_a_whole_run() {
     let said = fs::read_to_string(run.folder.join("transcript.jsonl")).unwrap();
     assert!(said.contains("HOME="), "{said}");
     assert!(!said.contains("must not reach"), "a paid key was passed on");
-    assert!(String::from_utf8_lossy(&run.output.stdout).contains("turns_used = 2"));
+    assert!(String::from_utf8_lossy(&run.output.stdout).contains("turns_used = 3"));
 }
 
 #[test]
@@ -171,18 +178,25 @@ fn a_painter_that_runs_out_of_turns_is_recorded_so() {
     let mut preview = paint();
     preview["name"] = json!("preview");
     let run = run(
-        &[paint(), preview, paint(), paint(), paint(), finish()],
+        &[
+            choose(&["cadmium-red"]),
+            paint(),
+            preview,
+            paint(),
+            paint(),
+            finish(),
+        ],
         "exit 0",
     );
     assert_eq!(run.record["outcome"].as_str(), Some("turn-limit"));
     assert_eq!(run.record["turns_used"].as_integer(), Some(3));
     let painting = fs::read_to_string(run.folder.join("painting.svg")).unwrap();
-    assert_eq!(painting.matches("<path").count(), 3);
+    assert_eq!(painting.matches("<path").count(), 2);
 }
 
 #[test]
 fn a_harness_that_fails_or_would_cost_money_leaves_what_was_painted() {
-    let crashed = run(&[paint()], "kill -9 $$");
+    let crashed = run(&[choose(&["cadmium-red"]), paint()], "kill -9 $$");
     assert_eq!(crashed.record["outcome"].as_str(), Some("stopped"));
     let problem = crashed.record["problem"].as_str().unwrap();
     assert!(problem.contains("signal: 9"), "{problem}");
@@ -190,7 +204,7 @@ fn a_harness_that_fails_or_would_cost_money_leaves_what_was_painted() {
 
     let over = r#"echo '{"type":"rate_limit_event","rate_limit_info":{"isUsingOverage":true}}'
 exec sleep 50"#;
-    let paid = run(&[paint()], over);
+    let paid = run(&[choose(&["cadmium-red"]), paint()], over);
     assert_eq!(paid.record["outcome"].as_str(), Some("stopped"));
     let problem = paid.record["problem"].as_str().unwrap();
     assert!(problem.contains("cost money"), "{problem}");
@@ -202,7 +216,7 @@ fn a_run_without_constraints_has_no_kit() {
     let mut plain = paint();
     plain["arguments"]["passage"][0]["tool"] = json!("round-hog");
     let run = run_with(&[plain], "exit 0", &["--no-constraints"]);
-    assert!(!run.record.contains_key("kit"));
+    assert!(!run.record.contains_key("kit") && !run.record.contains_key("tubes"));
     let painting = fs::read_to_string(run.folder.join("painting.svg")).unwrap();
     assert!(painting.contains("b:constraints=\"off\""));
     assert_eq!(painting.matches("<path").count(), 1);

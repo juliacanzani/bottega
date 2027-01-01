@@ -343,9 +343,7 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Steps 1 to 3 are built: named mixes, carry-over in the file and engine, and the kit
-with its clean tool and tinted preview. The rest is designed. It carries out D67 to D73 and D76. Question 20 below is
-open, and its default is what gets built unless Julia says otherwise.
+Steps 1 to 4 are built; the trial is left. It carries out D67 to D73, D76 and D77.
 
 **What the painter sees.** One new call to start with, one new tool, and small
 changes to paint. Everything else stays.
@@ -596,9 +594,7 @@ keeps its number and points at its decision.
 17. **Can the painter add a tube later?** Answered: D72.
 18. **What is in the starting kit?** Answered: D73.
 19. **How much old paint stays on a brush given a new color?** Answered: D76.
-20. **Do runs with constraints off get named mixes?** They are a help and not a
-   constraint, and leaving them out would make the two kinds of run differ in two
-   ways at once. Default: yes, as an option that changes nothing when unused.
+20. **Do runs with constraints off get named mixes?** Answered: D77.
 
 ## Maybe later
 

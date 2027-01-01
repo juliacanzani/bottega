@@ -23,6 +23,9 @@ pub struct Call {
     /// Mixes a painted passage named, as the painter wrote them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mixes: Option<serde_json::Value>,
+    /// Tubes the painter asked for and got.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tubes: Option<Vec<String>>,
 }
 
 /// A painting's log, held by its studio for as long as the studio runs.

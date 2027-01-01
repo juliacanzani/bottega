@@ -84,6 +84,7 @@ Last updated 2027-01-01.
 | 74 | The even grooves on every surface are not fixed on their own. They wait for the force and flow steps of milestone 5, which may settle them. | Julia |
 | 75 | Hairs clump: grooves drift, lie closer or wider and vary in depth, and are shallower on average, after Julia chose this over the same depth with clumps. What is left of the evenness waits for milestone 5. Changes decision 74. | Julia |
 | 76 | A brush given a new color keeps 2% of a full load of the old paint. No measurement was found; it was chosen from one painting at 2, 5 and 10%, where 2% already showed a dirty brush plainly. | Julia |
+| 77 | Runs with constraints off get named mixes too. They are a help and not a constraint, and without them the two kinds of run would differ in two ways at once. | Julia agreed |
 
 ## Open
 

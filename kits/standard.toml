@@ -1,5 +1,21 @@
-# What a painter starts with. Small brushes are the most, since they carry the
-# most colors (D73).
+# What a painter starts with.
+
+# It chooses its palette from these, white included (D68, D72).
+tubes = [
+    "titanium-white",
+    "cadmium-yellow",
+    "yellow-ochre",
+    "cadmium-red",
+    "alizarin-crimson",
+    "burnt-sienna",
+    "burnt-umber",
+    "ultramarine",
+    "phthalo-blue",
+    "ivory-black",
+]
+most_tubes = 6
+
+# Small brushes are the most, since they carry the most colors (D73).
 [brushes]
 large-round-hog = 2
 round-hog = 3

@@ -30,6 +30,12 @@ struct Painter {
     _folder: tempfile::TempDir,
 }
 
+fn tubes() -> Value {
+    json!({ "tubes": [
+        "titanium-white", "ultramarine", "cadmium-yellow", "yellow-ochre", "ivory-black",
+    ] })
+}
+
 struct Answer {
     failed: bool,
     /// All text, one block to a line. The progress reminder is last.
@@ -38,8 +44,12 @@ struct Answer {
 }
 
 impl Painter {
+    /// Has spent a turn on choosing its tubes.
     fn start(turns: u32) -> Self {
-        Self::start_with(turns, &[])
+        let mut painter = Self::start_with(turns, &[]);
+        let chosen = painter.call("choose_tubes", tubes());
+        assert!(!chosen.failed, "{}", chosen.text);
+        painter
     }
 
     fn start_with(turns: u32, options: &[&str]) -> Self {
@@ -180,12 +190,13 @@ fn stroke(points: Value) -> Value {
 
 #[test]
 fn every_call_costs_a_turn_and_the_limit_holds() {
-    let mut painter = Painter::start(5);
+    let mut painter = Painter::start_with(6, &[]);
     let draft = || stroke(json!([[50, 50], [150, 60]]));
     let last = |answer: Answer| answer.text.lines().last().unwrap().to_owned();
 
     // Calls that fail cost a turn like any other. Previews cost none.
     let calls = [
+        ("choose_tubes", tubes()),
         ("wait", json!({ "minutes": 10 })),
         ("erase", json!({})),
         ("look", json!({ "zoom": 3 })),
@@ -197,15 +208,16 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
         ("paint", draft()),
     ];
     let expected = [
-        "Turn 1 of 5. You may finish at any time.",
-        "Turn 2 of 5. You may finish at any time.",
-        "Turn 3 of 5. Warning: 2 turns left, then the painting stands as it is. \
+        "Turn 1 of 6. You may finish at any time.",
+        "Turn 2 of 6. You may finish at any time.",
+        "Turn 3 of 6. You may finish at any time.",
+        "Turn 4 of 6. Warning: 2 turns left, then the painting stands as it is. \
          You may finish at any time.",
-        "Turn 4 of 5. Warning: 1 turn left, then the painting stands as it is. \
+        "Turn 5 of 6. Warning: 1 turn left, then the painting stands as it is. \
          You may finish at any time.",
-        "Previews are free. Turn 4 of 5. Warning: 1 turn left, then the painting stands as it \
+        "Previews are free. Turn 5 of 6. Warning: 1 turn left, then the painting stands as it \
          is. You may finish at any time.",
-        "Turn 5 of 5. That was the last turn. The painting stands as it is.",
+        "Turn 6 of 6. That was the last turn. The painting stands as it is.",
     ];
     for ((tool, arguments), expected) in calls.into_iter().zip(expected) {
         assert_eq!(last(painter.call(tool, arguments)), expected, "{tool}");
@@ -214,14 +226,14 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
     let notes = fs::read_to_string(painter.file.with_extension("notes.jsonl")).unwrap();
     let note: Value = serde_json::from_str(&notes).unwrap();
     let expected =
-        json!({ "turn": 4, "clock": 600.0, "tool_problem": true, "text": "The brush sheds." });
+        json!({ "turn": 5, "clock": 600.0, "tool_problem": true, "text": "The brush sheds." });
     assert_eq!(note, expected);
 
     let before = painter.painting();
     for _ in 0..2 {
         let refused = painter.call("paint", draft());
         assert!(refused.failed);
-        assert!(refused.text.starts_with("All 5 turns are used."));
+        assert!(refused.text.starts_with("All 6 turns are used."));
     }
     assert!(
         painter.painting() == before,
@@ -381,7 +393,7 @@ fn a_named_mix_works_like_a_pigment() {
     let draft = passage(json!({ "sky": sky }), json!({ "sky": 1 }));
     assert!(!painter.call("preview", draft.clone()).failed);
     let answer = painter.call("paint", passage(json!({}), json!({ "sky": 1 })));
-    assert!(answer.failed && answer.text.contains("no pigment or mix named sky"));
+    assert!(answer.failed && answer.text.contains("no tube or mix named sky"));
 
     // Made from each other, whatever order they come in.
     let both = json!({ "a-pale-sky": { "sky": 1, "titanium-white": 1 }, "sky": sky });
@@ -432,10 +444,7 @@ fn a_named_mix_works_like_a_pigment() {
             json!({ "ultramarine": { "ivory-black": 1 } }),
             "that is a pigment",
         ),
-        (
-            json!({ "a": { "mauve": 1 } }),
-            "no pigment or mix named mauve",
-        ),
+        (json!({ "a": { "mauve": 1 } }), "no tube or mix named mauve"),
         (json!({ "a": { "ivory-black": 0 } }), "must be above 0"),
         (json!({ "a": {} }), "name at least one"),
         (json!({ " ": { "ivory-black": 1 } }), "needs a name"),
@@ -549,7 +558,7 @@ fn one_call_cleans_several_brushes() {
         "{}",
         cleaned.text
     );
-    assert!(cleaned.text.contains("Turn 4 of 20."));
+    assert!(cleaned.text.contains("Turn 5 of 20."));
     assert_eq!(
         brushes(&cleaned),
         "On the brushes: round-hog 2: ultramarine. The others are clean."
@@ -597,7 +606,11 @@ fn without_constraints_brushes_are_always_clean() {
 
     let mut painter = Painter::start_with(5, &["--no-constraints"]);
     let offered = tools(&mut painter);
-    assert!(!offered.contains("\"clean\"") && !offered.contains("round-hog 1"));
+    assert!(
+        !offered.contains("\"clean\"")
+            && !offered.contains("choose_tubes")
+            && !offered.contains("round-hog 1")
+    );
     painter.call("paint", band("round-hog", "ultramarine", 0));
     let painted = painter.call("paint", band("round-hog", "titanium-white", 1));
     assert!(!painted.failed && !painted.text.contains("brushes"));
@@ -608,4 +621,67 @@ fn without_constraints_brushes_are_always_clean() {
     );
     let painting = painter.painting();
     assert!(!painting.contains("b:brush") && !painting.contains("b:clean"));
+}
+
+#[test]
+fn a_painter_has_only_the_tubes_it_chose() {
+    let mut painter = Painter::start_with(20, &[]);
+    let blank = painter.painting();
+    for tool in ["preview", "paint"] {
+        let early = painter.call(tool, band("round-hog 1", "ultramarine", 0));
+        assert!(early.failed && early.text.contains("choose your tubes first"));
+    }
+
+    let choose = |names: &[&str]| json!({ "tubes": names });
+    for (names, problem) in [
+        (&[][..], "name at least one"),
+        (&["mauve"], "no tube named mauve"),
+        (
+            &[
+                "titanium-white",
+                "ultramarine",
+                "cadmium-yellow",
+                "yellow-ochre",
+                "ivory-black",
+                "burnt-umber",
+                "burnt-sienna",
+            ],
+            "7 tubes, and you may have 6",
+        ),
+    ] {
+        let answer = painter.call("choose_tubes", choose(names));
+        assert!(
+            answer.failed && answer.text.contains(problem),
+            "{}",
+            answer.text
+        );
+    }
+
+    let first = ["titanium-white", "ultramarine", "titanium-white"];
+    let chosen = painter.call("choose_tubes", choose(&first));
+    assert!(
+        chosen
+            .text
+            .starts_with("Your tubes: titanium-white, ultramarine. There is room for 4 more."),
+        "{}",
+        chosen.text
+    );
+    let red = || band("round-hog 1", "cadmium-red", 0);
+    let mut hidden = band("round-hog 1", "rose", 0);
+    hidden["mixes"] = json!({ "rose": { "titanium-white": 1, "cadmium-red": 1 } });
+    for passage in [red(), hidden] {
+        let refused = painter.call("paint", passage);
+        assert!(refused.failed && refused.text.contains("no tube or mix named cadmium-red"));
+    }
+    assert_eq!(painter.painting(), blank);
+
+    assert!(painter.call("choose_tubes", choose(&first)).failed);
+    assert!(
+        !painter
+            .call("choose_tubes", choose(&["cadmium-red"]))
+            .failed
+    );
+    assert!(!painter.call("paint", red()).failed);
+    let kept = band("round-hog 2", "ultramarine", 1);
+    assert!(!painter.call("paint", kept).failed);
 }
