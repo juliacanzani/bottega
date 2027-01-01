@@ -1,7 +1,7 @@
 use kurbo::{BezPath, PathEl};
 use roxmltree::{Document, Node};
 
-use crate::{Error, Header, Mark, NAMESPACE, Painting, Pressure};
+use crate::{Cleaning, Error, Header, Mark, NAMESPACE, Painting, Pressure};
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 
@@ -16,6 +16,19 @@ pub fn parse(text: &str) -> Result<Painting, Error> {
     let header = header(&root)?;
 
     let mut marks: Vec<Mark> = Vec::new();
+    let mut cleanings: Vec<Cleaning> = Vec::new();
+    let mut clock = 0.0;
+    let mut on_time = |element: &Element, start: f64| {
+        if start < clock {
+            return Err(Error::TimeBackwards {
+                line: element.line(),
+                before: clock,
+                after: start,
+            });
+        }
+        clock = start;
+        Ok(())
+    };
     for (index, node) in root.0.children().filter(Node::is_element).enumerate() {
         let element = Element(node);
         if node.has_tag_name((SVG, "rect")) && index == 0 {
@@ -23,24 +36,36 @@ pub fn parse(text: &str) -> Result<Painting, Error> {
             element.only(&[])?;
         } else if node.has_tag_name((SVG, "path")) {
             let mark = mark(&element)?;
+            on_time(&element, mark.start)?;
+            if mark.brush.is_some() && !header.constraints {
+                return Err(element.invalid("with constraints off, brushes have no numbers"));
+            }
             if let Some(last) = marks.last()
-                && mark.start < last.start
+                && last.brush.is_some() != mark.brush.is_some()
             {
-                return Err(Error::TimeBackwards {
-                    line: element.line(),
-                    before: last.start,
-                    after: mark.start,
-                });
+                return Err(element.invalid("either every mark has a brush number or none does"));
             }
             marks.push(mark);
+        } else if node.has_tag_name((NAMESPACE, "clean")) {
+            let cleaning = cleaning(&element, marks.len())?;
+            on_time(&element, cleaning.start)?;
+            if !header.constraints || marks.last().is_some_and(|m| m.brush.is_none()) {
+                return Err(element.invalid("only brushes with numbers can be cleaned"));
+            }
+            cleanings.push(cleaning);
         } else {
             return Err(element.invalid(format!(
-                "unexpected <{}>; a painting holds one <rect> for the ground, then <path> marks",
+                "unexpected <{}>; a painting holds one <rect> for the ground, then <path> marks \
+                 and <clean> between them",
                 node.tag_name().name()
             )));
         }
     }
-    Ok(Painting { header, marks })
+    Ok(Painting {
+        header,
+        marks,
+        cleanings,
+    })
 }
 
 fn header(root: &Element) -> Result<Header, Error> {
@@ -84,7 +109,7 @@ fn header(root: &Element) -> Result<Header, Error> {
 }
 
 fn mark(element: &Element) -> Result<Mark, Error> {
-    element.only(&["tool", "pigments", "load", "pressure", "start"])?;
+    element.only(&["tool", "brush", "pigments", "load", "pressure", "start"])?;
     if element.0.children().any(|c| c.is_element()) {
         return Err(element.invalid("a mark cannot contain other elements"));
     }
@@ -92,18 +117,48 @@ fn mark(element: &Element) -> Result<Mark, Error> {
     if !positive(load) {
         return Err(element.invalid("load must be above zero, in cubic meters"));
     }
+    let brush = element
+        .0
+        .attribute((NAMESPACE, "brush"))
+        .map(|number| whole(number).ok_or_else(|| element.invalid(BRUSH_NUMBER)))
+        .transpose()?;
+    Ok(Mark {
+        path: path(element)?,
+        tool: element.required("tool")?.to_owned(),
+        brush,
+        pigments: pigments(element)?,
+        load,
+        pressure: pressure(element)?,
+        start: start(element)?,
+    })
+}
+
+fn cleaning(element: &Element, after: usize) -> Result<Cleaning, Error> {
+    element.only(&["brushes", "start"])?;
+    let mut brushes: Vec<(String, u32)> = Vec::new();
+    for (tool, number) in element.pairs("brushes")? {
+        let number = whole(number).ok_or_else(|| element.invalid(BRUSH_NUMBER))?;
+        brushes.push((tool.to_owned(), number));
+    }
+    Ok(Cleaning {
+        after,
+        brushes,
+        start: start(element)?,
+    })
+}
+
+const BRUSH_NUMBER: &str = "a brush number must be a whole number from 1 up";
+
+fn whole(number: &str) -> Option<u32> {
+    number.parse().ok().filter(|&n| n > 0)
+}
+
+fn start(element: &Element) -> Result<f64, Error> {
     let start = element.number("start")?;
     if start < 0.0 {
         return Err(element.invalid("start must not be negative"));
     }
-    Ok(Mark {
-        path: path(element)?,
-        tool: element.required("tool")?.to_owned(),
-        pigments: pigments(element)?,
-        load,
-        pressure: pressure(element)?,
-        start,
-    })
+    Ok(start)
 }
 
 fn path(element: &Element) -> Result<BezPath, Error> {

@@ -7,3 +7,4 @@ groove_spacing = 0.0005
 groove_depth = 0.2      # soft hair leaves the paint smoother than bristle
 release_length = 0.25   # the long hair holds paint for long lines
 hiding_thickness = 6.0e-5
+remnant = 0.05          # no measurement was found

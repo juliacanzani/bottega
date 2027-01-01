@@ -36,6 +36,9 @@ pub struct Tool {
     /// Thickness of paint that hides 63% of the relief it is laid over, in
     /// meters. The hairs press paint into valleys and wipe it off ridges.
     pub hiding_thickness: f64,
+    /// Old paint that stays when the tool is given another color, as a fraction
+    /// of a full load.
+    pub remnant: f64,
 }
 
 /// What the material is. Will own flow, wicking and setting.
@@ -172,6 +175,7 @@ impl Library {
                 check(&name, "groove_depth", within_one(tool.groove_depth))?;
                 check(&name, "release_length", tool.release_length > 0.0)?;
                 check(&name, "hiding_thickness", tool.hiding_thickness > 0.0)?;
+                check(&name, "remnant", within_one(tool.remnant))?;
                 self.tools.insert(name, tool);
             }
             Kind::Medium => {

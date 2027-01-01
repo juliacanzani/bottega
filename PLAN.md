@@ -343,7 +343,8 @@ against pointwise).
 
 ### Side step: a kit, a palette and dirty brushes
 
-Step 1, named mixes, is built; the rest is designed. It carries out D67 to D73. Questions 19 and 20 below are
+Steps 1 and 2, named mixes and carry-over in the file and engine, are built; the
+rest is designed. It carries out D67 to D73. Questions 19 and 20 below are
 open, and the defaults there are what gets built unless Julia says otherwise.
 
 **What the painter sees.** One new call to start with, one new tool, and small

@@ -136,6 +136,7 @@ impl Group {
                 let mark = Mark {
                     path,
                     tool: self.tool.clone(),
+                    brush: None,
                     pigments: pigments.clone(),
                     load: self.load / 1e9,
                     pressure,

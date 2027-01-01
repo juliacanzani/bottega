@@ -1,4 +1,6 @@
-use bottega_score::{Error, Preview, append, check_append_only, new_file, parse};
+use bottega_score::{
+    Cleaning, Error, Preview, append, append_cleaning, check_append_only, new_file, parse,
+};
 
 const ONE_STROKE: &str = include_str!("../../../examples/one-stroke.svg");
 
@@ -86,8 +88,8 @@ fn rejects_what_the_engine_could_not_perform() {
         ("0 0 0.16 0.1\"", "0 0 0.16\"", "viewBox must be"),
         (
             "b:tool=\"round-hog\"",
-            "b:brush=\"round-hog\"",
-            "unknown attribute brush",
+            "b:brushes=\"round-hog\"",
+            "unknown attribute brushes",
         ),
         (
             "b:load=\"2.4e-7\"",
@@ -108,6 +110,7 @@ fn rejects_what_the_engine_could_not_perform() {
             "transform is not allowed",
         ),
         ("<path", "<g/><path", "unexpected <g>"),
+        ("b:load", "b:brush=\"0\" b:load", "whole number from 1 up"),
     ] {
         let text = ONE_STROKE.replace(from, to);
         assert_ne!(text, ONE_STROKE, "{from} is not in the example");
@@ -134,4 +137,43 @@ fn what_is_written_reads_back_and_only_adds() {
     let twice = append(&once, &marks);
     assert_eq!(check_append_only(&once, &twice), Ok(()));
     assert_eq!(parse(&twice).unwrap().marks.len(), 2);
+}
+
+#[test]
+fn brushes_have_numbers_and_can_be_cleaned() {
+    let one = ONE_STROKE.replace("b:load", "b:brush=\"2\" b:load");
+    let painting = parse(&one).unwrap();
+    assert_eq!(painting.marks[0].brush, Some(2));
+
+    let brushes = vec![("round-hog".to_owned(), 2), ("flat-hog".to_owned(), 1)];
+    let mut cleaning = Cleaning {
+        after: 1,
+        brushes,
+        start: 30.0,
+    };
+    let cleaned = append_cleaning(&one, &cleaning);
+    assert_eq!(check_append_only(&one, &cleaned), Ok(()));
+    assert_eq!(parse(&cleaned).unwrap().cleanings, [cleaning.clone()]);
+
+    // A mark reads back with its number, and time counts cleanings too.
+    let preview = Preview {
+        color: [0; 3],
+        width: 0.012,
+        round: true,
+    };
+    let mut mark = painting.marks[0].clone();
+    let early = append(&cleaned, &[(mark.clone(), preview)]);
+    assert!(problem(&early).contains("time runs backwards, from 30 s to 0 s"));
+    mark.start = 30.0;
+    let later = append(&cleaned, &[(mark.clone(), preview)]);
+    assert_eq!(parse(&later).unwrap().marks[1].brush, Some(2));
+
+    mark.brush = None;
+    let mixed = append(&cleaned, &[(mark, preview)]);
+    assert!(problem(&mixed).contains("every mark has a brush number or none"));
+    cleaning.start = 0.0;
+    let without = append_cleaning(ONE_STROKE, &cleaning);
+    assert!(problem(&without).contains("only brushes with numbers"));
+    let off = one.replace("constraints=\"on\"", "constraints=\"off\"");
+    assert!(problem(&off).contains("with constraints off"));
 }

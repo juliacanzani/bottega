@@ -11,7 +11,7 @@ mod write;
 pub use append::check_append_only;
 pub use kurbo::BezPath;
 pub use parse::parse;
-pub use write::{Preview, append, new_file};
+pub use write::{Preview, append, append_cleaning, new_file};
 
 /// Namespace of every attribute the engine reads.
 pub const NAMESPACE: &str = "urn:bottega:painting:1";
@@ -22,6 +22,8 @@ pub struct Painting {
     pub header: Header,
     /// In document order, which is layer order.
     pub marks: Vec<Mark>,
+    /// In document order.
+    pub cleanings: Vec<Cleaning>,
 }
 
 /// What is needed to perform the painting, apart from the marks.
@@ -42,15 +44,31 @@ pub struct Header {
     pub cell: f64,
 }
 
+/// Brushes washed between marks, which leaves them with no paint at all.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cleaning {
+    /// How many marks come before it.
+    pub after: usize,
+    /// Each by its tool and number.
+    pub brushes: Vec<(String, u32)>,
+    /// When it starts on the paint clock, in seconds.
+    pub start: f64,
+}
+
 /// One touch of the tool, from contact to lift.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mark {
     /// Where the tool goes, in meters from the top left corner.
     pub path: BezPath,
     pub tool: String,
-    /// Pigment names and their parts by volume.
+    /// Which of several brushes of this kind it is, from 1 up. Without a number
+    /// the mark is made with a clean brush.
+    pub brush: Option<u32>,
+    /// Pigment names and their parts by volume, as mixed. A used brush adds what
+    /// is left on it.
     pub pigments: Vec<(String, f64)>,
-    /// Volume of paint on the tool at contact, in cubic meters.
+    /// Volume of paint on the tool at contact, in cubic meters, old paint
+    /// included.
     pub load: f64,
     pub pressure: Pressure,
     /// When the mark starts on the paint clock, in seconds.

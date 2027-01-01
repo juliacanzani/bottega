@@ -4,6 +4,7 @@
 //! [`Renderer`] lights that canvas into pixels. The crate touches no files and
 //! no network: configs come in as text, pixels go out as bytes.
 
+mod brush;
 mod canvas;
 mod config;
 mod contact;
@@ -15,6 +16,7 @@ mod picture;
 mod render;
 mod support;
 
+pub use brush::full_load;
 pub use canvas::Canvas;
 pub use config::{
     ConfigError, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,

@@ -1,8 +1,9 @@
 //! Runs a painting's marks over a fresh canvas.
 
-use bottega_score::{Header, Mark, Painting};
+use bottega_score::{Cleaning, Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
+use crate::brush::Brushes;
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
 use crate::contact::{Footprint, Pose, contact_length, farthest, half_length, press, spread};
@@ -35,6 +36,8 @@ pub struct Performance<'a> {
     /// Pigments met so far, in the order of the canvas's planes.
     pigments: Vec<String>,
     canvas: Canvas,
+    /// Brushes with numbers, which keep their paint from mark to mark.
+    brushes: Brushes,
 }
 
 impl<'a> Performance<'a> {
@@ -54,6 +57,7 @@ impl<'a> Performance<'a> {
             marks: 0,
             pigments: Vec::new(),
             canvas: Canvas::new(grid, header.cell, surface, header.seed),
+            brushes: Brushes::default(),
         })
     }
 
@@ -65,18 +69,36 @@ impl<'a> Performance<'a> {
             find(&self.library.pigments, "pigment", name)?;
         }
         let parts: f64 = mark.pigments.iter().map(|(_, parts)| parts).sum();
-        let pigments = mark
+        let recipe: Vec<(usize, f64)> = mark
             .pigments
             .iter()
             .map(|(name, part)| (self.plane(name), part / parts))
             .collect();
         self.marks += 1;
-        let load = Load {
-            volume: mark.load,
-            pigments,
+        let brush = mark.brush.map(|number| (mark.tool.clone(), number));
+        let mut load = match &brush {
+            Some(brush) => self.brushes.load(brush, tool, &recipe, mark.load),
+            None => Load {
+                volume: mark.load,
+                pigments: recipe.clone(),
+            },
         };
         let seed = mix(self.seed, i64::from(self.marks));
-        perform_mark(&mut self.canvas, mark, tool, self.marks, seed, load);
+        perform_mark(&mut self.canvas, mark, tool, self.marks, seed, &mut load);
+        if let Some(brush) = brush {
+            self.brushes.put_down(brush, recipe, load);
+        }
+        Ok(())
+    }
+
+    /// Cleans brushes. Changes nothing if one is of a kind that does not exist.
+    pub fn clean(&mut self, cleaning: &Cleaning) -> Result<(), PerformError> {
+        for (tool, _) in &cleaning.brushes {
+            find(&self.library.tools, "tool", tool)?;
+        }
+        for brush in &cleaning.brushes {
+            self.brushes.clean(brush);
+        }
         Ok(())
     }
 
@@ -99,8 +121,15 @@ impl<'a> Performance<'a> {
 /// Performs a painting from bare support to its last mark.
 pub fn perform(painting: &Painting, library: &Library) -> Result<Canvas, PerformError> {
     let mut performance = Performance::new(&painting.header, library)?;
-    for mark in &painting.marks {
+    let mut cleanings = painting.cleanings.iter().peekable();
+    for (index, mark) in painting.marks.iter().enumerate() {
+        while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
+            performance.clean(cleaning)?;
+        }
         performance.add(mark)?;
+    }
+    for cleaning in cleanings {
+        performance.clean(cleaning)?;
     }
     Ok(performance.canvas)
 }
@@ -122,7 +151,7 @@ fn perform_mark(
     tool: &Tool,
     number: u32,
     seed: u64,
-    mut load: Load,
+    load: &mut Load,
 ) {
     let route = Route::new(mark, canvas.cell);
     let mut footprint = Footprint::default();
@@ -160,7 +189,7 @@ fn perform_mark(
             deposit(
                 canvas,
                 number,
-                &mut load,
+                load,
                 released,
                 &footprint,
                 tool.hiding_thickness,

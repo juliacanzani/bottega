@@ -1,5 +1,5 @@
 use bottega_engine::{Canvas, Kind, Library, perform};
-use bottega_score::{Painting, Pressure, parse};
+use bottega_score::{Cleaning, Painting, Pressure, parse};
 
 fn library() -> Library {
     let mut library = Library::default();
@@ -236,4 +236,118 @@ fn configs_refuse_typos_and_bad_values() {
     assert!(problem("masstone = \"#112233\"\nscatering = [1, 1, 1]").contains("scatering"));
     assert!(problem("masstone = \"blue\"\nscattering = [1, 1, 1]").contains("not a color"));
     assert!(problem("masstone = \"#112233\"\nscattering = [1, -1, 1]").contains("out of range"));
+}
+
+/// Strokes side by side, which do not touch, with one brush that is never
+/// cleaned unless told.
+fn one_brush(marks: &[(&str, f64)]) -> Painting {
+    let paths = [
+        "M 0.008 0.005 v 0.03",
+        "M 0.023 0.005 v 0.03",
+        "M 0.038 0.005 v 0.03",
+        "M 0.053 0.005 v 0.03",
+    ];
+    let marks: Vec<_> = paths
+        .iter()
+        .zip(marks)
+        .map(|(path, (p, load))| (*path, *p, *load))
+        .collect();
+    let mut painting = painting(1, &marks);
+    for mark in &mut painting.marks {
+        mark.brush = Some(1);
+    }
+    painting
+}
+
+const BLUE: &str = "ultramarine 1";
+const WHITE: &str = "titanium-white 1";
+
+/// Color in the middle of each stroke.
+fn colors(painting: &Painting) -> Vec<[f32; 3]> {
+    let canvas = perform(painting, &library()).unwrap();
+    let places = [0.008, 0.023, 0.038, 0.053];
+    places[..painting.marks.len()]
+        .iter()
+        .map(|&x| canvas.color(at(&canvas, x, 0.02)))
+        .collect()
+}
+
+#[test]
+fn a_used_brush_tints_the_next_color_and_the_tint_fades() {
+    let load = 1.8e-7;
+    let dirty = colors(&one_brush(&[
+        (BLUE, load),
+        (WHITE, load),
+        (WHITE, load),
+        (WHITE, load),
+    ]));
+    let redness: Vec<f32> = dirty.iter().map(|c| c[0]).collect();
+    let clean = colors(&one_brush(&[(WHITE, load)]))[0][0];
+    assert!(
+        redness[1] < 0.7 * clean,
+        "not tinted: {redness:?} against {clean}"
+    );
+    assert!(
+        redness.is_sorted() && redness[3] < clean,
+        "not fading: {redness:?}"
+    );
+
+    // A twentieth of a full load of 0.18 ml stays, as worked out by hand.
+    let by_hand = painting(
+        1,
+        &[(
+            "M 0.023 0.005 v 0.03",
+            "ultramarine 1, titanium-white 19",
+            load,
+        )],
+    );
+    let canvas = perform(&by_hand, &library()).unwrap();
+    let expected = canvas.color(at(&canvas, 0.023, 0.02));
+    for (got, expected) in dirty[1].iter().zip(expected) {
+        assert!(
+            (got - expected).abs() < 0.01,
+            "{:?} against {expected}",
+            dirty[1]
+        );
+    }
+}
+
+#[test]
+fn a_cleaned_brush_is_like_a_new_one() {
+    let load = 1.8e-7;
+    let mut used = one_brush(&[(BLUE, load), (WHITE, load)]);
+    let mut apart = used.clone();
+    apart.marks[1].brush = Some(2);
+    let heights = |painting: &Painting| {
+        let canvas = perform(painting, &library()).unwrap();
+        (0..canvas.support.len())
+            .map(|i| (canvas.thickness(i), canvas.color(i)))
+            .collect::<Vec<_>>()
+    };
+    let (fresh, tinted) = (heights(&apart), heights(&used));
+    assert!(fresh != tinted);
+    // Only the color differs: the brush is loaded as full either way.
+    let volume = |cells: &[(f32, [f32; 3])]| cells.iter().map(|c| f64::from(c.0)).sum::<f64>();
+    assert!((volume(&fresh) / volume(&tinted) - 1.0).abs() < 1e-4);
+
+    used.cleanings.push(Cleaning {
+        after: 1,
+        brushes: vec![("round-hog".to_owned(), 1)],
+        start: 0.0,
+    });
+    assert!(heights(&used) == fresh);
+    used.cleanings[0].after = 2;
+    assert!(heights(&used) == tinted, "it was cleaned too early");
+    used.cleanings[0].brushes[0].0 = "mop".to_owned();
+    assert!(perform(&used, &library()).is_err());
+}
+
+#[test]
+fn one_color_on_one_brush_looks_as_if_it_had_no_number() {
+    let used = one_brush(&[(BLUE, 1e-7), (BLUE, 1.8e-7), ("ultramarine 3", 5e-8)]);
+    let mut fresh = used.clone();
+    for mark in &mut fresh.marks {
+        mark.brush = None;
+    }
+    assert_eq!(colors(&used), colors(&fresh));
 }

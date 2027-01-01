@@ -3,7 +3,7 @@ use std::fmt::Write;
 use kurbo::{BezPath, PathEl, Point};
 
 use crate::append::END;
-use crate::{Header, Mark, NAMESPACE};
+use crate::{Cleaning, Header, Mark, NAMESPACE};
 
 /// How a mark looks in the flat preview.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -48,6 +48,23 @@ pub fn append(text: &str, marks: &[(Mark, Preview)]) -> String {
     grown
 }
 
+/// Adds a cleaning to the end of a painting file. `text` must be a valid one.
+/// Its place among the marks is the end, whatever `after` says.
+pub fn append_cleaning(text: &str, cleaning: &Cleaning) -> String {
+    let body = text.trim_end();
+    let brushes: Vec<String> = cleaning
+        .brushes
+        .iter()
+        .map(|(tool, number)| format!("{} {number}", escape(tool)))
+        .collect();
+    format!(
+        "{}  <b:clean b:brushes=\"{}\" b:start=\"{}\"/>\n{END}\n",
+        body.strip_suffix(END).unwrap_or(body),
+        brushes.join(", "),
+        cleaning.start,
+    )
+}
+
 fn write_mark(out: &mut String, mark: &Mark, preview: &Preview) {
     let pigments = pairs(
         mark.pigments
@@ -58,13 +75,15 @@ fn write_mark(out: &mut String, mark: &Mark, preview: &Preview) {
     write!(
         out,
         "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"{}\" \
-         stroke-linejoin=\"round\"\n    b:tool=\"{}\" b:pigments=\"{pigments}\" b:load=\"{:e}\" \
+         stroke-linejoin=\"round\"\n    b:tool=\"{}\"{} b:pigments=\"{pigments}\" b:load=\"{:e}\" \
          b:pressure=\"{pressure}\" b:start=\"{}\"/>\n",
         micrometers(&mark.path).to_svg(),
         hex(preview.color),
         round(preview.width, 1e6),
         if preview.round { "round" } else { "butt" },
         escape(&mark.tool),
+        mark.brush
+            .map_or(String::new(), |number| format!(" b:brush=\"{number}\"")),
         mark.load,
         mark.start,
     )
