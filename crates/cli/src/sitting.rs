@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use crate::harness::{Event, Harness, Role};
+use crate::harness::{Event, Harness, Role, Use};
 
 /// How a harness's part went.
 #[derive(Default)]
@@ -21,6 +21,7 @@ pub struct Sitting {
     pub trouble: Option<String>,
     /// What it answered, if it was asked for an answer in a set form.
     pub answer: Option<Value>,
+    pub used: Use,
 }
 
 /// Starts a harness and stays until it ends, or has to be stopped. Keeps all
@@ -72,6 +73,7 @@ pub fn sit(
         match lines.recv_timeout(end.saturating_duration_since(Instant::now())) {
             Ok(line) => {
                 writeln!(transcript, "{line}")?;
+                harness.count(&line, &mut sitting.used);
                 match harness.read(role, &line) {
                     Some(Event::Started { model, version }) => {
                         sitting.model = Some(model);

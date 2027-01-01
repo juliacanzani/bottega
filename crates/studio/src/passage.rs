@@ -9,7 +9,7 @@ use bottega_engine::{Library, Shape, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
 use kurbo::{CubicBez, ParamCurveArclen, Point, Rect, Shape as _};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, de::Error};
 
 use crate::kit::Kit;
 use crate::mixes::{Mixes, Recipe};
@@ -21,9 +21,10 @@ const MOST_LOAD: f64 = 10_000.0;
 /// Places along a stroke where its pressure may be set.
 const STOPS: f64 = 1.0e4;
 
+/// A passage as the painter writes it.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Passage {
+pub struct Sent {
     /// Mixes to name, each with its paints and their parts by volume, such as
     /// {"sky": {"titanium-white": 6, "ultramarine": 1}, "pale-sky": {"sky": 1,
     /// "titanium-white": 1}}. A name then works wherever a pigment's does, here
@@ -31,11 +32,79 @@ pub struct Passage {
     #[serde(default)]
     pub mixes: BTreeMap<String, Recipe>,
     /// Groups of strokes, painted in order. Later strokes cover earlier ones.
+    pub passage: Vec<Item>,
+}
+
+#[derive(Debug, JsonSchema)]
+#[schemars(untagged)]
+pub enum Item {
+    Previewed(Previewed),
+    New(Group),
+}
+
+/// Groups of your last preview, so that you need not write them again.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Previewed {
+    /// Their numbers in that preview, counted from 0, such as [0, 1, 3]. Its
+    /// mixes come with them, and one you name again takes its new recipe.
+    pub previewed: Vec<usize>,
+}
+
+impl<'de> Deserialize<'de> for Item {
+    /// By hand, since an untagged enum would not say what is wrong.
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(from)?;
+        if value.get("previewed").is_some() {
+            serde_json::from_value(value).map(Self::Previewed)
+        } else {
+            serde_json::from_value(value).map(Self::New)
+        }
+        .map_err(D::Error::custom)
+    }
+}
+
+/// A passage written out in full.
+#[derive(Debug, Clone, Default)]
+pub struct Passage {
+    pub mixes: BTreeMap<String, Recipe>,
     pub passage: Vec<Group>,
 }
 
+impl Sent {
+    /// Puts groups of the last preview where the painter names them.
+    pub fn in_full(self, last: Option<&Passage>) -> Result<Passage, String> {
+        let mut full = Passage::default();
+        for (index, item) in self.passage.into_iter().enumerate() {
+            let numbers = match item {
+                Item::New(group) => {
+                    full.passage.push(group);
+                    continue;
+                }
+                Item::Previewed(Previewed { previewed }) => previewed,
+            };
+            let last = last.ok_or_else(|| {
+                format!("passage[{index}].previewed: there has been no preview yet")
+            })?;
+            for number in numbers {
+                let group = last.passage.get(number).ok_or_else(|| {
+                    format!(
+                        "passage[{index}].previewed: there is no group {number}; the last \
+                         preview had {}, counted from 0",
+                        last.passage.len()
+                    )
+                })?;
+                full.passage.push(group.clone());
+            }
+            full.mixes.clone_from(&last.mixes);
+        }
+        full.mixes.extend(self.mixes);
+        Ok(full)
+    }
+}
+
 /// Strokes made with the same tool and paint.
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
     /// The brush, as the studio names it.
@@ -48,7 +117,7 @@ pub struct Group {
     pub strokes: Vec<Stroke>,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Stroke {
     /// [x, y] points the middle of the brush passes through, in millimeters
@@ -67,7 +136,7 @@ pub struct Stroke {
     pub pressure: Touch,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(
     untagged,
     expecting = "pressure must be a number, or a list of numbers"

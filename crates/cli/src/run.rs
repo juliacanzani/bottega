@@ -9,7 +9,7 @@ use bottega_engine::STANDARD_LIGHT;
 use bottega_studio::{Call, Kit, Log};
 use serde::Serialize;
 
-use crate::harness::{Harness, Painter, Role};
+use crate::harness::{Harness, Painter, Role, Tokens};
 use crate::sitting::sit;
 
 /// The painting's name in a run's folder.
@@ -59,6 +59,12 @@ struct Record<'a> {
     seconds: f64,
     /// Of those, how long the studio worked.
     studio_seconds: f64,
+    /// How often the model answered.
+    steps: u32,
+    /// What the tokens would cost at the provider's prices, in US dollars.
+    /// Nothing is charged for them (D26).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    list_price: Option<f64>,
     harness: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     harness_version: Option<String>,
@@ -69,6 +75,8 @@ struct Record<'a> {
     /// Those the painter chose from its kit, in the order it took them.
     #[serde(skip_serializing_if = "Option::is_none")]
     tubes: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tokens: Option<Tokens>,
     /// What the painter had to work with, with constraints on.
     #[serde(skip_serializing_if = "Option::is_none")]
     kit: Option<Kit>,
@@ -168,11 +176,17 @@ pub fn run(order: &Order) -> Result<()> {
         turns_used: turns_used(&calls),
         seconds: tenths(seconds),
         studio_seconds: tenths(calls.iter().map(|call| call.seconds).sum()),
+        steps: sitting.used.steps,
+        list_price: sitting
+            .used
+            .list_price
+            .map(|price| (price * 100.0).round() / 100.0),
         harness: order.harness.name(),
         harness_version: sitting.version,
         model: sitting.model,
         painting: painted.then_some(PAINTING),
         tubes: kit.is_some().then(|| tubes(&calls)),
+        tokens: sitting.used.tokens,
         kit,
     };
     let text = toml::to_string(&record)?;
