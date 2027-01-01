@@ -1,0 +1,6 @@
+# Analysis and image deck, tested with Python 3.12
+numpy==2.6.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+# Only needed to re-extract the four crops from a local video
+av==19.2.0

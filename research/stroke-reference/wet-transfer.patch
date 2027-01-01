@@ -1,0 +1,124 @@
+--- a/crates/cli/examples/stroke_probe.rs
++++ b/crates/cli/examples/stroke_probe.rs
+@@ -60,6 +60,9 @@
+     performance.add(last)?;
+     let after = record(performance.canvas(), "after")?;
+     let metadata = json!({
++        "lifted_m3": performance.canvas().exchange[0],
++        "carried_m3": performance.canvas().exchange[1],
++        "original_left_m3": performance.canvas().exchange[2],
+         "engine": VERSION, "device": renderer.device_name, "light": STANDARD_LIGHT,
+         "cell_m": score.header.cell, "seed": score.header.seed, "marks": score.marks.len(),
+         "columns": performance.canvas().columns, "rows": performance.canvas().rows,
+--- a/crates/engine/src/perform.rs
++++ b/crates/engine/src/perform.rs
+@@ -124,6 +124,12 @@
+     seed: u64,
+     mut load: Load,
+ ) {
++    // Diagnostic ablation only. Treat the underlying mark as mobile. No drying,
++    // plowing, capacity limit, or cross-mark retention is modeled here.
++    const LIFT: f64 = 0.25;
++    const CARRY_LENGTH: f64 = 0.008;
++    let mut carry: Vec<f64> = Vec::new();
++    canvas.exchange = [0.0; 3];
+     let route = Route::new(mark, canvas.cell);
+     let mut footprint = Footprint::default();
+     let mut scratch = Scratch::default();
+@@ -157,11 +163,43 @@
+                 contact_length(tool, pressure)
+             };
+             let released = 1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
++            for &(x, y, weight) in &footprint.cells {
++                if weight > 0.0
++                    && (0..canvas.columns as i64).contains(&x)
++                    && (0..canvas.rows as i64).contains(&y)
++                {
++                    let i = y as usize * canvas.columns + x as usize;
++                    canvas.lift(i, number, LIFT * pressure, &mut carry);
++                }
++            }
++            // The tube load and the lifted paint have independent release rates.
++            // Combine their released pigment volumes before the ordinary deposit.
++            let fresh = load.volume * released;
++            load.volume -= fresh;
++            let mut parts: Vec<_> = load.pigments.iter().map(|&(i, f)| (i, f * fresh)).collect();
++            let give_back = 1.0 - (-distance / CARRY_LENGTH).exp();
++            for (i, amount) in carry.iter_mut().enumerate() {
++                let returned = *amount * give_back;
++                *amount -= returned;
++                if returned > 0.0 {
++                    parts.push((i, returned));
++                }
++            }
++            let volume: f64 = parts.iter().map(|(_, v)| *v).sum();
++            if volume > 0.0 {
++                for (_, part) in &mut parts {
++                    *part /= volume;
++                }
++            }
++            let mut dose = Load {
++                volume,
++                pigments: parts,
++            };
+             deposit(
+                 canvas,
+                 number,
+-                &mut load,
+-                released,
++                &mut dose,
++                1.0,
+                 &footprint,
+                 tool.hiding_thickness,
+                 &mut scratch,
+@@ -172,6 +210,8 @@
+             break;
+         }
+     }
++    canvas.exchange[1] = carry.iter().sum();
++    canvas.exchange[2] = load.volume;
+ }
+
+ /// A path as straight pieces, measured by distance along it.
+--- a/crates/engine/src/canvas.rs
++++ b/crates/engine/src/canvas.rs
+@@ -14,6 +14,8 @@
+ /// color.
+ pub struct Canvas {
+     pub columns: usize,
++    /// Experiment only. Volume lifted, retained in the carry reservoir, left of the initial load.
++    pub exchange: [f64; 3],
+     pub rows: usize,
+     /// Side of a cell, in meters.
+     pub cell: f64,
+@@ -46,6 +48,7 @@
+         let cells = columns * rows;
+         Self {
+             columns,
++            exchange: [0.0; 3],
+             rows,
+             cell,
+             support: weave(surface, seed, columns, rows, cell),
+@@ -156,6 +159,22 @@
+         self.even[index] += thickness;
+     }
+
++    /// Wet two-mark controls only. Remove part of the previous top film once,
++    /// on first contact. Measure the actual volume lost to f32 rounding.
++    pub(crate) fn lift(&mut self, index: usize, mark: u32, share: f64, carry: &mut Vec<f64>) {
++        if self.laid_by[index] == 0 || self.laid_by[index] == mark {
++            return;
++        }
++        carry.resize(self.film.len(), 0.0);
++        for (plane, amount) in self.film.iter_mut().zip(carry) {
++            let old = f64::from(plane[index]);
++            plane[index] = (old * (1.0 - share)) as f32;
++            let lifted = (old - f64::from(plane[index])) * self.cell.powi(2);
++            *amount += lifted;
++            self.exchange[0] += lifted;
++        }
++    }
++
+     fn film_thickness(&self, index: usize) -> f32 {
+         self.film.iter().map(|plane| plane[index]).sum()
+     }

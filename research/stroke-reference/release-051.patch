@@ -1,0 +1,21 @@
+--- a/crates/engine/src/perform.rs
++++ b/crates/engine/src/perform.rs
+@@ -204,11 +204,15 @@
+             let step = (PRESS_SPACING * half_length(tool, pressure)).max(cell);
+             next = Some(traveled + step).filter(|&further| further < length);
+             if pressure > 0.0 {
+-                // A dab gives up what a stroke as long as its contact would.
++                // Diagnostic trial for single contacts at constant pressure.
++                // Keep brush accounting and deposition on this same iterator.
++                let contact = contact_length(tool, pressure);
+                 let distance = if length > 0.0 {
+-                    step.min(length - traveled)
++                    let excess = (2.0 * contact - length).max(0.0).powi(2) / (4.0 * contact);
++                    let segment = step.min(length - traveled);
++                    segment + excess * (segment / length)
+                 } else {
+-                    contact_length(tool, pressure)
++                    contact
+                 };
+                 let released =
+                     1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();

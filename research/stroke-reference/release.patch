@@ -1,0 +1,23 @@
+--- a/crates/engine/src/perform.rs
++++ b/crates/engine/src/perform.rs
+@@ -150,11 +150,17 @@
+                 traveled,
+             };
+             press(tool, &pose, canvas.cell, seed, &mut footprint);
+-            // A dab gives up what a stroke as long as its contact would.
++            // Continuity probe. At constant pressure the integrated distance
++            // tends to the stationary budget and converges to ordinary travel.
++            // Distribute the extra release across the contact instead of placing
++            // a single opaque blob at the start.
++            let contact = contact_length(tool, pressure);
+             let distance = if route.length > 0.0 {
+-                step.min(route.length - traveled)
++                let excess = (2.0 * contact - route.length).max(0.0).powi(2) / (4.0 * contact);
++                let segment = step.min(route.length - traveled);
++                segment + excess * (segment / route.length)
+             } else {
+-                contact_length(tool, pressure)
++                contact
+             };
+             let released = 1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
+             deposit(

@@ -1,0 +1,53 @@
+--- a/crates/engine/src/contact.rs
++++ b/crates/engine/src/contact.rs
+@@ -14,6 +14,8 @@
+ const FLAT_EDGE: f64 = 0.08;
+ /// Length of a flat tool's contact as a fraction of its width. By eye.
+ const FLAT_LENGTH: f64 = 0.25;
++/// Research control only. Variation in tuft reach relative to half the contact length.
++const TIP_RANGE: f64 = 0.36;
+
+ /// The tool at one point of its path.
+ pub struct Pose {
+@@ -57,7 +59,7 @@
+ pub fn farthest(tool: &Tool) -> f64 {
+     match tool.shape {
+         Shape::Round => 0.5 * tool.width,
+-        Shape::Flat => 0.5 * tool.width * FLAT_LENGTH.hypot(1.0),
++        Shape::Flat => 0.5 * tool.width * (FLAT_LENGTH * (1.0 + TIP_RANGE)).hypot(1.0),
+     }
+ }
+
+@@ -81,7 +83,7 @@
+     let half_length = half_length(tool, pose.pressure);
+     let reach = match tool.shape {
+         Shape::Round => radius,
+-        Shape::Flat => radius.hypot(half_length),
++        Shape::Flat => radius.hypot(half_length * (1.0 + TIP_RANGE)),
+     };
+     let reach = (reach / cell).ceil() as i64;
+     let (column, row) = (center(pose.at.x), center(pose.at.y));
+@@ -93,9 +95,20 @@
+             let edge = match tool.shape {
+                 Shape::Round => fade(offset.hypot() / radius, EDGE),
+                 Shape::Flat => {
+-                    let across = pose.heading.cross(offset).abs() / radius;
+-                    let along = pose.heading.dot(offset).abs() / half_length;
+-                    fade(across, FLAT_EDGE) * fade(along, EDGE)
++                    let across = pose.heading.cross(offset);
++                    let along = pose.heading.dot(offset);
++                    if across.abs() >= radius || along.abs() >= half_length * (1.0 + TIP_RANGE) {
++                        continue;
++                    }
++                    // Keep each tuft in brush coordinates as pressure changes.
++                    // Let its two ends differ, changing slowly along the path.
++                    let tuft = smooth(
++                        seed ^ if along < 0.0 { 31 } else { 47 },
++                        across / (spread * tool.groove_spacing * 0.5),
++                        pose.traveled / GROOVE_LENGTH,
++                    );
++                    let length = half_length * (1.0 + TIP_RANGE * (2.0 * tuft - 1.0));
++                    fade(across.abs() / radius, FLAT_EDGE) * fade(along.abs() / length, EDGE)
+                 }
+             };
+             if edge <= 0.0 {

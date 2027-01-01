@@ -4,6 +4,9 @@ Compiled 2027-01-01. A neutral collection of what published papers, patents,
 conservation and materials sources, and open-source code say. It contains no
 plan and no recommendations.
 
+A separate [brushstroke reference study](stroke-reference/README.md) compares
+filmed marks with Bottega renders and recommends changes to the simulator.
+
 ## Files
 
 | File | Covers | Words |
