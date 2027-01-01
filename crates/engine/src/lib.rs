@@ -26,5 +26,5 @@ pub use render::{RenderError, Renderer};
 pub const STANDARD_LIGHT: &str = "standard";
 
 /// Version of the engine. It names the code and the shipped configs together:
-/// a change to either that alters a picture needs a new version.
+/// a change to either that alters a picture needs a new minor version (D52).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
