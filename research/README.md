@@ -20,6 +20,9 @@ plan and no recommendations.
 | [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
+| [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
+| [composition.md](composition.md) | Value structure, focal point, placement rules and what studies found, edges, depth, shape design, still life, computational measures, beginner faults | 9,000 |
+| [brush-and-procedure.md](brush-and-procedure.md) | Brush shapes and hair, making marks, order of work in direct and layered painting, thinning, edges, filling areas, economy, faults in execution | 11,000 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.
@@ -29,6 +32,12 @@ read, and a list of what was not found or not accessible.
 - Ten separate research passes, one per file for the first ten files, each run by an AI agent. Some of
   the first seven delegated sections to further passes; the last three
   (pigment and liquid, porous surfaces, dry particles) did not.
+- `color-and-palettes.md`, `composition.md` and `brush-and-procedure.md`
+  cover painting practice in the Western oil tradition, not materials. Each
+  was one pass by an AI agent with no delegated passes. Their tags were not
+  re-verified. In `brush-and-procedure.md` no source was read in full, and
+  quotes from web pages came through a fetch tool's extract, so they are
+  unchecked against the pages themselves.
 - `yield-stress-and-leveling.md` was compiled separately, from six PDFs
   supplied for reading, with no delegated passes. Earlier files point to it
   where it supersedes a "not accessible" entry.
@@ -161,3 +170,13 @@ Found in the first two search passes and not covered by a full read above:
 Paint Transformer and Stylized Neural Painting beyond their method sections;
 Adobe Fresco and Expresii beyond public product pages; Corel Painter beyond
 its help pages and the two Zimmer patents.
+
+Painting practice
+- No primary text read for Carlson, Payne, Loomis, Itten, Chevreul, Hawthorne
+  or Schmid; their claims are second-hand.
+- No study found that tests value massing, notan, value count, "muddy" mixes
+  or dominant and accent proportions.
+- No source found that chooses real pigments from a subject by computed gamut.
+- Little on the physical handling of a stroke (pressure, angle, pulling
+  against pushing, where the brush is loaded).
+- No authoritative chart of brush size against canvas size.
