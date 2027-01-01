@@ -136,15 +136,17 @@ fn changed(before: &[u8], after: &[u8]) -> (usize, usize) {
 #[test]
 fn a_preview_shows_where_the_paint_will_land() {
     // At 3 pixels to a millimeter. Half the 36 mm brush reaches past each end
-    // at full pressure, and 37% of that at a tenth of it.
-    for (pressure, left, right) in [
-        (json!([1, 0.1]), 82.0, 306.7),
-        (json!([0.1, 1]), 93.3, 318.0),
+    // at full pressure, and 37% of that at a tenth of it. An eighth of the 12 mm
+    // flat does.
+    for (tool, load, pressure, left, right) in [
+        ("large-round-hog", 5000, json!([1, 0.1]), 82.0, 306.7),
+        ("large-round-hog", 5000, json!([0.1, 1]), 93.3, 318.0),
+        ("flat-hog", 1000, json!(1), 98.5, 301.5),
     ] {
         let mut painter = Painter::start(5);
         let mut passage = stroke(json!([[100, 150], [300, 150]]));
-        passage["passage"][0]["tool"] = json!("large-round-hog");
-        passage["passage"][0]["load"] = json!(5000);
+        passage["passage"][0]["tool"] = json!(tool);
+        passage["passage"][0]["load"] = json!(load);
         passage["passage"][0]["pigments"] = json!({ "ultramarine": 1 });
         passage["passage"][0]["strokes"][0]["pressure"] = pressure;
         let blank = painter.call("look", json!({})).picture.unwrap();

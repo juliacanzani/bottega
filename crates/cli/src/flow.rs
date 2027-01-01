@@ -231,6 +231,7 @@ impl Plan {
                 let preview = Preview {
                     color: library.mixture_color(&pigments),
                     width: track_width(tool, 0.5 * (from + to)),
+                    round: true,
                 };
                 let mark = Mark {
                     path,

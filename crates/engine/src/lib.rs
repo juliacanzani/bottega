@@ -16,8 +16,10 @@ mod render;
 mod support;
 
 pub use canvas::Canvas;
-pub use config::{ConfigError, Kind, Library, Light, Medium, Pigment, Surface, Tool, to_bytes};
-pub use contact::track_width;
+pub use config::{
+    ConfigError, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
+};
+pub use contact::{contact_length, track_width};
 pub use perform::{PerformError, Performance, perform};
 pub use picture::{Area, Picture};
 pub use render::{RenderError, Renderer};

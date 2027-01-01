@@ -11,6 +11,8 @@ pub struct Preview {
     pub color: [u8; 3],
     /// In meters.
     pub width: f64,
+    /// Whether the ends are round or cut off straight.
+    pub round: bool,
 }
 
 /// An empty painting: its header, and the ground of the flat preview.
@@ -55,12 +57,13 @@ fn write_mark(out: &mut String, mark: &Mark, preview: &Preview) {
     let pressure = pairs(mark.pressure.stops.iter().copied());
     write!(
         out,
-        "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"round\" \
+        "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"{}\" \
          stroke-linejoin=\"round\"\n    b:tool=\"{}\" b:pigments=\"{pigments}\" b:load=\"{:e}\" \
          b:pressure=\"{pressure}\" b:start=\"{}\"/>\n",
         micrometers(&mark.path).to_svg(),
         hex(preview.color),
         round(preview.width, 1e6),
+        if preview.round { "round" } else { "butt" },
         escape(&mark.tool),
         mark.load,
         mark.start,

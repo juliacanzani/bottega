@@ -20,7 +20,7 @@ gospel, and the engine is written from scratch (D4): do not copy its code.
 
 ## First scope
 
-Oil paint on primed canvas, three brushes (D55, D59), a handful of pigments (D17). Studio
+Oil paint on primed canvas, five brushes (D55, D59, D65), a handful of pigments (D17). Studio
 mode only (append-only, D10). One painter harness. One critic.
 
 Not in this plan: Factory mode, other media and supports, failure modes

@@ -3,10 +3,11 @@
 use std::fmt::Write;
 
 use bottega_engine::{
-    Area, Canvas, Library, Light, Medium, Picture, RenderError, Renderer, track_width,
+    Area, Canvas, Library, Light, Medium, Picture, RenderError, Renderer, Shape, contact_length,
+    track_width,
 };
 use bottega_score::{Header, Mark, Painting};
-use kurbo::{ParamCurve, ParamCurveArclen};
+use kurbo::{ParamCurve, ParamCurveArclen, Vec2};
 use resvg::{tiny_skia, usvg};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -83,7 +84,7 @@ pub fn flat(painting: &Painting, library: &Library, longest: u32) -> Result<Pict
     })
 }
 
-/// Draws a mark as short round-ended pieces, each as wide as the brush there.
+/// Draws a mark as short pieces, each the outline the brush sweeps there.
 fn draw(svg: &mut String, mark: &Mark, library: &Library) {
     let [r, g, b] = library.mixture_color(&mark.pigments);
     let tool = &library.tools[&mark.tool];
@@ -102,12 +103,24 @@ fn draw(svg: &mut String, mark: &Mark, library: &Library) {
             };
             let pressure = mark.pressure.at(position);
             if pressure > 0.0 {
-                let (a, z) = (segment.eval(from), segment.eval(to));
+                let (mut a, mut z) = (segment.eval(from), segment.eval(to));
                 let width = track_width(tool, pressure);
+                let cap = match tool.shape {
+                    Shape::Round => "round",
+                    Shape::Flat => {
+                        let along = if a == z {
+                            Vec2::new(1.0, 0.0)
+                        } else {
+                            (z - a).normalize()
+                        } * (0.5 * contact_length(tool, pressure));
+                        (a, z) = (a - along, z + along);
+                        "butt"
+                    }
+                };
                 write!(
                     svg,
                     "<path d=\"M{} {} L{} {}\" stroke=\"#{r:02x}{g:02x}{b:02x}\" \
-                     stroke-width=\"{width}\" stroke-linecap=\"round\"/>",
+                     stroke-width=\"{width}\" stroke-linecap=\"{cap}\"/>",
                     a.x, a.y, z.x, z.y
                 )
                 .expect("writing to a string does not fail");

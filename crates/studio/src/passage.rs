@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::{Library, track_width};
+use bottega_engine::{Library, Shape, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
 use kurbo::{CubicBez, ParamCurveArclen, Point};
 use schemars::JsonSchema;
@@ -42,11 +42,14 @@ pub struct Group {
 #[serde(deny_unknown_fields)]
 pub struct Stroke {
     /// [x, y] points the middle of the brush passes through, in millimeters
-    /// from the top left corner. The mark is round-ended and reaches half the
-    /// brush's width past every point on all sides, the ends included: to stop
-    /// paint at an edge, stop the points half a width short of it. Points may lie up to 50 mm
-    /// off the canvas, which is how to cover it to its border. The line between them is smooth; give a point twice for a
-    /// sharp corner. One point alone is a dab.
+    /// from the top left corner. A round brush leaves round ends and reaches
+    /// half its width past every point on all sides, the ends included: to
+    /// stop paint at an edge, stop the points half a width short of it. A flat
+    /// brush is always held across its path: it reaches half its width to
+    /// either side, and its ends are square and reach only an eighth of its
+    /// width past the last point. Points may lie up to 50 mm off the canvas,
+    /// which is how to cover it to its border. The line between them is
+    /// smooth; give a point twice for a sharp corner. One point alone is a dab.
     pub points: Vec<[f64; 2]>,
     /// How hard the brush is pressed, from 0 to 1: one number for the whole
     /// stroke, or a list with one for each point.
@@ -139,7 +142,15 @@ impl Group {
                     start,
                 };
                 let width = track_width(tool, mean);
-                Ok((mark, Preview { color, width }))
+                let round = tool.shape == Shape::Round;
+                Ok((
+                    mark,
+                    Preview {
+                        color,
+                        width,
+                        round,
+                    },
+                ))
             })
             .collect()
     }

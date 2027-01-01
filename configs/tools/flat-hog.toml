@@ -1,0 +1,10 @@
+# A flat hog-bristle brush, for square ends, straight edges and planes. Held
+# across its path, so it lays a ribbon of even width. Everything but the width
+# is set by eye.
+shape = "flat"
+width = 0.012
+light_touch = 0.75      # a flat narrows little when pressed lightly
+groove_spacing = 0.0006 # the same bristle as the round hog brushes
+groove_depth = 0.75
+release_length = 0.15
+hiding_thickness = 6.0e-5

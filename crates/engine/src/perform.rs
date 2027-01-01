@@ -5,11 +5,11 @@ use kurbo::{PathEl, Point, Vec2};
 
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
-use crate::contact::{Footprint, Pose, press, radius, spread};
+use crate::contact::{Footprint, Pose, contact_length, farthest, half_length, press, spread};
 use crate::force::{Load, Scratch, deposit};
 use crate::noise::mix;
 
-/// Distance between presses, as a fraction of the contact's radius. Close
+/// Distance between presses, as a fraction of half the contact's length. Close
 /// enough that the presses do not show.
 const PRESS_SPACING: f64 = 0.1;
 /// Relief is measured against the mean height this far around, in meters. The
@@ -130,7 +130,7 @@ fn perform_mark(
     let bounds = mark
         .path
         .control_box()
-        .inflate(0.5 * tool.width, 0.5 * tool.width);
+        .inflate(farthest(tool), farthest(tool));
     canvas.measure_relief(bounds, RELIEF_REACH);
     let mut traveled = 0.0;
     loop {
@@ -140,8 +140,7 @@ fn perform_mark(
             0.0
         };
         let pressure = mark.pressure.at(position);
-        let radius = radius(tool, pressure);
-        let step = (PRESS_SPACING * radius).max(canvas.cell);
+        let step = (PRESS_SPACING * half_length(tool, pressure)).max(canvas.cell);
         if pressure > 0.0 {
             let (at, heading) = route.at(traveled);
             let pose = Pose {
@@ -155,7 +154,7 @@ fn perform_mark(
             let distance = if route.length > 0.0 {
                 step.min(route.length - traveled)
             } else {
-                2.0 * radius
+                contact_length(tool, pressure)
             };
             let released = 1.0 - (-distance * spread(tool, pressure) / tool.release_length).exp();
             deposit(

@@ -1,5 +1,5 @@
 use bottega_engine::{Canvas, Kind, Library, perform};
-use bottega_score::{Painting, parse};
+use bottega_score::{Painting, Pressure, parse};
 
 fn library() -> Library {
     let mut library = Library::default();
@@ -8,6 +8,16 @@ fn library() -> Library {
             Kind::Tool,
             "round-hog",
             include_str!("../../../configs/tools/round-hog.toml"),
+        ),
+        (
+            Kind::Tool,
+            "flat-hog",
+            include_str!("../../../configs/tools/flat-hog.toml"),
+        ),
+        (
+            Kind::Tool,
+            "hairline",
+            include_str!("../../../configs/tools/hairline.toml"),
         ),
         (
             Kind::Medium,
@@ -103,6 +113,41 @@ fn the_brush_gives_up_paint_and_never_makes_any() {
 fn a_dab_leaves_a_mark() {
     let canvas = paint(1, &[("M 0.03 0.02 h 0", "ultramarine 1", 1e-7)]);
     assert!(canvas.thickness(at(&canvas, 0.03, 0.02)) > 5e-6);
+}
+
+#[test]
+fn a_flat_brush_leaves_square_ends_across_its_path() {
+    // Down and to the right, so that the brush is held aslant to the grid.
+    let mut painting = painting(1, &[("M 0.02 0.01 l 0.015 0.015", "ultramarine 1", 2e-7)]);
+    let covered = |painting: &Painting, along: f64, across: f64| {
+        let canvas = perform(painting, &library()).unwrap();
+        let [x, y] = [along - across, along + across].map(|v| v * 0.5_f64.sqrt());
+        canvas.thickness(at(&canvas, 0.02 + x, 0.01 + y)) > 2e-6
+    };
+    // A round end bulges past the first point.
+    assert!(covered(&painting, -0.004, 0.0));
+    painting.marks[0].tool = "flat-hog".to_owned();
+    assert!(!covered(&painting, -0.004, 0.0), "the end is not square");
+    assert!(covered(&painting, 0.0, 0.0054));
+    assert!(covered(&painting, 0.0, -0.0054));
+    assert!(
+        !covered(&painting, 0.01, 0.0065),
+        "it is wider than the brush"
+    );
+}
+
+#[test]
+fn the_lightest_hairline_is_unbroken() {
+    let mut painting = painting(1, &[("M 0.005 0.005 L 0.055 0.033", "ultramarine 1", 2e-8)]);
+    painting.marks[0].tool = "hairline".to_owned();
+    painting.marks[0].pressure = Pressure::new(vec![(0.0, 0.01)]).unwrap();
+    let canvas = perform(&painting, &library()).unwrap();
+    for x in 30..270 {
+        let covered = (0..canvas.rows)
+            .filter(|y| canvas.thickness(y * canvas.columns + x) > 2e-6)
+            .count();
+        assert!((1..=4).contains(&covered), "{covered} cells at column {x}");
+    }
 }
 
 #[test]
