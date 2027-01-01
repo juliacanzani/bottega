@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "bottega"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "base64",
@@ -158,15 +158,19 @@ dependencies = [
  "bottega-score",
  "bottega-studio",
  "clap",
+ "jiff",
+ "kurbo",
  "png",
  "pollster",
+ "serde",
  "serde_json",
  "tempfile",
+ "toml",
 ]
 
 [[package]]
 name = "bottega-engine"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "bottega-score",
  "bytemuck",
@@ -181,7 +185,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-score"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "kurbo",
  "roxmltree",
@@ -190,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "bottega-studio"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "base64",
  "bottega-engine",
@@ -731,10 +735,12 @@ checksum = "a0555a5f2ac759c253a55f129e234c771e6fc23d9c904f4ac86b58a6628f1318"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "jiff-tzdb-platform",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -756,6 +762,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.15",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "888d6a9739e031c3a0e4ee8626f186744a8dde82dd0d4904fe8a7cf748ddf40f"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]

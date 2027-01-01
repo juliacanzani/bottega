@@ -1,0 +1,7 @@
+# A large round hog-bristle brush, three times as wide as round-hog, for broad
+# areas. Everything but the width is set by eye.
+width = 0.036
+light_touch = 0.3
+groove_spacing = 0.0006 # the same bristle as the smaller brush
+groove_depth = 0.75
+release_length = 0.3    # a bigger brush carries paint further

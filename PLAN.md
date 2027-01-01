@@ -4,7 +4,7 @@ The build plan for Bottega's first scope, written as a brief for the agent
 that builds it. Read this file and [DECISIONS.md](DECISIONS.md) in full before
 starting. Decisions are cited here as D1, D2 and so on.
 
-Written 2027-01-01. Milestones 1 and 2 are built.
+Written 2027-01-01. Milestones 1 to 3 are built.
 
 ## What Bottega is
 
@@ -20,7 +20,7 @@ gospel, and the engine is written from scratch (D4): do not copy its code.
 
 ## First scope
 
-Oil paint on primed canvas, one brush, a handful of pigments (D17). Studio
+Oil paint on primed canvas, two brushes (D55), a handful of pigments (D17). Studio
 mode only (append-only, D10). One painter harness. One critic.
 
 Not in this plan: Factory mode, other media and supports, failure modes
@@ -160,7 +160,7 @@ Build:
   appending; D11), probe (numbers about a region: paint thickness, wetness,
   color; D33), wait (move the paint clock forward; D40), note (a process
   note, optionally flagged as a tool problem; D21), finish.
-- The budget: every call counts as a turn (D13); every result carries the
+- The budget: every call but a preview counts as a turn (D13, D56); every result carries the
   progress reminder and says the painter may finish at any time (D12, D31);
   the last few turns carry a warning; calls after the limit are refused and
   the painting is left as it stands (D14).
@@ -203,6 +203,32 @@ Build:
   The adapter is the only harness-specific code (D25).
 - The painter's instructions, as a file in the repository.
 
+As built:
+- A run's folder is `runs/<date and time>/`, kept out of the repository. Beside
+  the files the checks name, it holds the instructions as they were, a log of
+  every call, and all the harness said.
+- The studio writes the log of calls. Turns used and how the run ended are read
+  from it, so they are known even if the harness crashes.
+- The painter gets the studio's tools and nothing else: no files, no shell, no
+  settings, memory or instructions of whoever runs it. Claude Code still adds
+  the account's email address and a few lines about the computer, which it
+  offers no way to leave out.
+- A stroke's points are the middle of the brush, so its paint reaches half a
+  width past them, round ends included. Painters were not told this at first and
+  drew scalloped edges; the tool and the instructions now say so. The studio's
+  preview follows the pressure along a stroke, so its edges match the painting's.
+- No painter in the first seven trials used the preview. It is now free (D56).
+- The three runs (2027-01-01-135134, -135540 and -135542: Claude Opus 5.6, "A
+  lemon and a blue cup on a windowsill, morning light", 40 turns) finished by
+  themselves after 8 to 11 turns and about 105 strokes, in 3 to 4 minutes each,
+  for 1 to 2% of a five-hour allowance. The first ran without the color advice,
+  the others with it; it made no clear difference, since the first already had
+  ultramarine in 77% of its strokes. To watch: the three share one composition
+  and palette, tones do not blend, and the ridges of covered strokes show
+  through everything laid over them.
+- No API key is passed on. A run stops itself when the subscription's allowance
+  is used up, because Claude Code would go on at a cost (D26).
+
 Checks:
 - One command produces a run folder holding the painting file, the picture,
   the painter's notes and the run record, from a real harness run.
@@ -212,6 +238,18 @@ Checks:
   look at blind spot one; expect the pictures to be poor.
 
 Read first: `research/agent-loop.md` in full.
+
+### Side step: flow-field test paintings
+
+Built. `bottega flow` turns noise fields into ordinary painting files. Three are
+kept: `examples/flow-long.svg` (long curves of
+close colors), `flow-short.svg` (short strokes, strong colors meeting) and
+`flow-angular.svg` (directions in steps). The same seed gives the same file. It
+is a tool for us and not part of the studio.
+
+Perform all three before and after each milestone 5 change. On an Apple M4 they
+take 7 to 14 seconds each at 1000 to 1500 strokes, much of it in the large
+brush, so they also show what a change does to speed.
 
 ### 4. The critic
 
@@ -290,8 +328,7 @@ both sets side by side.
 Numbered. Each has a default the build may proceed on. An answered question
 keeps its number and points at its decision.
 
-1. **Which harness first?** Default: Claude Code, run headless on Julia's
-   subscription.
+1. **Which harness first?** Answered: D54.
 2. **Physical size and resolution of the canvas.** Answered: D49. Measured at
    milestone 1 on an Apple M4, for a 400 by 300 mm canvas with 500 short
    strokes:
@@ -329,7 +366,7 @@ keeps its number and points at its decision.
    measured bristle stiffness was found, so a force in newtons would be made
    up. Default: pressure is a fraction of the tool's full working pressure.
 9. **Are configs part of the engine version?** Answered: D51.
-10. **How big is the one brush?** Answered: D50.
+10. **How big is the one brush?** Answered: D50, then D55.
 11. **What does each part of the engine version mean?** Answered: D52.
 12. **Should the standard light lift the darks?** Answered: D53.
 

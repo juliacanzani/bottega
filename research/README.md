@@ -20,6 +20,7 @@ plan and no recommendations.
 | [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
+| [color-mixing.md](color-mixing.md) | Studio advice on mixing oil colors, and which of it holds in this engine, measured | 550 |
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
 | [composition.md](composition.md) | Value structure, focal point, placement rules and what studies found, edges, depth, shape design, still life, computational measures, beginner faults | 9,000 |
 | [brush-and-procedure.md](brush-and-procedure.md) | Brush shapes and hair, making marks, order of work in direct and layered painting, thinning, edges, filling areas, economy, faults in execution | 11,000 |

@@ -5,6 +5,7 @@
 //! carries the progress reminder (D12, D13).
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -21,12 +22,15 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
+use crate::log::Call;
 use crate::passage::{Passage, names};
 use crate::studio::{Look, Note, Probe, Studio, Wait};
 use crate::view::png;
 
 /// How many of the last turns carry a warning.
 const WARNED_TURNS: u32 = 3;
+/// The one tool that costs no turn.
+const PREVIEW: &str = "preview";
 
 /// Serves the studio on stdin and stdout until the client leaves. Returns the
 /// number of turns used.
@@ -78,8 +82,24 @@ enum Reply {
 struct Finish {}
 
 impl Session {
-    /// Answers one call, which costs one turn whatever comes of it.
+    /// Answers one call and logs it.
     fn call(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
+        let started = Instant::now();
+        let refused = self.finished || self.used >= self.turns;
+        let result = self.answer(name, arguments);
+        self.studio.log(&Call {
+            turn: self.used,
+            tool: name.to_owned(),
+            refused,
+            failed: result.is_error == Some(true),
+            seconds: started.elapsed().as_secs_f64(),
+        });
+        result
+    }
+
+    /// Any call but a preview costs one turn, whatever comes of it, until none
+    /// are left (D13, D56).
+    fn answer(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
         if self.finished {
             return refusal("The painting is finished. Nothing was changed.");
         }
@@ -89,7 +109,8 @@ impl Session {
                 self.turns
             ));
         }
-        self.used += 1;
+        let free = name == PREVIEW;
+        self.used += u32::from(!free);
         let (mut content, failed) = match self.run(name, arguments) {
             Ok(Reply::Text(text)) => (vec![ContentBlock::text(text)], false),
             Ok(Reply::Picture(picture, caption)) => {
@@ -102,7 +123,12 @@ impl Session {
                 (vec![ContentBlock::text(text)], true)
             }
         };
-        content.push(ContentBlock::text(self.progress()));
+        let progress = self.progress();
+        content.push(ContentBlock::text(if free {
+            format!("Previews are free. {progress}")
+        } else {
+            progress
+        }));
         if failed {
             CallToolResult::error(content)
         } else {
@@ -115,7 +141,7 @@ impl Session {
         let picture = |(picture, caption)| Reply::Picture(picture, caption);
         match name {
             "paint" => studio.paint(&read(arguments)?).map(Reply::Text),
-            "preview" => studio.preview(&read(arguments)?).map(picture),
+            PREVIEW => studio.preview(&read(arguments)?).map(picture),
             "look" => studio.look(&read(arguments)?).map(picture),
             "probe" => studio.probe(&read(arguments)?).map(Reply::Text),
             "wait" => studio.wait(&read(arguments)?).map(Reply::Text),
@@ -188,7 +214,8 @@ fn instructions(studio: &Studio, turns: u32) -> String {
     format!(
         "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
          millimeters from the top left corner. Paint stays once it is down: there is no undo. \
-         You have {turns} turns, every call to a tool is one, and you may finish at any time.",
+         You have {turns} turns. Every call to a tool is one, except preview, which is free. \
+         You may finish at any time.",
         header.medium,
         header.width * 1e3,
         header.height * 1e3,
@@ -203,16 +230,19 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         .iter()
         .map(|(name, tool)| {
             format!(
-                "{name} ({:.0} mm wide pressed fully, {:.1} mm at the lightest touch)",
+                "{name} ({:.0} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
+                 of {:.0} microliters starts a stroke about 0.1 mm thick)",
                 tool.width * 1e3,
-                tool.width * tool.light_touch * 1e3
+                tool.width * tool.light_touch * 1e3,
+                // The thickness a full load is laid at, 0.1 mm, over the area
+                // the brush empties on. In microliters.
+                1.0e-4 * tool.width * tool.release_length * 1e9,
             )
         })
         .collect();
     let passage = format!(
-        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. A load of 200 microliters \
-         starts a stroke about 0.1 mm thick at full pressure, and the paint thins as the brush \
-         empties.",
+        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. The paint thins as the \
+         brush empties.",
         header.width * 1e3,
         header.height * 1e3,
         brushes.join(", "),
@@ -227,9 +257,10 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             ),
         ),
         tool::<Passage>(
-            "preview",
+            PREVIEW,
             "See a flat picture of the painting with a draft passage on top, without painting \
-             it. Takes the same passage as paint."
+             it: a quick way to check that shapes and edges land where you mean them to. It is free \
+             and costs no turn. Takes the same passage as paint."
                 .to_owned(),
         ),
         tool::<Look>(

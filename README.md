@@ -21,6 +21,31 @@ Add `--light raking` to see the relief under a low light, and
 `--region 150,60,100,75` (left, top, width and height in millimeters) to see a
 part of the picture.
 
+## A run
+
+```sh
+cargo run --release -- run "A red barn in snow" --turns 40
+```
+
+An agent paints the prompt inside the turn limit. The run's folder, in `runs/`,
+ends up with the painting file, the picture, the painter's notes and the run
+record, `run.toml`. The agent is Claude Code, which must be installed and signed
+in to a subscription; a run stops before it would cost money. Its instructions
+are in [instructions/painter.md](instructions/painter.md).
+
+## Test paintings
+
+`examples/flow-*.svg` are generated paintings with many long, overlapping strokes,
+for comparing pictures before and after a change to the engine. To make your own:
+
+```sh
+cargo run --release -- flow out/waves.svg --style long --seed 42 --swirl 90 \
+  --color "burnt-sienna 1" --color "phthalo-blue 1, titanium-white 3"
+```
+
+It writes the painting and its picture. Styles are `long`, `short` and `angular`;
+`flow --help` lists the rest.
+
 ## The studio
 
 `bottega studio <file> --turns <limit>` starts a new painting and serves it to
@@ -33,7 +58,7 @@ target/release/bottega studio out/first.svg --turns 40
 ```
 
 The painter's tools are paint, preview, look, probe, wait, note and finish.
-Every call is a turn. Notes go beside the painting, in `first.notes.jsonl` here.
+Every call but a preview is a turn. Notes go beside the painting, in `first.notes.jsonl` here.
 
 Tools, media, pigments, surfaces and lights are TOML files in `configs/`. A file's name
 is its name, and adding one needs no rebuild.

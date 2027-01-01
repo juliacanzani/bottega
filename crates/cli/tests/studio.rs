@@ -111,6 +111,57 @@ impl Drop for Painter {
     }
 }
 
+/// The columns a picture differs from another in, as the first and one past
+/// the last.
+fn changed(before: &[u8], after: &[u8]) -> (usize, usize) {
+    let pixels = |file: &[u8]| {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(file.to_vec()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let width = reader.next_frame(&mut pixels).unwrap().width as usize;
+        (pixels, width)
+    };
+    let ((before, width), (after, _)) = (pixels(before), pixels(after));
+    let columns = before
+        .chunks(3)
+        .zip(after.chunks(3))
+        .enumerate()
+        .filter(|(_, (a, b))| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 60))
+        .map(|(index, _)| index % width);
+    let (first, last) = columns.fold((width, 0), |(f, l), c| (f.min(c), l.max(c)));
+    (first, last + 1)
+}
+
+#[test]
+fn a_preview_shows_where_the_paint_will_land() {
+    // At 3 pixels to a millimeter. Half the 36 mm brush reaches past each end
+    // at full pressure, and 37% of that at a tenth of it.
+    for (pressure, left, right) in [
+        (json!([1, 0.1]), 82.0, 306.7),
+        (json!([0.1, 1]), 93.3, 318.0),
+    ] {
+        let mut painter = Painter::start(5);
+        let mut passage = stroke(json!([[100, 150], [300, 150]]));
+        passage["passage"][0]["tool"] = json!("large-round-hog");
+        passage["passage"][0]["load"] = json!(5000);
+        passage["passage"][0]["pigments"] = json!({ "ultramarine": 1 });
+        passage["passage"][0]["strokes"][0]["pressure"] = pressure;
+        let blank = painter.call("look", json!({})).picture.unwrap();
+        let preview = painter.call("preview", passage.clone()).picture.unwrap();
+        painter.call("paint", passage);
+        let painted = painter.call("look", json!({})).picture.unwrap();
+        for (kind, picture) in [("preview", preview), ("painting", painted)] {
+            let (first, last) = changed(&blank, &picture);
+            let (first, last) = (first as f64 / 3.0, last as f64 / 3.0);
+            assert!(
+                (first - left).abs() < 3.0 && (last - right).abs() < 3.0,
+                "{kind} reaches from {first} to {last} mm, not {left} to {right}"
+            );
+        }
+    }
+}
+
 fn stroke(points: Value) -> Value {
     json!({ "passage": [{
         "tool": "round-hog",
@@ -122,11 +173,11 @@ fn stroke(points: Value) -> Value {
 
 #[test]
 fn every_call_costs_a_turn_and_the_limit_holds() {
-    let mut painter = Painter::start(6);
+    let mut painter = Painter::start(5);
     let draft = || stroke(json!([[50, 50], [150, 60]]));
     let last = |answer: Answer| answer.text.lines().last().unwrap().to_owned();
 
-    // Calls that fail cost a turn like any other.
+    // Calls that fail cost a turn like any other. Previews cost none.
     let calls = [
         ("wait", json!({ "minutes": 10 })),
         ("erase", json!({})),
@@ -139,14 +190,15 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
         ("paint", draft()),
     ];
     let expected = [
-        "Turn 1 of 6. You may finish at any time.",
-        "Turn 2 of 6. You may finish at any time.",
-        "Turn 3 of 6. You may finish at any time.",
-        "Turn 4 of 6. Warning: 2 turns left, then the painting stands as it is. \
+        "Turn 1 of 5. You may finish at any time.",
+        "Turn 2 of 5. You may finish at any time.",
+        "Turn 3 of 5. Warning: 2 turns left, then the painting stands as it is. \
          You may finish at any time.",
-        "Turn 5 of 6. Warning: 1 turn left, then the painting stands as it is. \
+        "Turn 4 of 5. Warning: 1 turn left, then the painting stands as it is. \
          You may finish at any time.",
-        "Turn 6 of 6. That was the last turn. The painting stands as it is.",
+        "Previews are free. Turn 4 of 5. Warning: 1 turn left, then the painting stands as it \
+         is. You may finish at any time.",
+        "Turn 5 of 5. That was the last turn. The painting stands as it is.",
     ];
     for ((tool, arguments), expected) in calls.into_iter().zip(expected) {
         assert_eq!(last(painter.call(tool, arguments)), expected, "{tool}");
@@ -162,7 +214,7 @@ fn every_call_costs_a_turn_and_the_limit_holds() {
     for _ in 0..2 {
         let refused = painter.call("paint", draft());
         assert!(refused.failed);
-        assert!(refused.text.starts_with("All 6 turns are used."));
+        assert!(refused.text.starts_with("All 5 turns are used."));
     }
     assert!(
         painter.painting() == before,

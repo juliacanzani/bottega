@@ -11,6 +11,7 @@ use bottega_score::{Header, append, check_append_only, new_file, parse};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::log::{Call, Log, notes_path};
 use crate::passage::{Passage, names};
 use crate::view::{self, Region};
 
@@ -37,6 +38,7 @@ pub struct Studio {
     header: Header,
     file: PathBuf,
     notes: PathBuf,
+    log: Log,
     /// What the file holds.
     text: String,
     /// Marks in the file.
@@ -98,7 +100,7 @@ impl Studio {
         let renderer = pollster::block_on(Renderer::new())?;
         let text = new_file(&header, library.surfaces[&header.support].color.srgb);
         let header = parse(&text)?.header;
-        let notes = file.with_extension("notes.jsonl");
+        let notes = notes_path(file);
         for (path, content) in [(&notes, ""), (&file.to_owned(), &text)] {
             File::create_new(path)
                 .and_then(|mut f| f.write_all(content.as_bytes()))
@@ -107,12 +109,17 @@ impl Studio {
                     error,
                 })?;
         }
+        let log = Log::create(file).map_err(|error| OpenError::Create {
+            path: format!("the log of {}", file.display()),
+            error,
+        })?;
         Ok(Self {
             library,
             renderer,
             header,
             file: file.to_owned(),
             notes,
+            log,
             text,
             marks: 0,
             performance,
@@ -122,6 +129,14 @@ impl Studio {
 
     pub fn header(&self) -> &Header {
         &self.header
+    }
+
+    /// Adds a call to the log. The painting does not depend on it, so a
+    /// failure is only reported.
+    pub fn log(&mut self, call: &Call) {
+        if let Err(error) = self.log.add(call) {
+            eprintln!("the call could not be logged: {error}");
+        }
     }
 
     pub fn library(&self) -> &'static Library {
@@ -151,10 +166,11 @@ impl Studio {
 
     /// The flat picture with a passage added, which is not kept.
     pub fn preview(&self, passage: &Passage) -> Result<(Picture, String), String> {
-        let picture = view::flat(&self.with(passage)?, LONGEST)?;
+        let painting = parse(&self.with(passage)?).map_err(|e| e.to_string())?;
+        let picture = view::flat(&painting, self.library, LONGEST)?;
         let caption = format!(
-            "Flat preview with the draft on top: position, color and width only, no relief, \
-             no thinning paint. Nothing was painted. {}",
+            "Flat preview with the draft on top. Edges are where the paint will land; relief \
+             and thinning paint are not shown. Nothing was painted. {}",
             self.scale(&picture, self.header.width * 1e3)
         );
         Ok((picture, caption))
