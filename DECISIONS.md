@@ -1,0 +1,65 @@
+# Decisions
+
+A record of what has been decided for Bottega, what has been proposed but not
+confirmed, and what is still open. This is not a plan: it says nothing about
+order of work or how anything will be built.
+
+Last updated 2027-01-01.
+
+## Decided
+
+| # | Decision | Source |
+|---|---|---|
+| 1 | Runs locally only. | Julia |
+| 2 | Private repository on Julia's personal GitHub, named Bottega. | Julia |
+| 3 | Goal: the same quality as claude-paint or higher, from a leaner, quicker system. Nothing in claude-paint is taken as gospel. | Julia |
+| 4 | The engine is built from scratch. | Julia |
+| 5 | Paint is the first medium. Others may follow (pencil, ink, charcoal, lithography, woodblock and so on). | Julia |
+| 6 | Supports beyond canvas are wanted: wood, cardboard and paper. | Julia |
+| 7 | The support can deform (graphite, printing). | Julia |
+| 8 | Research comes before design, and is kept as a neutral collection separate from any plan. | Julia |
+| 9 | A painting is stored as SVG with extended attributes, and a custom rendering layer turns it into the picture. | Julia |
+| 10 | Two modes. Studio: append-only, no undo or changes. Factory: changes allowed. | Julia |
+| 11 | The flat (unsimulated) SVG preview counts as a look, and may be used on a draft before it is appended. | Julia agreed |
+| 12 | Every run has a turn limit, which may vary between experiments. Each turn the agent is reminded of its progress. | Julia |
+| 13 | One turn is one model response, which may hold several actions. | Julia agreed |
+| 14 | The turn limit is a hard stop: the painting is left as it stands, with a warning on the last few turns. | Julia agreed |
+| 15 | Engine language: Rust with GPU rendering, built to run both headless for the agent and in the browser for the viewer. | Default accepted |
+| 16 | Brush model: measured deformation tables, not simulated bristles. | Default accepted |
+| 17 | First scope: oil on primed canvas, one brush, a handful of pigments. | Default accepted |
+| 18 | Before fanning out subagents, state the count and ask which model. | Julia |
+
+## Proposed, not yet confirmed
+
+These were put forward in discussion and not objected to, but never explicitly
+agreed.
+
+- The product is a loop with three roles (painter, critic, toolmaker), and the
+  engine grows when a critic names a tool problem.
+- The critic compares pairs of pictures instead of giving absolute scores.
+- A small custom runner owns the loop, because the turn limit and reminder
+  need one.
+- Finishing early is allowed, and unused turns are not a failure.
+- Three separate clocks: turns (the agent's budget), paint time (simulated,
+  drives drying) and compute time.
+- The SVG's document order is paint order.
+- The renderer is deterministic: the same file and seed give the same picture.
+- Physical constraints (drying, failure) are on in both modes.
+- Failure modes are included if they follow from surface state, are gradual
+  and visible before they bite, and make overworking costly.
+
+## Open
+
+1. Paint flow model: a yield-stress film, or one of the simpler published
+   models.
+2. Whether more research is wanted on the remaining gaps (see
+   [research/README.md](research/README.md)).
+
+## Maybe later
+
+- A council of several critics
+- A sketchbook of craft notes that carries across runs
+- The EASEL benchmark as an outside yardstick
+- Timelapses
+- A public gallery
+- Further media and supports
