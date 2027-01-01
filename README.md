@@ -31,12 +31,12 @@ when the medium pushes back?
 ## Status
 
 Working today: the painting file, deposit-only paint with relief, the gallery
-and raking lights, the studio, and a runner that lets an agent paint a prompt
-from start to finish. Pigment colors are fitted to measured oil paints.
+and raking lights, the studio, a runner that lets an agent paint a prompt from
+start to finish, and a critic that lists what is wrong with the picture. Pigment
+colors are fitted to measured oil paints.
 
-Not built yet: paint that flows, blends or dries, and the critic that judges a
-finished picture. [PLAN.md](PLAN.md) has the milestones and
-[DECISIONS.md](DECISIONS.md) records what was decided and why.
+Not built yet: paint that flows, blends or dries. [PLAN.md](PLAN.md) has the
+milestones and [DECISIONS.md](DECISIONS.md) records what was decided and why.
 
 ## Running it
 
@@ -63,7 +63,20 @@ the painter.
 The run's folder, in `runs/`, ends up with the painting file, the picture, the
 painter's notes and a record of the run. The agent is Claude Code, which must
 be installed and signed in to a subscription; a run stops before it would cost
-money. Any other MCP client can paint by launching the studio itself:
+money.
+
+To have a critic look at the picture:
+
+```sh
+cargo run --release -- critique runs/2027-01-31-101500
+```
+
+It sees the picture and the prompt and nothing else, and leaves a list of defects
+in the run's folder, each marked as the painter's (craft) or the studio's (tool).
+Drawing issues from many such lists is a job for an agent following
+[instructions/issues.md](instructions/issues.md).
+
+Any other MCP client can paint by launching the studio itself:
 
 ```sh
 cargo build --release

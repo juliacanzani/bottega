@@ -307,6 +307,30 @@ Build:
   writes dated entries that cite run ids. Julia and Claude accept or reject
   them.
 
+As built:
+- Each critique gets its own folder in the run, `critiques/<date and time>/`,
+  with `critique.toml` (the list), the critic's instructions as they were and
+  all the harness said. A run can be judged again without losing the first list.
+- The picture is the run's own `painting.png`, shrunk to 1600 pixels and sent
+  inside the message. The critic has no tools but the one that hands in its list,
+  and the command stops if the harness says it has any other.
+- The harness holds the critic to a form: a kind, a place in words, a box in
+  percent of the picture and a description. There is no field for a score. A
+  list that does not fit the form is refused.
+- `instructions/critic.md` says what counts as craft and what as tool, and
+  `instructions/issues.md` how to draw issues from a batch of runs. The entries
+  go to `runs/issues.md`.
+- Seven paintings from milestone 3 were judged by Claude Opus 5.6, each in about
+  15 seconds, with 10 to 13 defects each. Two were judged twice. For one, the
+  second list had 11 of the first one's 12 defects, with the same marks. For the
+  other, the main defects came back, but three changed between craft and tool
+  and about three were new. The boxes drawn over those two paintings land on what
+  they describe.
+- To watch: the critic finds about a dozen defects whatever the painting, so the
+  length of a list says nothing about how good a picture is.
+- The first batch gave 12 entries. The most widespread is the even grooves on
+  every surface, found in all seven runs.
+
 Checks:
 - The critic's harness has no access to the painting file, the notes or the
   studio.
@@ -417,6 +441,9 @@ keeps its number and points at its decision.
 11. **What does each part of the engine version mean?** Answered: D52.
 12. **Should the standard light lift the darks?** Answered: D53.
 13. **How much does fresh paint hide the ridges beneath it?** Answered: D58.
+14. **Where do accepted issues live?** The entries describe runs, and runs stay
+   out of the public repository (D64). Default: all of them stay in
+   `runs/issues.md`, and an accepted one is acted on through this plan.
 
 ## Maybe later
 

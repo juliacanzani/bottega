@@ -1,6 +1,8 @@
+mod critique;
 mod flow;
 mod harness;
 mod run;
+mod sitting;
 
 use std::fs;
 use std::io::Write;
@@ -114,6 +116,29 @@ enum Command {
         #[arg(long, hide = true)]
         program: Option<PathBuf>,
     },
+    /// Have a critic list what is wrong with a run's picture
+    ///
+    /// The critic sees the picture and the prompt and nothing else. Its list
+    /// goes into the run's folder, under critiques/.
+    Critique {
+        /// The run's folder
+        run: PathBuf,
+        /// The agent program that looks
+        #[arg(long, value_enum, default_value_t)]
+        harness: harness::Harness,
+        /// Model the harness should use [default: the harness's own]
+        #[arg(long)]
+        model: Option<String>,
+        /// Stop the critic after this many minutes
+        #[arg(long, default_value_t = 10)]
+        minutes: u64,
+        /// The critic's instructions
+        #[arg(long, default_value = "instructions/critic.md")]
+        instructions: PathBuf,
+        /// Program to start in place of the harness's usual one
+        #[arg(long, hide = true)]
+        program: Option<PathBuf>,
+    },
     /// Check a painting file without performing it
     Validate {
         file: PathBuf,
@@ -186,6 +211,21 @@ fn main() -> Result<()> {
             instructions,
             runs,
             configs,
+            program,
+        }),
+        Command::Critique {
+            run,
+            harness,
+            model,
+            minutes,
+            instructions,
+            program,
+        } => critique::critique(&critique::Order {
+            run,
+            harness,
+            model,
+            limit: Duration::from_secs(minutes * 60),
+            instructions,
             program,
         }),
         Command::Validate { file, since } => validate(&file, since.as_deref()),
