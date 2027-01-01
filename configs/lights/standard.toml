@@ -1,5 +1,9 @@
 # The light every run is seen under, by the painter and the critic alike.
-# Changing it changes every picture. Set by eye.
-azimuth = 315  # from the upper left
-elevation = 50
-ambient = 0.35
+# Changing it changes every picture.
+#
+# It follows gallery practice: a lamp above the painting, its beam about 30
+# degrees from the wall, which keeps its reflection out of the viewer's eyes
+# (ERCO's museum angle; Canadian Conservation Institute Notes 2/3).
+azimuth = 335  # above and a little to the left, by eye, so upright strokes show relief
+elevation = 30
+ambient = 0.35 # by eye; no standard figure was found

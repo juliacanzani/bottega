@@ -330,21 +330,8 @@ keeps its number and points at its decision.
    up. Default: pressure is a fraction of the tool's full working pressure.
 9. **Are configs part of the engine version?** Answered: D51.
 10. **How big is the one brush?** Answered: D50.
-11. **What does each part of the engine version mean?** Julia wants rules for
-    this soon (D51). Proposed, and the default until she decides:
-    - Major: an older painting file can no longer be performed. Stays at 0
-      through the first scope.
-    - Minor: an existing painting file may look different under any light,
-      whether from code or from a config.
-    - Patch: every existing painting file looks the same. Speed, fixes that
-      change no picture, and new configs.
-12. **Should the standard light lift the darks?** The surface mirrors a little
-    of the light even where it is flat, which adds about 0.01 to every pixel.
-    Pure black comes out at 26 of 255 and the darkest mix of the shipped
-    pigments at `#2f2e2c`. Taking away the amount a flat surface mirrors gives
-    `#24221f` and deeper colors, and leaves light tints nearly as they were.
-    It changes every picture, so it needs a new engine version. Default: leave
-    it until Julia has seen the before-and-after images.
+11. **What does each part of the engine version mean?** Answered: D52.
+12. **Should the standard light lift the darks?** Answered: D53.
 
 ## Maybe later
 

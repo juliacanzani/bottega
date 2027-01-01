@@ -59,6 +59,8 @@ Last updated 2027-01-01.
 | 49 | The canvas is 400 by 300 mm with 0.15 mm cells for now. Julia notes that this is small in practical terms, so expect it to grow. | Julia |
 | 50 | The one brush of the first scope is a 12 mm round. | Julia |
 | 51 | Configs are part of the engine version: changing a shipped config in a way that alters pictures needs a new engine version. | Julia |
+| 52 | Engine version rules. Major: an older painting file can no longer be performed; this stays at 0 through the first scope. Minor: an existing painting may look different under any light, whether from code or from a config. Patch: every existing painting looks the same (speed, fixes that change no picture, new configs). | Julia agreed |
+| 53 | The standard light is fairly accurate to gallery lighting. The lamp is above the painting and a little to the left, with its beam 30 degrees from the wall, the usual museum angle. Glare that a gallery would not show is fixed by placing the light correctly, not by taking it away in the renderer. | Julia |
 
 ## Open
 
