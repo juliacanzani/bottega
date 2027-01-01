@@ -4,6 +4,9 @@
 width = 0.0015
 light_touch = 0.2
 edge = 0.3
+bundles = 3
+reach = 0.0
+uneven = 0.2
 groove_spacing = 0.0005
 groove_depth = 0.2      # soft hair leaves the paint smoother than bristle
 release_length = 0.25   # the long hair holds paint for long lines

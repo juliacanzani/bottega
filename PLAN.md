@@ -670,12 +670,18 @@ Kubelka–Munk; linseed oil reflects about 4% head-on).
 A design for the contact and force steps together, after an outside test compared
 our marks with filmed ones. It found that our outlines are too regular, that hairs
 never separate, that nothing is picked up from the canvas, and that light pressure
-hardly narrows a brush. None of this is built yet, except a prototype of pickup.
+hardly narrows a brush. Pickup and the bundles are built (steps 1 to 3 below).
 
 **The unit is a bundle:** a group of hairs that moves, touches and holds paint as
 one. A brush has about 32 to start with. The prototype already
 divides the brush into 32 even strips across the path, each carrying its own paint.
 Bundles replace the strips and, in the end, the grooves: a groove is the gap between two bundles.
+
+As built, small brushes have fewer bundles, and the grooves stay as the hairs within
+them. Two things are simpler than designed. Paint a brush was loaded with is shared
+out among its bundles again at each mark, and only what it lifts stays with its bundle.
+And width does not yet follow the square root of pressure: that changes what every
+pressure a painter gives means, so it goes with step 4 or on its own.
 
 | What a bundle has | Changes | Where it comes from |
 |---|---|---|

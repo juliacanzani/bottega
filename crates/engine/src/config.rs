@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, de::DeserializeOwned};
 
+use crate::contact::LANES;
 use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
 
 /// Outline of a tool where it touches.
@@ -29,6 +30,13 @@ pub struct Tool {
     /// Part of the way from the sides to the middle over which the contact fades
     /// out, from crisp near 0 to fully soft at 1.
     pub edge: f64,
+    /// How many groups of hairs touch and hold paint as one, up to 32.
+    pub bundles: usize,
+    /// Pressure below which the shortest hairs no longer touch.
+    pub reach: f64,
+    /// How much bundles differ in the paint they hold and how fast they give it
+    /// up, as a fraction.
+    pub uneven: f64,
     /// Distance between the grooves the hairs leave, in meters.
     pub groove_spacing: f64,
     /// Depth of the grooves, as a fraction of the paint's thickness.
@@ -217,6 +225,9 @@ impl Library {
                 check(&name, "width", tool.width > 0.0)?;
                 check(&name, "light_touch", within_one(tool.light_touch))?;
                 check(&name, "edge", tool.edge > 0.0 && tool.edge <= 1.0)?;
+                check(&name, "bundles", (1..=LANES).contains(&tool.bundles))?;
+                check(&name, "reach", (0.0..1.0).contains(&tool.reach))?;
+                check(&name, "uneven", (0.0..1.0).contains(&tool.uneven))?;
                 check(&name, "lift", tool.lift >= 0.0)?;
                 check(&name, "carry_length", tool.carry_length > 0.0)?;
                 check(&name, "groove_spacing", tool.groove_spacing > 0.0)?;

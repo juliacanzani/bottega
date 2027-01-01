@@ -3,6 +3,9 @@
 width = 0.012
 light_touch = 0.3
 edge = 0.3
+bundles = 32
+reach = 0.35
+uneven = 0.25
 groove_spacing = 0.0006 # the brushmark spacing measured on a Van Gogh
 groove_depth = 0.75
 release_length = 0.15

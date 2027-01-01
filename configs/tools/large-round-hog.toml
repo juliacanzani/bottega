@@ -3,6 +3,9 @@
 width = 0.036
 light_touch = 0.3
 edge = 0.3
+bundles = 32
+reach = 0.25
+uneven = 0.25
 groove_spacing = 0.0006 # the same bristle as the smaller brush
 groove_depth = 0.75
 release_length = 0.3    # a bigger brush carries paint further

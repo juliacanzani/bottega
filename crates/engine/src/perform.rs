@@ -4,6 +4,7 @@ use bottega_score::{Cleaning, Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
 use crate::brush::{Brushes, Paint};
+use crate::bundle::{Bundles, identity};
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
 use crate::contact::{
@@ -81,8 +82,11 @@ impl<'a> Performance<'a> {
             self.plane(name);
         }
         let planes = self.pigments.len();
+        self.marks += 1;
+        let seed = mix(self.seed, i64::from(self.marks));
+        let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), seed);
         let mut load = Load {
-            volume: paint.volume,
+            volume: bundles.holds.map(|share| share * paint.volume),
             pigments,
             lifted: vec![0.0; LANES * planes],
         };
@@ -92,15 +96,20 @@ impl<'a> Performance<'a> {
                 load.lifted[lane * planes + plane] = *volume;
             }
         }
-        self.marks += 1;
-        let seed = mix(self.seed, i64::from(self.marks));
-        perform_mark(&mut self.canvas, mark, tool, self.marks, seed, &mut load);
+        perform_mark(
+            &mut self.canvas,
+            mark,
+            (tool, &bundles),
+            self.marks,
+            seed,
+            &mut load,
+        );
         let lifted = self.pigments.iter().enumerate().map(|(plane, name)| {
             let lanes = std::array::from_fn(|lane| load.lifted[lane * planes + plane]);
             (name.clone(), lanes)
         });
         let left = Paint {
-            volume: load.volume,
+            volume: load.volume.iter().sum(),
             shares: paint.shares,
             lifted: lifted
                 .filter(|(_, lanes): &(_, [f64; LANES])| lanes.iter().any(|&v| v > 0.0))
@@ -169,7 +178,7 @@ fn find<'a, T>(
 fn perform_mark(
     canvas: &mut Canvas,
     mark: &Mark,
-    tool: &Tool,
+    (tool, bundles): (&Tool, &Bundles),
     number: u32,
     seed: u64,
     load: &mut Load,
@@ -190,7 +199,7 @@ fn perform_mark(
             pressure: touch.pressure,
             traveled: touch.traveled,
         };
-        press(tool, &pose, canvas.cell, seed, &mut footprint);
+        press(tool, bundles, &pose, canvas.cell, seed, &mut footprint);
         // This touch's part of what a whole pass over the spot does.
         let part_of = |whole: f64| {
             if mark.blends {
@@ -200,24 +209,38 @@ fn perform_mark(
             }
         };
         let what = Press {
-            released: touch.released,
+            yielded: touch.yielded,
             let_go: 1.0 - (-touch.distance / tool.carry_length).exp(),
             lift: part_of(tool.lift),
             now: mark.start as f32,
             hiding_thickness: tool.hiding_thickness,
             stirs: part_of(tool.stirs),
         };
-        exchange(canvas, number, load, &what, &footprint, &mut scratch);
+        exchange(
+            canvas,
+            number,
+            load,
+            &what,
+            bundles,
+            &footprint,
+            &mut scratch,
+        );
     }
 }
 
-/// Share of its load that a tool still holds after a mark.
+/// Share of its load that a tool still holds after a mark, near enough: how the
+/// brush is turned for it is not known here.
 pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
     let route = Route::new(mark, cell);
-    touches(&route, mark, tool, cell)
-        .iter()
-        .map(|touch| 1.0 - touch.released)
-        .product()
+    let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), 0);
+    let mut left = bundles.holds;
+    for touch in touches(&route, mark, tool, cell) {
+        for (bundle, held) in left.iter_mut().enumerate() {
+            let released = 1.0 - (-touch.yielded * bundles.pace[bundle]).exp();
+            *held *= 1.0 - released * bundles.contact(bundle, touch.pressure);
+        }
+    }
+    left.iter().sum()
 }
 
 /// One press of the tool.
@@ -228,8 +251,8 @@ struct Touch {
     /// How far the tool drags before the next press, in meters. A dab counts as
     /// far as its contact is long.
     distance: f64,
-    /// Share of the paint on the tool that it gives up.
-    released: f64,
+    /// How much of its paint it gives up, as the exponent of what is left.
+    yielded: f64,
 }
 
 /// The presses that make a mark, without those where the tool is lifted.
@@ -273,7 +296,7 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
                 traveled,
                 pressure,
                 distance,
-                released: 1.0 - (-yielded(pressure, distance)).exp(),
+                yielded: yielded(pressure, distance),
             }
         }));
     }

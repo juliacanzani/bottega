@@ -3,6 +3,9 @@
 width = 0.04
 light_touch = 0.5
 edge = 1.0
+bundles = 32
+reach = 0.0
+uneven = 0.0
 groove_spacing = 0.0004
 groove_depth = 0.1
 release_length = 0.1

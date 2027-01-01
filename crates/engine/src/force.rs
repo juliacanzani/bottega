@@ -1,9 +1,10 @@
 //! Force: what passes between the tool and the canvas.
 //!
 //! Crude on purpose. Paint leaves the brush, more of it into valleys than onto
-//! ridges. The hairs lift wet paint from beneath, carry it along in lanes and
+//! ridges. The hairs lift wet paint from beneath, carry it along in bundles and
 //! lay it down again; nothing is pushed aside.
 
+use crate::bundle::Bundles;
 use crate::canvas::Canvas;
 use crate::contact::{Footprint, LANES};
 
@@ -13,19 +14,19 @@ const MOST_UNEVEN: f64 = 4.0;
 
 /// The paint on the tool, by the canvas's planes.
 pub struct Load {
-    /// Of the paint it was loaded with, in cubic meters.
-    pub volume: f64,
+    /// Of the paint it was loaded with, in cubic meters, bundle by bundle.
+    pub volume: [f64; LANES],
     /// Pigment and its share of that volume.
     pub pigments: Vec<(usize, f64)>,
-    /// Paint lifted from the canvas, in cubic meters: lane by lane, each with
+    /// Paint lifted from the canvas, in cubic meters: bundle by bundle, each with
     /// every pigment.
     pub lifted: Vec<f64>,
 }
 
 /// One press of the tool.
 pub struct Press {
-    /// Share of its load that it gives up.
-    pub released: f64,
+    /// How much of its load it gives up, as the exponent of what is left.
+    pub yielded: f64,
     /// Share of the paint in its hairs that they let go of.
     pub let_go: f64,
     /// Wet paint that it lifts, in meters of thickness.
@@ -42,7 +43,7 @@ pub struct Press {
 #[derive(Default)]
 pub struct Scratch {
     shares: Vec<f64>,
-    /// What each lane lets go of over a cell of whole share, in meters of each
+    /// What each bundle lets go of over a cell of whole share, in meters of each
     /// pigment.
     given: Vec<f32>,
 }
@@ -54,14 +55,13 @@ pub fn exchange(
     mark: u32,
     load: &mut Load,
     press: &Press,
+    bundles: &Bundles,
     footprint: &Footprint,
     Scratch { shares, given }: &mut Scratch,
 ) {
     if footprint.total <= 0.0 {
         return;
     }
-    let volume = load.volume * press.released;
-    load.volume -= volume;
     let (columns, rows) = (canvas.columns as i64, canvas.rows as i64);
     let on_canvas = |x: i64, y: i64| {
         (x >= 0 && y >= 0 && x < columns && y < rows).then(|| (y * columns + x) as usize)
@@ -80,23 +80,52 @@ pub fn exchange(
                     .clamp(1.0 / MOST_UNEVEN, MOST_UNEVEN)
         })
     }));
-    let total: f64 = shares.iter().sum();
     let cell_area = canvas.cell * canvas.cell;
-    let per_cell = volume / cell_area;
+    // Valleys and ridges only move paint about.
+    let level = lanes.iter().sum::<f64>() / shares.iter().sum::<f64>().max(f64::MIN_POSITIVE);
+    let mut taken = [0.0_f64; LANES];
+    for (&(.., lane), share) in footprint.cells.iter().zip(&mut *shares) {
+        *share *= level;
+        taken[lane] += *share;
+    }
+    // What each bundle lays over a cell of whole share, in meters. A bundle that
+    // touches less than its part of the contact keeps the rest of its paint.
+    let mut laid = [0.0_f64; LANES];
+    // What the bundles lay as one while the tool is only set down.
+    let mut pooled = 0.0;
+    for lane in 0..LANES {
+        let whole = bundles.area[lane] * footprint.total;
+        if taken[lane] <= 0.0 || whole <= 0.0 {
+            continue;
+        }
+        let released = 1.0 - (-press.yielded * bundles.pace[lane]).exp();
+        let per_share = released * (1.0 / whole).min(1.0 / released / taken[lane]);
+        let held = load.volume[lane];
+        load.volume[lane] = (held - held * per_share * taken[lane]).max(0.0);
+        laid[lane] = footprint.lined * held * per_share / cell_area;
+        pooled += (1.0 - footprint.lined) * held * per_share * taken[lane] / cell_area;
+    }
+    if pooled > 0.0 {
+        let pooled = pooled / taken.iter().sum::<f64>();
+        laid.iter_mut().for_each(|laid| *laid += pooled);
+    }
 
     // The hairs let go of paint lifted before this press, never in the same
     // place.
     let pigments = load.lifted.len() / LANES;
     given.clear();
-    for (held, lane) in load.lifted.chunks_mut(pigments.max(1)).zip(lanes) {
+    let held = load.lifted.chunks_mut(pigments.max(1));
+    for ((held, lane), area) in held.zip(lanes).zip(bundles.area) {
+        // One that barely touches does not pour everything into a cell or two.
+        let over = lane.max(0.5 * area * footprint.total);
         given.extend(held.iter_mut().map(|paint| {
-            // A lane that touches nothing keeps its paint.
+            // A bundle that touches nothing keeps its paint.
             if lane <= 0.0 {
                 return 0.0;
             }
             let gone = *paint * press.let_go;
-            *paint -= gone;
-            (gone / lane / cell_area) as f32
+            *paint -= gone * (lane / over);
+            (gone / over / cell_area) as f32
         }));
     }
     for (&(x, y, even, lane), &share) in footprint.cells.iter().zip(&*shares) {
@@ -106,6 +135,7 @@ pub fn exchange(
         if share <= 0.0 {
             continue;
         }
+        let own = laid[lane];
         let lane = lane * pigments..(lane + 1) * pigments;
         let held = &mut load.lifted[lane.clone()];
         let take = |pigment: usize, thickness: f32| {
@@ -124,8 +154,8 @@ pub fn exchange(
             }
         }
         for &(pigment, part) in &load.pigments {
-            canvas.lay(index, pigment, (per_cell * share / total * part) as f32);
+            canvas.lay(index, pigment, (own * share * part) as f32);
         }
-        canvas.note_even(index, (per_cell * even / footprint.total) as f32);
+        canvas.note_even(index, (own * even) as f32);
     }
 }

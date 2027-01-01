@@ -1,9 +1,11 @@
 //! Contact: where the tool touches, and how hard.
 //!
 //! Crude on purpose. The footprint is a disc, or a rectangle for a flat tool,
-//! that widens with pressure, with grooves in uneven clumps that stay near one
-//! place across the tool. The deformation table replaces it.
+//! that widens with pressure, with the hairs in bundles and grooves between them in
+//! uneven clumps. A tool that is only set down leaves the print of its
+//! tip, and the hairs draw lines as it travels. The deformation table replaces it.
 
+use crate::bundle::Bundles;
 use crate::config::{Shape, Tool};
 use crate::noise::{ease, mix, smooth};
 
@@ -16,12 +18,20 @@ const DRIFT: f64 = 2.5;
 /// Share of a groove's depth that is lost where hairs lie closest. By eye.
 const UNEVENNESS: f64 = 0.7;
 /// Part of a flat tool's contact over which its front and back fade out. By eye.
-const FRONT: f64 = 0.3;
+pub const FRONT: f64 = 0.3;
 /// Length of a flat tool's contact as a fraction of its width. By eye.
 const FLAT_LENGTH: f64 = 0.25;
 
-/// Strips across the tool that carry lifted paint apart from one another. By
-/// eye.
+/// Size of a spot in the print of the tip, in grooves. By eye.
+const SPOT: f64 = 1.5;
+/// Depth of those spots against that of the grooves. By eye.
+const SPOT_DEPTH: f64 = 0.5;
+/// How much sooner bundles part than the grooves appear. By eye.
+const PARTING: f64 = 4.0;
+/// Farthest a bundle strays sideways along a stroke, in grooves. By eye.
+const WANDER: f64 = 0.8;
+
+/// Most bundles of hairs that a tool can have.
 pub const LANES: usize = 32;
 
 /// The tool at one point of its path.
@@ -39,10 +49,12 @@ pub struct Pose {
 /// Share of the paint each cell under the tool receives.
 #[derive(Default)]
 pub struct Footprint {
-    /// Column, row, share and lane. Cells may lie outside the canvas.
+    /// Column, row, share and bundle. Cells may lie outside the canvas.
     pub cells: Vec<(i64, i64, f64, usize)>,
-    /// Sum of the shares.
+    /// Sum of the shares if every bundle touched.
     pub total: f64,
+    /// From 0 where the tool is only set down to 1 once its hairs draw lines.
+    pub lined: f64,
 }
 
 /// Width of the track a tool leaves at a given pressure, in meters.
@@ -80,8 +92,20 @@ pub fn spread(tool: &Tool, pressure: f64) -> f64 {
     tool.light_touch + (1.0 - tool.light_touch) * pressure
 }
 
+/// How fully the tool touches at a distance from its middle, where 1 is its edge.
+pub fn fade(distance: f64, edge: f64) -> f64 {
+    ease(((1.0 - distance) / edge).clamp(0.0, 1.0))
+}
+
 /// Presses the tool down and fills `footprint` with what it touches.
-pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Footprint) {
+pub fn press(
+    tool: &Tool,
+    bundles: &Bundles,
+    pose: &Pose,
+    cell: f64,
+    seed: u64,
+    footprint: &mut Footprint,
+) {
     footprint.cells.clear();
     footprint.total = 0.0;
     let radius = radius(tool, pose.pressure);
@@ -89,6 +113,10 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
     let clumps = mix(seed, 1);
     let center = |v: f64| (v / cell).floor() as i64;
     let half_length = half_length(tool, pose.pressure);
+    let lined = ease((0.5 * pose.traveled / half_length).min(1.0));
+    footprint.lined = lined;
+    let print = mix(seed, 2);
+    let parted = (PARTING * lined).min(1.0);
     let reach = match tool.shape {
         Shape::Round => radius,
         Shape::Flat => radius.hypot(half_length),
@@ -99,7 +127,6 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
         for x in column - reach..=column + reach {
             let offset =
                 kurbo::Point::new((x as f64 + 0.5) * cell, (y as f64 + 0.5) * cell) - pose.at;
-            let fade = |distance: f64, edge: f64| ease(((1.0 - distance) / edge).clamp(0.0, 1.0));
             let edge = match tool.shape {
                 Shape::Round => fade(offset.hypot() / radius, tool.edge),
                 Shape::Flat => {
@@ -120,11 +147,21 @@ pub fn press(tool: &Tool, pose: &Pose, cell: f64, seed: u64, footprint: &mut Foo
             let clump = smooth(clumps, across / CLUMP, along);
             let groove = smooth(seed, across + DRIFT * clump, along);
             let depth = tool.groove_depth * (1.0 - UNEVENNESS * ease(clump));
-            let share = edge * (1.0 - depth * groove);
-            let side = 0.5 + 0.5 * pose.heading.cross(offset) / radius;
-            let lane = ((side * LANES as f64) as usize).min(LANES - 1);
-            footprint.cells.push((x, y, share, lane));
+            let spot = if lined < 1.0 {
+                let [x, y] = [offset.x, offset.y].map(|v| v / tool.groove_spacing / SPOT);
+                SPOT_DEPTH * tool.groove_depth * smooth(print, x, y)
+            } else {
+                0.0
+            };
+            let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
+            let bundle = bundles.at(
+                (across + WANDER * (2.0 * clump - 1.0)) * tool.groove_spacing / (0.5 * tool.width),
+            );
             footprint.total += share;
+            let share = share * (1.0 - parted * (1.0 - bundles.contact(bundle, pose.pressure)));
+            if share > 0.0 {
+                footprint.cells.push((x, y, share, bundle));
+            }
         }
     }
 }
