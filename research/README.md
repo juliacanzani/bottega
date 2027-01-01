@@ -25,6 +25,7 @@ plan and no recommendations.
 | [composition.md](composition.md) | Value structure, focal point, placement rules and what studies found, edges, depth, shape design, still life, computational measures, beginner faults | 9,000 |
 | [brush-and-procedure.md](brush-and-procedure.md) | Brush shapes and hair, making marks, order of work in direct and layered painting, thinning, edges, filling areas, economy, faults in execution | 11,000 |
 | [pigment-data-sources.md](pigment-data-sources.md) | Measured and published data on artists' paints: which sources hold absorption and scattering, which hold reflectance or display color only, and their terms | 3,600 |
+| [stillwet-experiments-and-materials.md](stillwet-experiments-and-materials.md) | The stillwet.art site for the claude-paint project: its forty experiment rounds and what each changed, the tubes, piles, brushes, rag and clock a painter works with, the studio notes, physics note and sketchbook painters were given | 3,200 |
 
 Each file ends with comparison tables, a source list marked by how much was
 read, and a list of what was not found or not accessible.
@@ -40,6 +41,9 @@ read, and a list of what was not found or not accessible.
   re-verified. In `brush-and-procedure.md` no source was read in full, and
   quotes from web pages came through a fetch tool's extract, so they are
   unchecked against the pages themselves.
+- `stillwet-experiments-and-materials.md` was compiled separately, from the
+  public site's pages read directly, with no delegated passes. It adds to
+  section (d) of `agent-loop.md`.
 - `yield-stress-and-leveling.md` was compiled separately, from six PDFs
   supplied for reading, with no delegated passes. Earlier files point to it
   where it supersedes a "not accessible" entry.
