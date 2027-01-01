@@ -40,17 +40,15 @@ Last updated 2027-01-01.
 | 28 | The renderer is deterministic: the same file, seed and engine version give the same picture on the same machine (visually equivalent, not bit-identical, across different graphics hardware). The file records the seed and engine version. | Julia agreed |
 | 29 | Physical constraints (drying, failure) are on in both modes, with an optional off flag for individual runs. | Julia |
 | 30 | Run metadata captures the starting conditions (medium, support, ruleset, prompt, turn limit and so on) so that later pairwise comparison can take them into account. | Julia |
+| 31 | Finishing early is allowed, and unused turns are not a failure. The progress reminder says the painter may finish at any time; its wording can vary between experiments. | Julia agreed |
+| 32 | Three separate clocks: turns (the agent's budget), paint time (simulated) and compute time. Compute time is recorded per run in the run record. | Julia agreed |
+| 33 | Failure modes are included when they follow from surface state, are gradual and visible before they bite, and make overworking costly. The numeric probe reports surface condition so the painter can perceive the risk. | Julia agreed |
 
 ## Proposed, not yet confirmed
 
 These were put forward in discussion and not objected to, but never explicitly
 agreed.
 
-- Finishing early is allowed, and unused turns are not a failure.
-- Three separate clocks: turns (the agent's budget), paint time (simulated,
-  drives drying) and compute time.
-- Failure modes are included if they follow from surface state, are gradual
-  and visible before they bite, and make overworking costly.
 - Timing is stored as a start time on the paint clock for each mark. Waits are
   the gaps between those times and are not stored separately.
 - The studio stamps the times; the painter moves the clock by waiting.
