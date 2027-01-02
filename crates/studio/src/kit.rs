@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use bottega_engine::{Brushes, Library, Model, Shares};
-use bottega_score::{Header, Mark};
+use bottega_score::{Cleaning, Mark};
 use serde::{Deserialize, Serialize};
 
 use crate::mixes::Mixes;
@@ -118,23 +118,32 @@ pub fn numbered(tool: &str, count: u32) -> String {
     }
 }
 
-/// The color each mark really has, working forward from the brushes.
+/// What each mark is really made with, working forward from the brushes. Empty for
+/// one made with a clean brush and no paint.
 pub fn tinted(
     brushes: &mut Brushes,
     marks: &[Mark],
-    header: &Header,
+    cleanings: &[Cleaning],
     library: &Library,
-) -> Vec<[u8; 3]> {
-    let model = &library.media[&header.medium].model;
-    let colors = marks.iter().map(|mark| {
-        let paint = brushes.take(mark, &library.tools[&mark.tool], header.cell);
-        if paint.is_empty() {
-            NO_PAINT
-        } else {
-            model.preview_color(&paint, library)
+    cell: f64,
+) -> Vec<Shares> {
+    let mut cleanings = cleanings.iter().peekable();
+    let paints = marks.iter().enumerate().map(|(index, mark)| {
+        while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
+            brushes.clean(cleaning);
         }
+        brushes.take(mark, &library.tools[&mark.tool], cell)
     });
-    colors.collect()
+    paints.collect()
+}
+
+/// The color of paint where it lies thick.
+pub fn color(paint: &Shares, library: &Library) -> [u8; 3] {
+    if paint.is_empty() {
+        NO_PAINT
+    } else {
+        library.mixture_color(paint)
+    }
 }
 
 /// One line on the brushes that are not clean.

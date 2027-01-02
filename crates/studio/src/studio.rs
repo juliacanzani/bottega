@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use bottega_engine::{
     Brushes, Library, Medium, Model, Particles, PerformError, Performance, Picture, RenderError,
-    Renderer, STANDARD_LIGHT, grid, to_bytes,
+    Renderer, STANDARD_LIGHT, Shares, grid, to_bytes,
 };
 use bottega_score::{
     Cleaning, Header, Mark, append, append_cleaning, check_append_only, new_file, parse,
@@ -19,7 +19,7 @@ use crate::flat::flat;
 use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
 use crate::mixes::{Mixes, Recipe};
-use crate::passage::{LEFT_OUT, Passage, Sent, names, without_empty};
+use crate::passage::{LEFT_OUT, NO_PAINT, Passage, Sent, names, without_empty};
 use crate::view::{self, Region, Swatch};
 
 /// Longest side of a picture the painter is shown, in pixels.
@@ -171,8 +171,8 @@ pub struct Try {
 /// A painting with a passage at its end, and how things would then stand.
 struct Draft {
     text: String,
-    /// The passage's own marks, each with the color it will really have.
-    marks: Vec<(Mark, [u8; 3])>,
+    /// The passage's own marks, each with the paint it is really made with.
+    marks: Vec<(Mark, Shares)>,
     mixes: Mixes,
     brushes: Brushes,
     /// A line for each group that starts in plainly another color than mixed.
@@ -342,8 +342,8 @@ impl Studio {
                     LONGEST,
                 )?,
                 "Flat preview: the canvas as it is now, without light or relief, with the draft on \
-                 top. Edges are where the draft's paint will land; its relief, thinning paint and \
-                 paint picked up by a brush are not shown. A soft brush blurs what \
+                 top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
+                 beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
                  is still wet, about as much as it will blend. Other strokes without paint are \
                  see-through.",
             ),
@@ -676,7 +676,17 @@ impl Studio {
         let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
         let mut brushes = self.performance.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
-        let colors = kit::tinted(&mut brushes, &only, header, library);
+        let paints = kit::tinted(&mut brushes, &only, &[], library, header.cell);
+        let colors: Vec<_> = paints
+            .iter()
+            .map(|paint| {
+                if paint.is_empty() {
+                    NO_PAINT
+                } else {
+                    self.medium.model.preview_color(paint, library)
+                }
+            })
+            .collect();
 
         let mut tints = String::new();
         let mut first = 0;
@@ -700,10 +710,7 @@ impl Studio {
         }
         Ok(Draft {
             text: append(&self.text, &marks),
-            marks: marks
-                .into_iter()
-                .map(|(mark, preview)| (mark, preview.color))
-                .collect(),
+            marks: only.into_iter().zip(paints).collect(),
             mixes,
             brushes,
             tints,

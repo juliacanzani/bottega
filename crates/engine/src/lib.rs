@@ -22,12 +22,12 @@ mod support;
 pub use brush::{Brushes, Held, Shares, full_load, same};
 pub use canvas::Canvas;
 pub use config::{
-    ConfigError, Kind, Library, Light, Medium, Model, Oil, Pigment, Plasma, Shape, Surface, Tool,
-    to_bytes,
+    ConfigError, Film, Kind, Library, Light, Medium, Model, Oil, Pigment, Plasma, Shape, Surface,
+    Tool, to_bytes,
 };
 pub use contact::{contact_length, track_width};
 pub use particles::Particles;
-pub use perform::{PerformError, Performance, grid, perform};
+pub use perform::{PerformError, Performance, grid, laid_along, perform};
 pub use picture::{Area, Picture};
 pub use render::{RenderError, Renderer};
 

@@ -189,6 +189,33 @@ fn a_preview_shows_where_the_paint_will_land() {
 }
 
 #[test]
+fn a_preview_shows_a_glaze_as_light_as_it_will_be() {
+    let mut painter = Painter::start(5);
+    let mut glaze = stroke(json!([[100, 150], [300, 150]]));
+    glaze["passage"][0]["tool"] = json!("large-round-hog 1");
+    glaze["passage"][0]["load"] = json!(1500);
+    glaze["passage"][0]["pigments"] = json!({ "ultramarine": 1, "linseed-oil": 15 });
+    let preview = painter.call("preview", glaze.clone()).picture.unwrap();
+    assert!(!painter.call("paint", glaze).failed);
+    let painted = painter.call("look", json!({})).picture.unwrap();
+    // The mean around the middle of the stroke, at 3 pixels to a millimeter.
+    let mean = |file: &[u8]| {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(file.to_vec()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let width = reader.next_frame(&mut pixels).unwrap().width as usize;
+        let places = (435..465).flat_map(|y| (555..645).map(move |x| (y * width + x) * 3));
+        let blue: Vec<f64> = places.map(|at| f64::from(pixels[at + 2])).collect();
+        blue.iter().sum::<f64>() / blue.len() as f64
+    };
+    let (shown, real) = (mean(&preview), mean(&painted));
+    // Thick ultramarine has 72.
+    assert!(real > 130.0, "{real}");
+    assert!((shown - real).abs() < 25.0, "{shown} against {real}");
+}
+
+#[test]
 fn a_preview_shows_what_has_become_of_the_canvas() {
     let band = |brush: &str, pigment: &str, y: f64| {
         json!({
