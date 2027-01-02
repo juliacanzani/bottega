@@ -906,12 +906,11 @@ to 40 below.
 
 | Step | Build |
 |---|---|
-| 1. Pencil on paper | A sheet with tooth, pencils of a few grades, strokes by pressure. Checked against the measured coverage by grade and force. |
+| 1. Pencil on paper | A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
 | 2. Sheen | See below. Early, because graphite without it reads as gray paint (D110). |
-| 3. Embossing | See below. Pressure dents the sheet for good, with lead or without (D112). |
-| 4. Layers | Tooth fills, so each pass adds less, and soft over hard skates. |
-| 5. Tip | Held upright or on its side, and blunting as it wears. |
-| 6. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
+| 3. Layers | Tooth fills and flattens, so each pass adds less, and soft over hard skates. |
+| 4. Tip | Held upright or on its side, and blunting as it wears. |
+| 5. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
 
 **Sheen.** Graphite is made of flat flakes that mirror light, where paper scatters it. Our guess is that
 the more of the paper is covered, and the flatter the graphite is pressed, the stronger the sheen. It
@@ -924,15 +923,20 @@ to the side, so most of it is mirrored away from us. So a drawing also gets a se
 light placed to catch the sheen (D111). Julia will photograph a real pencil patch with the lamp in a
 few places, later, and that is the thing to match, since no measurements were found.
 
-**Embossing.** A hard point presses a groove into the sheet and the groove stays. Three things follow:
-a hard pencil leaves a dent under its line, a line pressed with an empty stylus stays white when it is
-shaded over, and a dent catches a low light and cannot be rubbed out. So the sheet's height has to be
-something a tool can change, as D7 allows, and not a fixed texture. An empty stylus joins the tools.
+**Embossing.** A firm pencil stroke presses a groove into the paper, with its graphite in it. How deep
+depends on pressure, so this is part of every stroke and not a technique of its own. A light stroke
+only skims the tops of the tooth and springs back; a heavy one leaves a groove for good, and hard
+grades flatten the tooth. The groove catches a low light, stays after erasing, and a later light stroke
+skips over it. So the sheet's height has to be something a stroke changes, as D7 allows, and not a
+fixed texture. A line pressed with an empty stylus, which stays white when shaded over, is the same
+thing without lead.
 
-What is measured (`research/deformation-and-failure.md`, A1 and A2), all on office paper: pens leave
-grooves 14 to 37 micrometers deep where the paper's own roughness is about 2, light pressure springs
-back fully, and the surface tears beyond about 150. Pen force was not measured alongside, and nothing
-was found for artists' papers, so depth by force starts as a guess fitted to those.
+What the sources give (`research/other-media.md` and `research/deformation-and-failure.md`, A1 to A3):
+loads above about 2.5 newtons dented printer paper for good in the pencil wear tests. Pens leave grooves
+14 to 37 micrometers deep in office paper, whose own roughness is about 2, and its surface tears beyond
+about 150. One simulation lowers the paper under a stroke by an amount that grows with pressure and
+with the hardness of the lead, but never gives its curve. So depth by force and grade starts as a guess
+fitted to those.
 
 `fill` already hatches and should carry over unchanged.
 
@@ -1029,7 +1033,7 @@ keeps its number and points at its decision.
     measured harder than B.
 38. **Can a drawing be erased, when nothing in oil can be undone?** Default: yes, with a kneaded eraser
     as a tool like any other. It lifts some and leaves a trace, and the file stays append-only.
-39. **Does a blunting tip come with the first pencils?** Default: no, in step 5.
+39. **Does a blunting tip come with the first pencils?** Default: no, in step 4.
 40. **How does a still picture show sheen?** Answered: D111.
 
 ## Maybe later

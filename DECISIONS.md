@@ -119,7 +119,7 @@ Last updated 2027-01-02.
 | 109 | Graphite comes after oil, and watercolor after graphite. Both leave "Maybe later". | Julia; the order from Claude |
 | 110 | Graphite gets its sheen early, right after the first pencil marks: the shimmer of graphite on a page is part of how it looks. | Julia |
 | 111 | A drawing in graphite gets a second view, with the light placed to catch its sheen. The standard light stays as it is. | Julia agreed |
-| 112 | Graphite includes embossing: pressure dents the paper for good, and an empty stylus can press lines that stay white when shaded over. | Julia; the details from Claude |
+| 112 | Graphite strokes emboss the paper, and how deep depends on pressure. It is part of every stroke, not a separate technique. | Julia |
 
 ## Open
 
