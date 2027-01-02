@@ -23,6 +23,7 @@ filmed marks with Bottega renders and recommends changes to the simulator.
 | [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
 | [leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md) | Three gaps in the leveling note: how paint regains stiffness after shear, measured yield stress for colors other than white and for different loadings, and methods that level a yield-stress film on a height map (including claude-paint's) | 6,500 |
+| [furrows-and-side-ridges.md](furrows-and-side-ridges.md) | What a tool leaves in wet, stiff paint: bristle furrows and whether they close behind the hair, ribbing, wet hairs clumping, paste pushed ahead of a blade and out at its ends, pressing and lifting a plate, and the rules paint programs use | 6,000 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
 | [color-mixing.md](color-mixing.md) | Studio advice on mixing oil colors, and which of it holds in this engine, measured; how the pigments were fitted | 900 |
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
@@ -51,6 +52,10 @@ read, and a list of what was not found or not accessible.
 - `yield-stress-and-leveling.md` was compiled separately, from six PDFs
   supplied for reading, with no delegated passes. Earlier files point to it
   where it supersedes a "not accessible" entry.
+- `furrows-and-side-ridges.md` was compiled separately, by one delegated
+  pass, from open copies found online. Most of its measurements are for clay
+  and gels, not paint, and each source is marked with its material. A sample
+  was re-checked against the saved texts afterward; the file lists which.
 - `leveling-recovery-colors-and-methods.md` was compiled separately, by one
   delegated pass, from open copies found online. Many of its numbers were read
   by eye from figures and are marked so. A sample of its figures was
@@ -111,6 +116,10 @@ Fluid
   `leveling-recovery-colors-and-methods.md`.
 - Measured rheology of earth, cadmium, cobalt or phthalocyanine oil paints,
   and of pigmented oil paint thinned with solvent: not found.
+- Measured depth and spacing of brushmarks against paint, brush or film
+  thickness; measured height of the ridge beside a brush or knife stroke;
+  any experiment on how paste pushed by a tool of finite width splits between
+  ahead and sideways: not found. See `furrows-and-side-ridges.md`.
 - A published solver joining a 2D height field, surface tension, a yield
   stress and structure recovery: not found.
 - Orchard 1962, Overdiep 1986, Eley's review, Kristiansen 1992, Seeler et al.
