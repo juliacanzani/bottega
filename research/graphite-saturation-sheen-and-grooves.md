@@ -112,6 +112,20 @@ These are single spread-out lines, not filled areas, so they are not comparable 
 - All rows come from the data files on refractiveindex.info [read]; the original papers were not opened.
 - A 2025 preprint gives in-plane n "~2.7 in the green visible region (~550 nm)" and near-zero absorption across the layers. It says literature values differ by up to 15% near 1200 nm [TOKSUMAKOV-2025] [read].
 
+**Absorption per atomic layer** (added 2027-01-02).
+
+- Measured on highly ordered graphite crystal, cleaved, light near straight on: the optical conductance per layer is "very close to" the value predicted for a single graphene sheet, "especially between 0.1 and 0.6 eV" (infrared). For a free-standing single sheet the paper gives transmittance ≈ 1 − πα ≈ 0.977. Layer spacing 3.35 Å. "the penetration depth is several tens" of layers. Its visible-range data (0.7–4.5 eV) is one small inset figure and was not read off [KUZMENKO-2008] [read].
+- For visible light, suspended graphene is reported to absorb "πα = 2.3%" of white light, with opacity "practically independent of wavelength" [NAIR-2008] [abstract and search summary only].
+- **Computed here, not measured.** Light passing through N stacked layers, taking 0.977 per layer and ignoring reflection and interference:
+
+  | Thickness | Layers | Passing through |
+  |---|---|---|
+  | 8 nm | 24 | 57% |
+  | 34 nm | 100 | 10% |
+  | 150 nm | 450 | 0.003% |
+
+  The 8 nm and 150 nm rows match the per-pass thicknesses read from [MAILIAN-2014] in Gap 1 (30th and 1st pass). Those thicknesses were computed from bar wear, not measured on the paper, and assume an even film.
+
 **How museums and examiners light graphite**
 
 | Set-up | Stated geometry | What the source says it does | About graphite? |
@@ -454,6 +468,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | KAKEN-22919009, KAKEN-24919015 | Pen-tip pressure and groove depth (Japanese) | kaken.nii.ac.jp/ja/grant/KAKENHI-PROJECT-22919009/ and …-24919015/ | Summaries |
 | KANANEN-2001 | Kananen, Rajatora & Niskanen, 12th Fund. Res. Symp., 1043–1066 | doi.org/10.15376/frc.2001.2.1043 | Partial |
 | KIM-2021 | Kim et al., ACS Omega 6(3), 1960–1970, 10.1021/acsomega.0c04792 | PMC7841772 | Most |
+| KUZMENKO-2008 | Kuzmenko, van Heumen, Carbone & van der Marel, Phys. Rev. Lett. 100, 117401, 10.1103/PhysRevLett.100.117401 | Publisher PDF | Full |
 | KUSTER-2011 | Kuster et al. (Disney), US 2011/0249007 A1 | patents.google.com/patent/US20110249007A1/en | Most |
 | LINES-2021 | "Conducting lines" | arxiv.org/abs/2107.13064 | Most |
 | LOC-RAKING | Library of Congress imaging guide, ch. 6 | wwws.loc.gov/preservation/resources/ImageDoc/Docs/6_Raking.pdf | Relevant parts |
@@ -461,6 +476,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | MAILIAN-2014b | Related preprints | arxiv.org/abs/1411.7489, 1411.6759 | Partial |
 | MITSU-1998 | Mitsubishi Pencil, US 5,716,434 A | patents.google.com/patent/US5716434A/en | Relevant parts |
 | MITSU-2013 | Mitsubishi Pencil, US 8,349,063 B2 | patents.google.com/patent/US8349063B2/en | Tables, relevant parts |
+| NAIR-2008 | Nair et al., Science 320, 1308, 10.1126/science.1156965 | arxiv.org/abs/0803.3718 | Abstract only |
 | NGA-RTI | National Gallery of Art RTI document | Open PDF | Partial |
 | ONUSA | Indented impressions for ESDA, Mahidol University proceedings | Open PDF | Most |
 | PENCILTALK | Eraser comparison | penciltalk.org | Page |
