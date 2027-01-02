@@ -306,6 +306,21 @@ Related relief: raised lines on the front of a Gauguin transfer drawing (made by
 
 These are bending tests on bare lead, not tip breakage while drawing.
 
+**Hardness of the lead itself** (added 2027-01-02). From an image of one table, supplied separately; the paper was not opened, and its title, authors and reference are from a secondary citation [KIM-2016] [table image only]:
+
+| Grade | Porosity (%, as printed) | Nano-indentation hardness (MPa) | Vickers hardness (MPa) |
+|---|---|---|---|
+| F | 0.42 ± 0.20 | 338.0 ± 46.8 | 383.5 ± 3.8 |
+| 2H | 0.45 ± 0.13 | 503.7 ± 93.2 | 469.2 ± 58.6 |
+| 4H | 0.67 ± 0.21 | 619.1 ± 126.1 | 650.3 ± 26.9 |
+| 6H | 0.82 ± 0.16 | 745.0 ± 133.8 | 797.4 ± 37.3 |
+| 8H | 0.92 ± 0.16 | 832.7 ± 125.6 | 875.8 ± 23.0 |
+
+- The table also prints "calculated hardness" upper / lower bounds (MPa): F 335.8 / 333.1; 2H 2301.6 / 308.1; 4H 2345.5 / 114.6; 6H 2430.9 / 59.2; 8H 2448.6 / 38.0. How they were calculated is not known here.
+- No grade softer than F is in the table. Test loads, lead brand and whether leads were wood-case or mechanical are not known here.
+- A search summary says the paper links hardness to clay content and also measures friction [search summary only].
+- Related, not opened: Knoop hardness against pencil grade, reported as linear [WALKER-1985]; friction of 2B, HB and 2H mechanical leads on paper [BLAU-1996] [search summaries only].
+
 **Line width.** Ten writers, wood and mechanical pencils, four softnesses: small soft mechanical leads could be told apart by maximum line width; most others could not [ANDERSON, ASQDE J. 8(2)] [abstract]. No widths are given. Nothing measured was found for line width against tilt, or breakage by grade.
 
 ---
@@ -450,6 +465,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | ANDERSON | Anderson, Gudlaugsdottir & Leslie, line width and pencil type, ASQDE J. 8(2) | asqde.org/uploads/1/2/0/8/120848590/abstracts_combined.pdf | Abstract |
 | ASICIOGLU-2022 | Asicioglu et al., Forensic Sci. Int. 338, 111388 | sciencedirect.com/science/article/abs/pii/S0379073822002183 | Not read |
 | BIC-2021 | BIC SA, US 11,072,722 B2 | patents.google.com/patent/US11072722B2/en | Relevant parts |
+| BLAU-1996 | Blau & Gardner, "Tribological characteristics of graded pencil cores on paper", Wear, 10.1016/0043-1648(96)06952-9 | Not obtained | Search summary only |
 | BURA-2024 | Bura & Kunicki, Problems of Forensic Sciences 139, 245–267 (source for Bradley 1963) | doi.org/10.4467/12307483PFS.24.012.20912 | Partial |
 | CALIGIURI-2014 | Caligiuri, Kim & Landy, J. Forensic Sci. | PMC4077921 | Partial |
 | CCI-VIDEO | Canadian Conservation Institute, lighting for condition photography | canada.ca (CCI) | Relevant parts |
@@ -467,6 +483,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | ISO9177-3 | ISO 9177-3:1994 | Standard preview | Preview |
 | KAKEN-22919009, KAKEN-24919015 | Pen-tip pressure and groove depth (Japanese) | kaken.nii.ac.jp/ja/grant/KAKENHI-PROJECT-22919009/ and …-24919015/ | Summaries |
 | KANANEN-2001 | Kananen, Rajatora & Niskanen, 12th Fund. Res. Symp., 1043–1066 | doi.org/10.15376/frc.2001.2.1043 | Partial |
+| KIM-2016 | Kim, Sung, Seo, Hwang & Kim, "Measurement of hardness and friction properties of pencil leads for quantification of pencil hardness test", Adv. Appl. Ceram. 115(8), 443–448, 10.1080/17436753.2016.1186364 (reference as cited by CATAS) | Not obtained | One table, from an image |
 | KIM-2021 | Kim et al., ACS Omega 6(3), 1960–1970, 10.1021/acsomega.0c04792 | PMC7841772 | Most |
 | KUZMENKO-2008 | Kuzmenko, van Heumen, Carbone & van der Marel, Phys. Rev. Lett. 100, 117401, 10.1103/PhysRevLett.100.117401 | Publisher PDF | Full |
 | KUSTER-2011 | Kuster et al. (Disney), US 2011/0249007 A1 | patents.google.com/patent/US20110249007A1/en | Most |
@@ -496,6 +513,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | PENTEL-2006 | Pentel, JP 2006-152183 A (machine translation) | patents.google.com/patent/JP2006152183A/en | Background section |
 | VISS-2004 | Seminar paper on forensics and biometrics (German) | omen.cs.uni-magdeburg.de/itiamsl/cms/upload/bilder/Mitarbeiter/tscheidat/ViSS2004.pdf | Relevant parts |
 | VITRUVIAN | 3 ways to reduce graphite shine in your drawings | vitruvianstudio.com/blog/3-ways-to-reduce-graphite-shine-in-your-drawings/ | Search summary only |
+| WALKER-1985 | Walker, ASTM symposium paper STP32965S | store.astm.org/stp32965s.html | Search summary only |
 | WIKI-CPI | Cultural property imaging | en.wikipedia.org/wiki/Cultural_property_imaging | Relevant parts |
 | WILDLIFE | 9 ways to stop pencil shine | wildlifeartstore.com/9-ways-to-stop-pencil-shine/ | Page |
 
