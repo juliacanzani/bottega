@@ -263,6 +263,8 @@ are saved in [data/michael-harding-oils.json](data/michael-harding-oils.json).
   paints were opaque". Seven of the ten colors read are listed by the site
   as transparent and one as semi-transparent.
 - How many of the 141 oils have a tinting report was not counted.
+- An eleventh color, 322 Quinacridone Purple (PV55), was read on 2027-01-02 from
+  saved copies of its page and its tinting report: 11 tint samples. `[read, supplied]`
 
 ### 2.4 RIT Artist Paint Target report (Berns 2014)
 

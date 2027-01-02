@@ -613,6 +613,8 @@ and the file holds them like any others, so the engine does not change.
   Where strokes run nearly along an edge, the nearest ones follow it, as when cutting in. Hatching just
   stops there. Edges still come out a little ragged, and corners round. With `"edge": true`, strokes run
   around the area first and give a clean outline (D113).
+- **Round shapes:** with `"curved": true` the outline bends through its points like a stroke, and a point
+  given twice stays sharp (D128). Petals came out with corners before.
 - **Broken color:** `paints` takes the place of the group's `pigments` and lists several. Each stroke takes
   one by chance (D113). One brush paints them all, so each picks up a little of the last.
 - **Loose and clumped:** a painter found that short strokes came out in rows "like kernels". `loose`,

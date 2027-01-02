@@ -95,6 +95,7 @@ A value per band fixes this within three bands:
 | Cadmium red | 10.3 | 0.3 | 0.9 |
 | Cadmium yellow | 5.3 | 2.4 | 2.3 |
 | Ivory black | 10.6 | 0.1 | 1.9 |
+| Quinacridone purple (PV55), added later | not tried | 0.2 | 3.0 |
 | Ultramarine | 9.7 | 0.8 | 3.3 |
 | Yellow ochre | 7.7 | 0.1 | 1.0 |
 

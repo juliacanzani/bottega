@@ -133,6 +133,9 @@ Last updated 2027-01-02.
 | 123 | A leaning pencil shades with the side of its lead. How much of it touches follows from the cone it is sharpened to and the tilt, and as more of it touches more comes off, with a modestly lighter hand. | Julia; how much touches from Claude |
 | 124 | A loaded brush squeezes some of its paint out to the sides as it goes, which leaves raised edges. How much follows from the pressure, the thickness and the stiffness of the paint. | Julia agreed to the step; how it is worked out from Claude |
 | 125 | The preview of a soft brush moves real amounts of paint, as the engine does, instead of blurring colors. It replaces the fitted blur of 96. | Julia asked for the mismatch to be looked into; the method from Claude |
+| 126 | An eleventh tube: quinacridone purple (PV55), fitted like the others. Alizarin and ultramarine with white turn gray, and two painters missed a clear violet. | Julia agreed and supplied the measurements; the pigment from Claude |
+| 127 | A large flat brush, 25 mm wide, one in the kit. The instructions say that a flat is broadest across its edge and thinnest along it. | Julia agreed; the width from Claude |
+| 128 | A `fill` can have a curved outline, smooth through its points and sharp where one is given twice, as in a stroke. | Julia agreed; asked for by a painter |
 
 ## Open
 

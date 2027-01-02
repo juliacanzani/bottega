@@ -5,13 +5,13 @@
 
 use std::collections::HashMap;
 
-use kurbo::{Affine, Point, Vec2};
+use kurbo::{Affine, BezPath, PathEl, Point, Vec2};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::chance::{Random, hash};
 use crate::mixes::Recipe;
-use crate::passage::{Stroke, Touch};
+use crate::passage::{Stroke, Touch, through};
 
 /// Most strokes of one fill, which keeps a call from taking minutes.
 const MOST: usize = 400;
@@ -57,6 +57,8 @@ const FINE: f64 = 0.5;
 /// How far inside the edge its lines begin, in millimeters, so that rounding does not
 /// put them outside.
 const EDGE: f64 = 0.01;
+/// How far the sides of a curved outline stray from the curve, at most, in millimeters.
+const FLAT: f64 = 0.02;
 /// Distance between the points of a stroke, at most, in millimeters.
 const POINTS: f64 = 12.0;
 
@@ -70,6 +72,11 @@ pub struct Fill {
     /// Paint keeps to it, but for a hair, so areas may share a border. Corners may lie off the canvas, which is how to
     /// fill up to its border.
     pub area: Vec<[f64; 2]>,
+    /// True to bend the outline smoothly through the corners, for petals, clouds and other
+    /// round shapes: six to ten points are enough. Give a point twice where it should stay
+    /// sharp, such as the tip of a leaf. Without it the sides are straight.
+    #[serde(default)]
+    pub curved: bool,
     /// Which way the strokes go: one angle in degrees for all of them, or a list of
     /// angles at places, such as [{"at": [0, 80], "angle": 10}, {"at": [400, 80],
     /// "angle": -20}], between which they turn gradually. 0 goes right, 90 down, 180
@@ -355,6 +362,56 @@ fn thinned(run: &[Point]) -> Vec<Point> {
 }
 
 impl Fill {
+    /// What its chance goes by. The fields are named one by one, since a field more would
+    /// move the strokes of every fill.
+    pub fn chance(&self) -> String {
+        let Self {
+            area,
+            curved: _,
+            directions,
+            spacing,
+            length,
+            pressure,
+            paints,
+            edge,
+            loose,
+            clumps,
+        } = self;
+        format!(
+            "Fill {{ area: {area:?}, directions: {directions:?}, spacing: {spacing:?}, \
+             length: {length:?}, pressure: {pressure:?}, paints: {paints:?}, edge: {edge:?}, \
+             loose: {loose:?}, clumps: {clumps:?} }}"
+        )
+    }
+
+    /// The outline as straight sides, short ones where it is curved.
+    fn corners(&self) -> Vec<Point> {
+        let corners: Vec<Point> = self.area.iter().map(|&[x, y]| Point::new(x, y)).collect();
+        let count = corners.len();
+        if !self.curved {
+            return corners;
+        }
+        // Once around, and a corner more at each end for the curves to come from and go to.
+        let around: Vec<Point> = (0..count + 3)
+            .map(|index| corners[(index + count - 1) % count])
+            .collect();
+        let mut path = BezPath::new();
+        path.move_to(corners[0]);
+        for curve in &through(&around)[1..=count] {
+            path.curve_to(curve.p1, curve.p2, curve.p3);
+        }
+        let mut sides = Vec::new();
+        kurbo::flatten(path, FLAT, |part| {
+            if let PathEl::MoveTo(place) | PathEl::LineTo(place) = part
+                && sides.last() != Some(&place)
+            {
+                sides.push(place);
+            }
+        });
+        sides.pop();
+        sides
+    }
+
     /// The strokes, for a brush that reaches this far at a pressure.
     /// `name` is all that the painter wrote of the group, and `seed` the painting's.
     pub fn strokes(
@@ -411,7 +468,7 @@ impl Fill {
         let open = self.spacing > 2.0 * aside;
         let past = if open { 0.0 } else { PAST };
         let area = Area {
-            corners: self.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
+            corners: self.corners(),
             inset: farthest * (1.0 - past),
             open,
         };
@@ -822,6 +879,7 @@ mod tests {
                 [120.0, 220.0],
                 [20.0, 220.0],
             ],
+            curved: false,
             directions,
             spacing,
             length: 50.0,
@@ -918,6 +976,7 @@ mod tests {
         for angle in [-10.0, -5.0, 0.0, 4.0, 15.0] {
             let fill = Fill {
                 area: vec![[-10.0, 62.0], [350.0, 62.0], [350.0, 135.0], [-10.0, 135.0]],
+                curved: false,
                 directions: Directions::Even(angle),
                 spacing: 16.0,
                 length: 130.0,
@@ -1079,6 +1138,56 @@ mod tests {
             [410.0, 290.0],
         ];
         assert!(strokes(&fill, 1).unwrap_err().contains("off the canvas"));
+    }
+
+    #[test]
+    fn a_curved_outline_is_round_but_for_corners_given_twice() {
+        let mut fill = fill(Directions::Even(0.0), 4.0);
+        // Eight places on a circle.
+        let on = |turn: f64| {
+            let way = Vec2::from_angle(turn * std::f64::consts::TAU);
+            [100.0 + 60.0 * way.x, 100.0 + 60.0 * way.y]
+        };
+        fill.area = (0..8).map(|k| on(f64::from(k) / 8.0)).collect();
+        fill.curved = true;
+        fill.edge = true;
+        let middle = Point::new(100.0, 100.0);
+        for place in fill.corners() {
+            assert!((place.distance(middle) - 60.0).abs() < 1.5, "{place}");
+        }
+        // Strokes reach closer to the round edge than the straight sides would let them.
+        let farthest = |fill: &Fill| {
+            let strokes = strokes(fill, 1).unwrap();
+            let points = strokes.iter().flat_map(|stroke| stroke.points.clone());
+            let between = points.filter(|&[x, y]| {
+                let turn = (y - 100.0).atan2(x - 100.0) / std::f64::consts::TAU * 8.0;
+                (turn - turn.round()).abs() > 0.4
+            });
+            between.fold(0.0_f64, |far, [x, y]| far.max((x - 100.0).hypot(y - 100.0)))
+        };
+        let round = farthest(&fill);
+        fill.curved = false;
+        assert!(round > farthest(&fill) + 2.0);
+
+        // A drop: round below and sharp above.
+        fill.area = vec![
+            [50.0, 20.0],
+            [50.0, 20.0],
+            [70.0, 80.0],
+            [50.0, 100.0],
+            [30.0, 80.0],
+        ];
+        fill.curved = true;
+        let corners = fill.corners();
+        let turned = |index: usize| {
+            let at = |k: usize| corners[(index + k) % corners.len()];
+            turns(at(0), at(1), at(2))
+        };
+        let sharp: Vec<Point> = (0..corners.len())
+            .filter(|&index| turned(index))
+            .map(|index| corners[(index + 1) % corners.len()])
+            .collect();
+        assert_eq!(sharp, [Point::new(50.0, 20.0)]);
     }
 
     #[test]
