@@ -902,10 +902,11 @@ both sets side by side.
 
 Not built. Starts once the score can be performed by more than one engine (pull request 50), since
 neither shares much physics with oil. What follows is a proposal, and the questions it raises are 36
-to 40 below.
+to 39 below.
 
 **Graphite first,** because nothing in it flows, soaks or dries. What the sources give, from
-`research/other-media.md` unless another file is named:
+`research/other-media.md` or `research/graphite-saturation-sheen-and-grooves.md` unless another file is
+named:
 
 - **How much comes off:** the volume worn from a lead goes with force times distance, divided by how
   hard the lead is. Measured on printer paper.
@@ -917,7 +918,13 @@ to 40 below.
 - **Where it lands:** on the tops of the paper's tooth first. Blending pushes it into the hollows, which
   looks smoother and darker.
 - **How hard people press:** about 0.8 to 3.2 newtons when writing and drawing on a screen (a search
-  summary of an IBM study, not yet read).
+  summary of an IBM study, not yet read). Another study has 0.38 on average for handwriting.
+- **How fast it fills up:** each pass over one track adds less, about 150 nanometers on the first, 15 by
+  the tenth and 8 by the thirtieth, leveling off near 500 in all. The paper also gets smoother, from
+  about 5.2 to 1.3 micrometers after 50 passes, and then takes less. Worked out from the wear of the lead
+  and read off a plot by eye.
+- **How black it gets:** ordinary 8B reflects about 5% of the light at its darkest.
+- **How well it rubs out:** machines took off 89 to 99% of the darkness in five rubs.
 
 | Step | Build |
 |---|---|
@@ -929,14 +936,17 @@ to 40 below.
 
 **Sheen.** Graphite is made of flat flakes that mirror light, where paper scatters it. Our guess is that
 the more of the paper is covered, and the flatter the graphite is pressed, the stronger the sheen. It
-should then be strongest in heavy, soft, burnished darks and nearly absent in a light hard line. The
+should then be strongest in heavy, soft, burnished darks and nearly absent in a light hard line. That
+fits what was found: shine sets in once the layer has no gaps, after about ten passes. Strokes of 8B
+measured 16 to 23 gloss units at 60 degrees, and matte leads 7 to 8. Its optical constants are known too. The
 renderer already mirrors light, but with one roughness for the whole picture, so each cell needs its
 own. The tooth under the graphite tilts the flakes, which should give the glitter.
 
 The catch is that sheen depends on where you stand. We look from straight above under a light set off
 to the side, so most of it is mirrored away from us. So a drawing also gets a second view, with the
 light placed to catch the sheen (D111). Julia will photograph a real pencil patch with the lamp in a
-few places, later, and that is the thing to match, since no measurements were found.
+few places, later, and that is the thing to match, since nobody gives the angle at which a mark turns
+from dark to bright.
 
 **Embossing.** A firm pencil stroke presses a groove into the paper, with its graphite in it. How deep
 depends on pressure, so this is part of every stroke and not a technique of its own. A light stroke
@@ -946,17 +956,23 @@ skips over it. So the sheet's height has to be something a stroke changes, as D7
 fixed texture. A line pressed with an empty stylus, which stays white when shaded over, is the same
 thing without lead.
 
-What the sources give (`research/other-media.md` and `research/deformation-and-failure.md`, A1 to A3):
-loads above about 2.5 newtons dented printer paper for good in the pencil wear tests. Pens leave grooves
-14 to 37 micrometers deep in office paper, whose own roughness is about 2, and its surface tears beyond
-about 150. One simulation lowers the paper under a stroke by an amount that grows with pressure and
-with the hardness of the lead, but never gives its curve. So depth by force and grade starts as a guess
-fitted to those.
+**Nobody seems to have measured the groove that a pencil leaves,** so depth by pressure and grade is
+ours to set by eye. What there is to go by:
+
+- Ballpoints press grooves 21 to 32 micrometers deep and 106 to 141 wide in office paper. Other pens range
+  from 2 to 50. Their tips are hard and do not wear, so this gives the rough size and no more.
+- Depth goes up with pressure, closely (a correlation of 0.94 across ten writers, no units given).
+- Hard pencils leave clear grooves, and soft ones smear with little dent. A softer backing deepens them.
+- Paper stays thinner after its first squeeze, with no sharp line between springing back and staying
+  dented. Loads above about 2.5 newtons dented printer paper for good in the pencil wear tests.
+- Shading across a groove skips it, and shading along it partly fills it. One tutor says so; it was not
+  measured.
 
 `fill` already hatches and should carry over unchanged.
 
-**What nobody seems to have measured:** the sheen of graphite on paper, how much graphite a paper can
-hold, and the roughness of artists' papers. Those would be by eye.
+**What else nobody seems to have measured:** how sheen changes with pressure, grade and angle, how much
+graphite smudging and blending move, the darkest value of each grade, and the roughness of artists'
+papers. Those would be by eye.
 
 **Watercolor second.** Water spreads, soaks in, carries pigment and leaves dark edges as it dries. The
 best known model is Curtis and others, 1997 (`research/fluid.md`, section 4). It needs its own round of
