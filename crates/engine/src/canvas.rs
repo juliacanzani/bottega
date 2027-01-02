@@ -3,7 +3,7 @@
 use kurbo::Rect;
 use rayon::prelude::*;
 
-use crate::config::{Medium, Pigment, Surface};
+use crate::config::{Film, Medium, Pigment, Surface};
 use crate::graphite::{Layer, seen};
 use crate::optics::{Band, Optics};
 use crate::support::support;
@@ -17,7 +17,7 @@ const FILMS: usize = 3;
 const THIN: f32 = 1.5e-5;
 
 /// How deep a brush that stirs works the wet paint, in meters. By eye.
-const WORKED: f32 = 4.0e-5;
+pub const WORKED: f32 = 4.0e-5;
 
 /// How fast paint softens as liquid is added: what it bears goes with its share of
 /// pigment to this power. Fitted to ultramarine in linseed oil at 18, 32 and 48% by
@@ -412,6 +412,40 @@ impl Canvas {
         (0..FILMS).rev().fold(self.beneath(index), |beneath, film| {
             self.optics_of(index, film).over(beneath)
         })
+    }
+
+    /// The paint of a cell that a brush can stir up at a time on the paint clock, all of it
+    /// mixed, its thickness in meters, and the color of everything else there.
+    pub fn loose(&self, index: usize, now: f64) -> (Film, f32, Band) {
+        let (mut loose, mut thick) = (Film::default(), 0.0);
+        let mut left = WORKED;
+        let mut stays = [1.0; FILMS];
+        for (film, stays) in stays.iter_mut().enumerate() {
+            let held: f32 = self.film(index, film).iter().sum();
+            if held <= 0.0 {
+                continue;
+            }
+            // As when a mark opens a film: a sliver beneath stays with what is above it.
+            let whole = film == 0 && held - left <= SPLIT;
+            let reached = if whole { 1.0 } else { (left / held).min(1.0) };
+            let share = reached * self.wetness_of(index, film, held, now as f32);
+            if share <= 0.0 {
+                break;
+            }
+            loose.0.add(&self.optics_of(index, film), share);
+            thick += held * share;
+            *stays = 1.0 - share;
+            left -= held;
+            if left <= 0.0 {
+                break;
+            }
+        }
+        let beneath = (0..FILMS).rev().fold(self.beneath(index), |beneath, film| {
+            let mut rest = Optics::default();
+            rest.add(&self.optics_of(index, film), stays[film]);
+            rest.over(beneath)
+        });
+        (loose, thick, beneath)
     }
 
     /// Height of the surface and its color, per cell, for the renderer.

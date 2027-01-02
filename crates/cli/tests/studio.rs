@@ -278,7 +278,7 @@ fn pixel(file: &[u8], column: usize, row: usize) -> [i32; 3] {
 }
 
 #[test]
-fn a_soft_brush_blurs_wet_paint_in_the_preview_and_leaves_dry_paint() {
+fn a_soft_brush_blends_wet_paint_in_the_preview_and_leaves_dry_paint() {
     // Yellow above blue, meeting at 100 mm. At 3 pixels to a millimeter.
     let band = |brush: &str, pigment: &str, y: f64| {
         json!({
@@ -294,7 +294,8 @@ fn a_soft_brush_blurs_wet_paint_in_the_preview_and_leaves_dry_paint() {
             "strokes": [{ "points": points, "pressure": 0.8 }],
         }] })
     };
-    let across = || soft(json!([[130, 88], [130, 112]]));
+    // Up from the blue into the yellow.
+    let across = || soft(json!([[130, 112], [130, 88]]));
     let mut painter = Painter::start(6);
     let bands = json!({ "passage": [
         band("large-round-hog 1", "cadmium-yellow", 82.0),
@@ -304,12 +305,12 @@ fn a_soft_brush_blurs_wet_paint_in_the_preview_and_leaves_dry_paint() {
 
     let mut moved = |draft: Value| {
         let plain = painter.call("preview", soft(json!([[300, 200], [320, 200]])));
-        let (plain, blurred) = (plain.picture.unwrap(), {
+        let (plain, worked) = (plain.picture.unwrap(), {
             let preview = painter.call("preview", draft);
             assert!(!preview.failed, "{}", preview.text);
             preview.picture.unwrap()
         });
-        let [before, after] = [plain, blurred].map(|picture| pixel(&picture, 390, 294));
+        let [before, after] = [plain, worked].map(|picture| pixel(&picture, 390, 294));
         (before, after)
     };
     let (yellow, blended) = moved(across());
@@ -326,7 +327,46 @@ fn a_soft_brush_blurs_wet_paint_in_the_preview_and_leaves_dry_paint() {
     let dry = painter.call("preview", across());
     assert!(
         plain.picture.unwrap() == dry.picture.unwrap(),
-        "dry paint was blurred"
+        "dry paint was worked"
+    );
+}
+
+#[test]
+fn a_line_spread_by_a_soft_brush_previews_as_it_will_look() {
+    // A thin line of yellow on wet blue holds more paint than it seems to.
+    let stroke = |tool: &str, points: Value| json!({ "tool": tool, "strokes": [{ "points": points, "pressure": 0.8 }] });
+    let mut blue = stroke("large-round-hog 1", json!([[60, 100], [200, 100]]));
+    blue["pigments"] = json!({ "ultramarine": 1, "titanium-white": 4 });
+    blue["load"] = json!(5000);
+    let mut line = stroke("hairline 1", json!([[90, 100], [170, 100]]));
+    line["pigments"] = json!({ "cadmium-yellow": 1, "titanium-white": 1 });
+    line["load"] = json!(25);
+    let mut painter = Painter::start(6);
+    let painted = painter.call("paint", json!({ "passage": [blue, line] }));
+    assert!(!painted.failed, "{}", painted.text);
+
+    let mut spread = stroke("small-soft-blender 1", json!([[90, 100], [170, 100]]));
+    spread["strokes"][0]["circles"] = json!(3.5);
+    let spread = json!({ "passage": [spread] });
+    // Mean color just beside the line, at 3 pixels to a millimeter.
+    let beside = |picture: &[u8]| {
+        let places: Vec<_> = (330..450)
+            .step_by(10)
+            .map(|x| pixel(picture, x, 303))
+            .collect();
+        [0, 1, 2].map(|band| places.iter().map(|color| color[band]).sum::<i32>() / 12)
+    };
+    let before = beside(&painter.call("look", json!({})).picture.unwrap());
+    let drawn = beside(&painter.call("preview", spread.clone()).picture.unwrap());
+    assert!(!painter.call("paint", spread).failed);
+    let after = beside(&painter.call("look", json!({})).picture.unwrap());
+    eprintln!("{before:?} {drawn:?} {after:?}");
+    // Nearly as far from blue as it will be.
+    let [drawn, painted] = [drawn, after].map(|color| before[2] - color[2]);
+    assert!(painted > 50, "{painted}");
+    assert!(
+        drawn > painted * 2 / 3 && drawn < painted * 4 / 3,
+        "{drawn} drawn, {painted} painted"
     );
 }
 

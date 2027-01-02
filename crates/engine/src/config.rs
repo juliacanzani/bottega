@@ -293,10 +293,17 @@ pub struct ConfigError {
     pub problem: String,
 }
 
-/// How a mixture takes in and scatters light, per meter.
-pub struct Film(Optics);
+/// How a mixture takes in and scatters light: per meter, or in all if it is as much of it as
+/// there is somewhere.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Film(pub(crate) Optics);
 
 impl Film {
+    /// Mixes in as much of another as this many times it.
+    pub fn add(&mut self, other: &Self, times: f32) {
+        self.0.add(&other.0, times);
+    }
+
     /// Linear color of a layer, its thickness in meters, over a backing.
     pub fn over(&self, thickness: f32, backing: Band) -> Band {
         let mut layer = Optics::default();

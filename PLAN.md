@@ -430,12 +430,15 @@ the brushes as they are, and names the strokes that are visibly off:
 > passage[2] starts tinted by what was on small-round-hog 2: #b9bd96, not the #ebca9a you mixed.
 
 A preview draws the draft over the canvas as it has become, in flat color without
-light or relief (D100). It does not show the paint a brush picks up, and says so. A soft brush
-without paint blurs what is still wet beneath it, in small steps along its path, by
-an amount fitted to performed strokes (D96). It also drags wet paint onto dry, as the
-engine does: the brush fills over about three quarters of its width and empties over
-about 15 carry lengths, fitted to the three soft brushes at four pressures. It shows
-neither the streaks in such a band nor paint left on the brush from before.
+light or relief (D100). It does not show the paint other brushes pick up, and says so.
+A soft brush without paint works the preview as the engine works the canvas, only more
+coarsely (D125). The preview knows how much wet paint lies at each place, not only its
+color. The brush has 48 parts with paint of their own, and wherever it is pressed down
+each part picks some up and lets go of some. It starts with what is on it already and
+keeps what it carries from one stroke to the next. So a thin line of thick paint spreads
+into an opaque band, as it will on the canvas. Missing are streaks, and thick paint
+pushed aside: one straight pass over a thick line spreads it wider than the preview
+shows.
 
 **Cleaning takes time**, one minute of paint time for each brush, by eye. It means
 nothing until paint dries. The file records when it starts.

@@ -303,9 +303,9 @@ impl Studio {
         let caption = format!(
             "Flat preview: the canvas as it is now, without light or relief, with the draft on \
              top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
-             beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
-             is still wet, about as much as it will blend, and drags it onto what is dry. Other strokes without paint are \
-             see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
+             beneath. Its relief is not shown. A soft brush blends and drags what is still wet, much \
+             as it will on the canvas. Paint picked up by other brushes is not shown, and their \
+             strokes without paint are see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
              again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,

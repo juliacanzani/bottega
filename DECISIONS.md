@@ -132,6 +132,7 @@ Last updated 2027-01-02.
 | 122 | A painter says how the brush is held for a whole group of strokes: `tilt` and `lean` together, and `angle` for a flat. Within a stroke the hold stays the same, though the file could change it. | Julia agreed that painters get them; one hold for a group from Claude |
 | 123 | A leaning pencil shades with the side of its lead. How much of it touches follows from the cone it is sharpened to and the tilt, and as more of it touches more comes off, with a modestly lighter hand. | Julia; how much touches from Claude |
 | 124 | A loaded brush squeezes some of its paint out to the sides as it goes, which leaves raised edges. How much follows from the pressure, the thickness and the stiffness of the paint. | Julia agreed to the step; how it is worked out from Claude |
+| 125 | The preview of a soft brush moves real amounts of paint, as the engine does, instead of blurring colors. It replaces the fitted blur of 96. | Julia asked for the mismatch to be looked into; the method from Claude |
 
 ## Open
 

@@ -308,20 +308,23 @@ Related relief: raised lines on the front of a Gauguin transfer drawing (made by
 
 These are bending tests on bare lead, not tip breakage while drawing.
 
-**Hardness of the lead itself** (added 2027-01-02). From an image of one table, supplied separately; the paper was not opened, and its title, authors and reference are from a secondary citation [KIM-2016] [table image only]:
+**Hardness of the lead itself** (added 2027-01-02; the paper was first known only from an image of its Table 3, then read in full from a supplied copy). Mitsubishi Hi-Uni wood-case pencils, leads sanded and polished in cross-section [KIM-2016] [read]:
 
-| Grade | Porosity (%, as printed) | Nano-indentation hardness (MPa) | Vickers hardness (MPa) |
-|---|---|---|---|
-| F | 0.42 ± 0.20 | 338.0 ± 46.8 | 383.5 ± 3.8 |
-| 2H | 0.45 ± 0.13 | 503.7 ± 93.2 | 469.2 ± 58.6 |
-| 4H | 0.67 ± 0.21 | 619.1 ± 126.1 | 650.3 ± 26.9 |
-| 6H | 0.82 ± 0.16 | 745.0 ± 133.8 | 797.4 ± 37.3 |
-| 8H | 0.92 ± 0.16 | 832.7 ± 125.6 | 875.8 ± 23.0 |
+| Grade | Clay mass fraction (measured / cited from Sousa & Buchanan) | Porosity (%, as printed) | Nano-indentation hardness (MPa) | Vickers hardness (MPa) |
+|---|---|---|---|---|
+| F | 0.29 / 0.28 | 0.42 ± 0.20 | 338.0 ± 46.8 | 383.5 ± 3.8 |
+| 2H | 0.35 / 0.34 | 0.45 ± 0.13 | 503.7 ± 93.2 | 469.2 ± 58.6 |
+| 4H | 0.41 / 0.39 | 0.67 ± 0.21 | 619.1 ± 126.1 | 650.3 ± 26.9 |
+| 6H | 0.46 / 0.45 | 0.82 ± 0.16 | 745.0 ± 133.8 | 797.4 ± 37.3 |
+| 8H | 0.47 / 0.50 | 0.92 ± 0.16 | 832.7 ± 125.6 | 875.8 ± 23.0 |
 
-- The table also prints "calculated hardness" upper / lower bounds (MPa): F 335.8 / 333.1; 2H 2301.6 / 308.1; 4H 2345.5 / 114.6; 6H 2430.9 / 59.2; 8H 2448.6 / 38.0. How they were calculated is not known here.
-- Softer grades, and a second set of values for 2H and 4H, are in [other-media.md](other-media.md): BIC leads 6B 50, 4B 117, 2B 332, B 262, HB 600, 2H 884, 4H 1,100 MPa [ARCHAMBAULT-2026]. The two sources differ at 2H (503.7 against 884) and 4H (619.1 against 1,100).
-- No grade softer than F is in the table. Test loads, lead brand and whether leads were wood-case or mechanical are not known here.
-- A search summary says the paper links hardness to clay content and also measures friction [search summary only].
+- **Methods.** Nano-indentation: Berkovich diamond tip, values over 1000–1500 nm displacement. Vickers: 0.49 N for 10 s. Clay fraction: mass left after burning off the graphite (thermogravimetry in air to 1000 °C). Porosity: image analysis of three optical images of 120 × 160 µm per sample.
+- **Stiffness.** Young's modulus "increased from 34 and 50 GPa" across the grades (as printed). The BIC leads in [ARCHAMBAULT-2026] gave a reduced modulus of 3.5–19.6 GPa.
+- **What is in the lead.** An exothermic peak below 300 °C "indicates some amount of a polymer"; graphite burns off at about 600 °C. The clay is mainly SiO₂, Al₂O₃ and Fe₂O₃; mullite appears in 4H, 6H and 8H. Volume fraction of carbon (Rietveld analysis): F 0.808, 2H 0.782, 4H 0.762, 6H 0.729, 8H 0.724.
+- **Graphite grains in the lead.** "noodle shape", embedded evenly in the clay; about 20 µm in F, below 10 µm in 8H.
+- **Friction.** Against a 12.7 mm steel ball at 10 N, 1 Hz, 30% humidity (not on paper): 0.04–0.1 for all grades. F and 2H held "below 0.07"; 4H and 8H rose gradually with sliding laps.
+- **Calculated hardness.** H = H₀·exp(−bP), with P the porosity and b = 4.5; H₀ from rule-of-mixtures bounds using hardness 2.35 GPa for carbon, 10 for mullite, 9 for SiO₂ and 10 for Al₂O₃. Printed upper / lower bounds (MPa): F 335.8 / 333.1; 2H 2301.6 / 308.1; 4H 2345.5 / 114.6; 6H 2430.9 / 59.2; 8H 2448.6 / 38.0. The paper says measured hardness lies "within the range predicted". A rough attempt here to recompute the 2H upper bound from the printed formula and inputs gave about 3,900 MPa with porosity read as a percentage and about 520 MPa with it read as a fraction, neither matching 2301.6.
+- Softer grades, and a second set of values for 2H and 4H, are in [other-media.md](other-media.md): BIC leads 6B 50, 4B 117, 2B 332, B 262, HB 600, 2H 884, 4H 1,100 MPa [ARCHAMBAULT-2026]. The two sources differ at 2H (503.7 against 884) and 4H (619.1 against 1,100); the brands differ.
 - Related, not opened: Knoop hardness against pencil grade, reported as linear [WALKER-1985]; friction of 2B, HB and 2H mechanical leads on paper [BLAU-1996] [search summaries only].
 
 **Line width.** Ten writers, wood and mechanical pencils, four softnesses: small soft mechanical leads could be told apart by maximum line width; most others could not [ANDERSON, ASQDE J. 8(2)] [abstract]. No widths are given. Nothing measured was found for line width against tilt, or breakage by grade.
@@ -486,7 +489,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | ISO9177-3 | ISO 9177-3:1994 | Standard preview | Preview |
 | KAKEN-22919009, KAKEN-24919015 | Pen-tip pressure and groove depth (Japanese) | kaken.nii.ac.jp/ja/grant/KAKENHI-PROJECT-22919009/ and …-24919015/ | Summaries |
 | KANANEN-2001 | Kananen, Rajatora & Niskanen, 12th Fund. Res. Symp., 1043–1066 | doi.org/10.15376/frc.2001.2.1043 | Partial |
-| KIM-2016 | Kim, Sung, Seo, Hwang & Kim, "Measurement of hardness and friction properties of pencil leads for quantification of pencil hardness test", Adv. Appl. Ceram. 115(8), 443–448, 10.1080/17436753.2016.1186364 (reference as cited by CATAS) | Not obtained | One table, from an image |
+| KIM-2016 | Kim, Sung, Seo, Hwang & Kim, "Measurement of hardness and friction properties of pencil leads for quantification of pencil hardness test", Adv. Appl. Ceram. 115(8), 443–448, 10.1080/17436753.2016.1186364 | Supplied copy | Full |
 | KIM-2021 | Kim et al., ACS Omega 6(3), 1960–1970, 10.1021/acsomega.0c04792 | PMC7841772 | Most |
 | KUZMENKO-2008 | Kuzmenko, van Heumen, Carbone & van der Marel, Phys. Rev. Lett. 100, 117401, 10.1103/PhysRevLett.100.117401 | Publisher PDF | Full |
 | KUSTER-2011 | Kuster et al. (Disney), US 2011/0249007 A1 | patents.google.com/patent/US20110249007A1/en | Most |

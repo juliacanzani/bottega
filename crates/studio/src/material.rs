@@ -228,7 +228,8 @@ impl Performer for Material<'_> {
     }
 
     fn draft(&self, marks: &[(Mark, Shares)], now: f64, longest: u32) -> Result<Picture, String> {
-        flat(self.performance.canvas(), now, marks, self.library, longest)
+        let (canvas, brushes) = (self.performance.canvas(), self.performance.brushes());
+        flat(canvas, brushes, now, marks, self.library, longest)
     }
 
     fn probe(&self, area: Area, now: f64) -> String {
