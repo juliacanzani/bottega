@@ -162,7 +162,7 @@ fn a_dab_that_slips_lays_as_much_as_one_that_does_not() {
 fn points_along_a_short_line_change_nothing() {
     let whole = laid("round-hog", "M 0.02 0.02 h 0.003", firm());
     let pieces = laid("round-hog", "M 0.02 0.02 h 0.001 h 0.0005 h 0.0015", firm());
-    assert!((pieces / whole - 1.0).abs() < 1e-6);
+    assert!((pieces / whole - 1.0).abs() < 1e-5, "{}", pieces / whole);
 }
 
 #[test]

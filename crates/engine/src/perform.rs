@@ -11,6 +11,7 @@ use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
 use crate::contact::{
     Footprint, LANES, Pose, SECTIONS, contact_length, farthest, half_length, press, spread,
+    track_width,
 };
 use crate::force::{Load, Press, Scratch, exchange};
 use crate::level::level;
@@ -22,6 +23,14 @@ const MINGLED: f64 = 8.0;
 /// Paint that soaks in between hairs 1 m wide, in meters of thickness over the whole
 /// contact. Hairs of half the width have twice the surface. By eye.
 const SOAKED: f64 = 1.2e-9;
+/// How stiff the hair itself is, in pascals. Measured on human hair (`research/brush.md`,
+/// 8.10); none was found for the hair of brushes.
+const HAIR_MODULUS: f64 = 4.1e9;
+/// How often over the back of the contact the hairs cut their furrows whole. By eye.
+const CUT: f64 = 6.0;
+/// Share of the paint pushed by the outermost hairs that spills out beside the tool. By
+/// eye.
+const SPILLS: f64 = 0.22;
 /// Distance between presses, as a fraction of half the contact's length. Close
 /// enough that the presses do not show.
 const PRESS_SPACING: f64 = 0.1;
@@ -228,6 +237,8 @@ fn perform_mark(
             heading,
             pressure: touch.pressure,
             traveled: touch.traveled,
+            remaining: route.length - touch.traveled,
+            step: touch.distance,
             drags: route.length > 0.0,
         };
         press(tool, bundles, &pose, canvas.cell, seed, &mut footprint);
@@ -251,6 +262,11 @@ fn perform_mark(
             soaks: SOAKED / tool.hair_width * 0.25 * PI * tool.width * tool.width,
             drags: route.length > 0.0,
             pushes: part_of(tool.pushes),
+            rides: rides(tool, touch.pressure),
+            cuts: 1.0 - (-part_of(CUT)).exp(),
+            half_width: 0.5 * track_width(tool, touch.pressure),
+            // A contact that fades out has no side to heap paint against.
+            spills: (1.0 - tool.edge) * SPILLS,
         };
         exchange(
             canvas,
@@ -263,6 +279,19 @@ fn perform_mark(
         );
     }
     level(canvas, number, bounds, mark.start as f32);
+}
+
+/// Paint that stays beneath the tip of a hair, in meters for each pascal that the paint
+/// bears.
+///
+/// The tip is a flat plate, and a plate sinks into stiff paste until (yield stress ×
+/// width³) / (2 × force) is left beneath it (`research/furrows-and-side-ridges.md`). A
+/// hair bears π²EI / 4L² before it bends away, with I = π × width⁴ / 64. Pressure is
+/// the share of that force it is pressed with.
+fn rides(tool: &Tool, pressure: f64) -> f64 {
+    let bears = PI.powi(3) * HAIR_MODULUS * tool.hair_width.powi(4)
+        / (256.0 * tool.hair_length * tool.hair_length);
+    tool.hair_width.powi(3) / (2.0 * bears * pressure)
 }
 
 /// Share of its load that a tool still holds after a mark, near enough: how the
@@ -381,5 +410,32 @@ impl Route {
         let (d0, p0) = self.points[after - 1];
         let heading = (p1 - p0) / (d1 - d0);
         (p0 + heading * (distance - d0), heading)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Kind;
+
+    #[test]
+    fn hairs_ride_higher_in_stiff_paint_when_light_or_soft() {
+        let mut library = Library::default();
+        for (name, text) in [
+            ("hog", include_str!("../../../configs/tools/round-hog.toml")),
+            (
+                "soft",
+                include_str!("../../../configs/tools/soft-blender.toml"),
+            ),
+        ] {
+            library.add(Kind::Tool, name, text).unwrap();
+        }
+        let left = |tool: &str, pressure, bears| rides(&library.tools[tool], pressure) * bears;
+        let firm = left("hog", 1.0, 450.0);
+        // About a hundredth of an ordinary layer.
+        assert!((0.5e-6..3.0e-6).contains(&firm), "{firm}");
+        assert!(left("hog", 0.1, 450.0) > 9.0 * firm);
+        assert!(left("hog", 1.0, 130.0) < 0.3 * firm);
+        assert!(left("soft", 1.0, 450.0) > 3.0 * firm);
     }
 }

@@ -32,9 +32,6 @@ pub(crate) enum Opens {
     Stirring,
 }
 
-/// Wet paint that stays on a cell however hard it is scraped, in meters. By eye.
-const CLINGS: f32 = 1.5e-5;
-
 /// The picture's surface as a grid of cells, row by row from the top left.
 ///
 /// Each cell holds the films of the last few marks over whatever is beneath
@@ -299,18 +296,19 @@ impl Canvas {
     }
 
     /// Takes up to `most` meters off a cell that stands too high, from the top
-    /// down, and calls `into` with each pigment and its thickness. Some clings to
-    /// what is beneath.
+    /// down, and calls `into` with each pigment and its thickness. The hairs leave
+    /// `left` meters beneath them.
     pub(crate) fn scrape(
         &mut self,
         index: usize,
         most: f32,
+        left: f32,
         now: f32,
         into: impl FnMut(usize, f32),
     ) {
         let held: f32 = (0..FILMS).flat_map(|film| self.film(index, film)).sum();
         let (under, even) = (self.under[index], self.even[index]);
-        self.lift(index, most.min(held - CLINGS), false, now, into);
+        self.lift(index, most.min(held - left), false, now, into);
         // This does lower the cell.
         self.even[index] = even;
         self.relief[index] -= under - self.under[index];

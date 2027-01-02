@@ -15,5 +15,6 @@ hiding_thickness = 6.0e-5
 lift = 2.0e-5
 carry_length = 0.00075
 hair_width = 5.0e-5     # about sable; research/brush.md, 8.10, unconfirmed
+hair_length = 0.025     # a guess
 pushes = 0.7
 remnant = 0.02          # no measurement was found

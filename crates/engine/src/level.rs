@@ -20,8 +20,10 @@ const BORDER: usize = 2;
 const STEP: f32 = 1.0 / 36.0;
 /// Most steps toward rest. Broad relief in soft paint would take more.
 const STEPS: usize = 2000;
-/// Paint counts as at rest when no cell changes by more than this in a step, in meters.
-const STILL: f32 = 2.0e-9;
+/// Paint counts as at rest when ridges this far apart are this near to it, both in
+/// meters. The first is the spacing of brush marks.
+const SPACING: f32 = 6.0e-4;
+const NEAR: f32 = 5.0e-7;
 /// Most of a cell's wet paint that may cross one of its sides before the pigments are
 /// moved with it.
 const CROSSES: f32 = 0.25;
@@ -125,6 +127,8 @@ impl Block {
     fn settle(&self, cell: f32, tension: f32, steps: &mut usize) -> (Vec<f32>, Vec<f32>) {
         let wide = self.columns.len();
         let tall = self.rows.len();
+        // How much such ridges still change in one step.
+        let still = NEAR * STEP * (std::f32::consts::TAU * cell / SPACING).powi(4);
         let mut height = self.height.clone();
         let blank = vec![0.0f32; height.len()];
         let (mut right, mut down) = (blank.clone(), blank.clone());
@@ -236,7 +240,7 @@ impl Block {
                     (most, full)
                 })
                 .reduce(|| (0.0, false), |a, b| (a.0.max(b.0), a.1 || b.1));
-            if most < STILL {
+            if most < still {
                 *steps = 0;
             }
             if full {

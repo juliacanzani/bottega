@@ -287,6 +287,35 @@ fn without_constraints_each_mark_says_whether_it_blends() {
     assert!(whiteness(true) < 0.8 * whiteness(false));
 }
 
+/// Blue paint, and a clean brush drawn down across it, or none. Every pigment may be given
+/// another stiffness than its own, in pascals.
+fn over_blue(tool: Option<&str>, bears: Option<f32>) -> Canvas {
+    let blue = "ultramarine 1, titanium-white 4";
+    let mut strokes: Vec<Stroke> = [
+        "M 0 0.005 H 0.06",
+        "M 0 0.013 H 0.06",
+        "M 0 0.021 H 0.06",
+        "M 0 0.029 H 0.06",
+        "M 0 0.037 H 0.06",
+    ]
+    .map(|path| (path, blue, 1.2e-7, 2, 0.0))
+    .into();
+    if tool.is_some() {
+        strokes.push((DOWN, "", 0.0, 1, 0.0));
+    }
+    let mut painting = painting("round-hog", 2e-4, &strokes);
+    if let (Some(tool), Some(mark)) = (tool, painting.marks.get_mut(5)) {
+        mark.tool = tool.to_owned();
+    }
+    let mut library = library();
+    if let Some(bears) = bears {
+        for pigment in library.pigments.values_mut() {
+            pigment.yield_stress = bears;
+        }
+    }
+    perform(&painting, &library).unwrap()
+}
+
 /// A thick thin line of red over blue paint, and some time later a clean brush
 /// drawn down across it, or none.
 fn over_a_ridge(tool: Option<&str>, later: f64) -> (Canvas, f64) {
@@ -334,7 +363,9 @@ fn a_clean_brush_pulls_a_wet_ridge_down_and_onward_but_never_back() {
     };
     let (was, is) = (red(&before, 0.022), red(&after, 0.022));
     assert!(is > 2.0 * was, "{is} against {was}");
-    let (was, is) = (red(&before, 0.011), red(&after, 0.011));
+    // The hairs thin the blue there, so it is held against blue with no red near it.
+    let plain = over_blue(Some("round-hog"), None);
+    let (was, is) = (red(&plain, 0.011), red(&after, 0.011));
     assert!((is / was - 1.0).abs() < 0.05, "{is} against {was}");
 }
 
@@ -373,4 +404,50 @@ fn finer_hairs_keep_more_of_what_they_lift() {
     };
     let (coarse, fine) = (held("2.0e-4"), held("5.0e-5"));
     assert!(fine > 1.2 * coarse, "{fine} against {coarse}");
+}
+
+/// How much the paint's thickness varies across the middle of the brush's track, from
+/// place to place along a row, in meters.
+fn furrows(canvas: &Canvas) -> f64 {
+    let row = (0.02 / canvas.cell) as usize;
+    let at = |x: f64| (x / canvas.cell) as usize;
+    let line: Vec<f64> = (at(0.0265)..at(0.0335))
+        .map(|column| f64::from(canvas.thickness(row * canvas.columns + column)))
+        .collect();
+    line.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f64>() / line.len() as f64
+}
+
+#[test]
+fn a_clean_hog_brush_cuts_furrows_that_only_stiff_paint_keeps() {
+    // Against what the marks beneath already leave.
+    let of = |tool, bears| {
+        furrows(&over_blue(Some(tool), Some(bears))) - furrows(&over_blue(None, Some(bears)))
+    };
+    let firm = of("round-hog", 450.0);
+    let soft_hair = of("soft-blender", 450.0);
+    assert!(firm > 3.0 * soft_hair, "{firm} against {soft_hair}");
+    let soft_paint = of("round-hog", 5.0);
+    assert!(firm > 1.5 * soft_paint, "{firm} against {soft_paint}");
+}
+
+#[test]
+fn paint_spills_out_at_the_sides_of_a_clean_hog_brush() {
+    let after = over_blue(Some("flat-hog"), Some(450.0));
+    let before = over_blue(None, Some(450.0));
+    let gained = |x: f64| {
+        let row = |y: f64| (y / after.cell) as usize;
+        let column = (x / after.cell) as usize;
+        let rows = row(0.015)..row(0.03);
+        let count = rows.len() as f32;
+        let gain = rows.map(|r| {
+            let index = r * after.columns + column;
+            after.thickness(index) - before.thickness(index)
+        });
+        gain.sum::<f32>() / count
+    };
+    for from in [0.0234, 0.0358] {
+        let beside = (0..8).map(|k| gained(from + 1e-4 * f64::from(k)));
+        let most = beside.fold(0.0, f32::max);
+        assert!(most > 3.0e-6, "{most} beside {from}");
+    }
 }
