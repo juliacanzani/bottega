@@ -253,6 +253,11 @@ impl Canvas {
         self.graphite.as_ref().map_or(0.0, |l| l.covered[index])
     }
 
+    /// How far a cell has been pressed down for good, in meters.
+    pub fn dented(&self, index: usize) -> f32 {
+        self.graphite.as_ref().map_or(0.0, |l| l.dented[index])
+    }
+
     /// Readies a cell for graphite, which goes over all paint there is. Returns whether
     /// it holds: not on paint that is still wet.
     pub(crate) fn close(&mut self, index: usize, now: f32) -> bool {

@@ -83,6 +83,10 @@ pub struct Tool {
 #[serde(deny_unknown_fields)]
 pub struct Medium {
     pub default_surface: String,
+    /// Width and height of a new picture, in meters.
+    pub sheet: [f64; 2],
+    /// Side of one cell of a new picture, in meters.
+    pub cell: f64,
     /// Of the binder, which sets how much light the surface mirrors.
     pub refractive_index: f32,
     /// Of the paint surface below the size of a cell, 0 to 1.
@@ -106,10 +110,15 @@ pub struct Medium {
 }
 
 impl Medium {
+    /// Whether nothing in it is ever wet, as in a drawing.
+    pub fn is_dry(&self) -> bool {
+        self.touch_dry <= 0.0
+    }
+
     /// How wet paint still is, from 1 to 0, by its age in seconds and its
     /// thickness in meters.
     pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
-        if self.touch_dry <= 0.0 {
+        if self.is_dry() {
             return 0.0;
         }
         let dry = self.touch_dry * (thickness / 1.0e-4).powf(self.drying_power);

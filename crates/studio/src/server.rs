@@ -273,6 +273,22 @@ fn tools(studio: &Studio) -> Vec<Tool> {
     .collect()
 }
 
+/// Takes arguments out of a schema and out of everything in it.
+fn leave_out(schema: &mut JsonObject, without: &[&str]) {
+    if let Some(serde_json::Value::Object(takes)) = schema.get_mut("properties") {
+        takes.retain(|argument, _| !without.contains(&argument.as_str()));
+    }
+    for part in schema.values_mut() {
+        let parts = match part {
+            serde_json::Value::Array(parts) => parts.as_mut_slice(),
+            part => std::slice::from_mut(part),
+        };
+        for part in parts.iter_mut().filter_map(|part| part.as_object_mut()) {
+            leave_out(part, without);
+        }
+    }
+}
+
 /// A tool, if the performer has a use for it.
 fn tool<T: JsonSchema>(name: &'static str, described: Option<Described>) -> Option<Tool> {
     let Described { text, without } = described?;
@@ -281,10 +297,6 @@ fn tool<T: JsonSchema>(name: &'static str, described: Option<Described>) -> Opti
     settings.inline_subschemas = true;
     let mut schema = settings.into_generator().into_root_schema_for::<T>();
     let mut schema = std::mem::take(schema.ensure_object());
-    if let Some(serde_json::Value::Object(takes)) = schema.get_mut("properties") {
-        for argument in without {
-            takes.remove(*argument);
-        }
-    }
+    leave_out(&mut schema, without);
     Some(Tool::new(name, text, schema))
 }

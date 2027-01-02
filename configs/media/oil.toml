@@ -1,5 +1,7 @@
 # Oil paint straight from the tube.
 default_surface = "primed-canvas"
+sheet = [0.4, 0.3]
+cell = 1.5e-4
 refractive_index = 1.48 # linseed oil
 roughness = 0.4         # by eye
 # Drying, from estimates in stillwet's notes and not from measurements.

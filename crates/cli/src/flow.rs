@@ -11,8 +11,9 @@ use bottega_score::{BezPath, Header, MATERIAL, Mark, Pressure, Preview, append, 
 use bottega_studio::{Random, hash};
 use kurbo::{Point, Vec2};
 
-use crate::CANVAS;
-
+/// Width, height and cell of a new canvas, in meters. Kept apart from the oil config, so
+/// that the paintings in `examples/` come out as they were.
+const CANVAS: (f64, f64, f64) = (0.4, 0.3, 0.00015);
 /// How far outside the canvas strokes may start, so that they also enter it.
 const MARGIN: f64 = 0.04;
 /// Distance between places where a stroke reads the field.

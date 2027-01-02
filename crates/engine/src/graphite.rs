@@ -54,6 +54,11 @@ impl Pencil {
         (SPREADS * self.bears(pressure) / self.hardness).min(MOST)
     }
 
+    /// How the middle of a fresh track looks over a color, at a pressure from 0 to 1.
+    pub fn shade(&self, pressure: f64, beneath: Band) -> Band {
+        seen(self.covers(pressure) as f32, beneath)
+    }
+
     /// Mean pressure beneath the point, in pascals.
     fn bears(&self, pressure: f64) -> f64 {
         let radius = 0.5 * self.point;

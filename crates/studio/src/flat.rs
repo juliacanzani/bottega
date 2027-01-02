@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use bottega_engine::{
-    Canvas, Library, Picture, Shape, Shares, Tool, contact_length, laid_along, to_bytes,
+    Canvas, Library, Pencil, Picture, Shape, Shares, Tool, contact_length, laid_along, to_bytes,
     track_width,
 };
 use bottega_score::{Mark, SEE_THROUGH};
@@ -37,6 +37,10 @@ pub fn flat(
 ) -> Result<Picture, String> {
     let mut sheet = Sheet::new(canvas, now, longest);
     for (mark, paint) in marks {
+        if let Some(pencil) = library.pencils.get(&mark.tool) {
+            sheet.pencil(mark, pencil)?;
+            continue;
+        }
         let tool = &library.tools[&mark.tool];
         if !mark.pigments.is_empty() {
             sheet.glaze(mark, paint, library, canvas.cell)?;
@@ -125,36 +129,57 @@ impl Sheet {
             let (_, thick) = laid[next.saturating_sub(1)];
             [(thick / thickest * 255.0).round() as u8; 3]
         };
-        let shapes = draw(mark, tool, gray);
-        self.each(mark, tool, &shapes, |covered, [gray, ..], color, wet| {
-            let thick = f32::from(gray) / 255.0 * thickest as f32;
-            let over = film.over(thick, *color);
-            blend(color, over, covered);
-            if covered >= 0.5 {
-                *wet = 1.0;
-            }
-        })
+        let shapes = draw(mark, |pressure| track(tool, pressure), gray);
+        self.each(
+            mark,
+            tool.width,
+            &shapes,
+            |covered, [gray, ..], color, wet| {
+                let thick = f32::from(gray) / 255.0 * thickest as f32;
+                let over = film.over(thick, *color);
+                blend(color, over, covered);
+                if covered >= 0.5 {
+                    *wet = 1.0;
+                }
+            },
+        )
+    }
+
+    /// Draws a line of a pencil, as dark as it will be without the tooth of the paper.
+    fn pencil(&mut self, mark: &Mark, pencil: &Pencil) -> Result<(), String> {
+        // Drawn in grays that stand for the pressure.
+        let gray = |position: f64| [(mark.pressure.at(position) * 255.0).round() as u8; 3];
+        let shapes = draw(mark, |_| (pencil.point, None), gray);
+        self.each(
+            mark,
+            pencil.point,
+            &shapes,
+            |covered, [gray, ..], color, _| {
+                let pressure = f64::from(gray) / 255.0;
+                blend(color, pencil.shade(pressure, *color), covered);
+            },
+        )
     }
 
     /// Draws a mark that lays no paint, see-through as a whole.
     fn ghost(&mut self, mark: &Mark, tool: &Tool, shown: [u8; 3]) -> Result<(), String> {
-        let shapes = draw(mark, tool, |_| shown);
-        self.each(mark, tool, &shapes, |covered, drawn, color, _| {
+        let shapes = draw(mark, |pressure| track(tool, pressure), |_| shown);
+        self.each(mark, tool.width, &shapes, |covered, drawn, color, _| {
             blend(color, drawn.map(linear), covered * SEE_THROUGH as f32);
         })
     }
 
-    /// Calls `change` for each pixel that shapes of a mark cover, with how much of it
+    /// Calls `change` for each pixel that shapes of a mark of a width cover, with how much of it
     /// they cover, the color they have there, and the pixel's own color and wetness.
     fn each(
         &mut self,
         mark: &Mark,
-        tool: &Tool,
+        width: f64,
         shapes: &str,
         mut change: impl FnMut(f32, [u8; 3], &mut [f32; 3], &mut f32),
     ) -> Result<(), String> {
         // Only the part of the picture that the mark can reach.
-        let reach = mark.path.control_box().inflate(tool.width, tool.width);
+        let reach = mark.path.control_box().inflate(width, width);
         let span = |from: f64, to: f64, end: usize| {
             let from = ((from * self.scale).floor().max(0.0) as usize).min(end);
             from..((to * self.scale).ceil().max(0.0) as usize).min(end)
@@ -164,16 +189,16 @@ impl Sheet {
         if shapes.is_empty() || columns.is_empty() || rows.is_empty() {
             return Ok(());
         }
-        let [width, height] = self.size;
+        let [wide, high] = self.size;
         let svg = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\">{shapes}</svg>"
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {wide} {high}\">{shapes}</svg>"
         );
         let tree =
             usvg::Tree::from_str(&svg, &usvg::Options::default(), &usvg::Resolvers::default())
                 .map_err(|e| e.to_string())?;
         let mut pixels = tiny_skia::Pixmap::new(columns.len() as u32, rows.len() as u32)
             .ok_or("the picture has no size")?;
-        let scale = self.scale as f32 * width as f32 / tree.size().width();
+        let scale = self.scale as f32 * wide as f32 / tree.size().width();
         let transform = tiny_skia::Transform::from_scale(scale, scale)
             .post_translate(-(columns.start as f32), -(rows.start as f32));
         resvg::render(&tree, transform, &mut pixels.as_mut());
@@ -330,9 +355,24 @@ fn blend(color: &mut [f32; 3], over: [f32; 3], share: f32) {
     }
 }
 
-/// Draws a mark as short pieces, each the outline the brush sweeps there.
-/// `color` is given places from 0 to 1 along it.
-fn draw(mark: &Mark, tool: &Tool, color: impl Fn(f64) -> [u8; 3]) -> String {
+/// How wide a brush sweeps at a pressure, and how far past its last place it reaches if
+/// its ends are square.
+fn track(tool: &Tool, pressure: f64) -> (f64, Option<f64>) {
+    let square = match tool.shape {
+        Shape::Round => None,
+        Shape::Flat => Some(0.5 * contact_length(tool, pressure)),
+    };
+    (track_width(tool, pressure), square)
+}
+
+/// Draws a mark as short pieces, each the outline the tool sweeps there. `track` is given
+/// the pressure and tells the width and how far square ends reach. `color` is given places
+/// from 0 to 1 along the mark.
+fn draw(
+    mark: &Mark,
+    track: impl Fn(f64) -> (f64, Option<f64>),
+    color: impl Fn(f64) -> [u8; 3],
+) -> String {
     let mut svg = String::new();
     let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
     let mut traveled = 0.0;
@@ -350,16 +390,16 @@ fn draw(mark: &Mark, tool: &Tool, color: impl Fn(f64) -> [u8; 3]) -> String {
             let pressure = mark.pressure.at(position);
             if pressure > 0.0 {
                 let (mut a, mut z) = (segment.eval(from), segment.eval(to));
-                let width = track_width(tool, pressure);
+                let (width, square) = track(pressure);
                 let [r, g, b] = color(position);
-                let cap = match tool.shape {
-                    Shape::Round => "round",
-                    Shape::Flat => {
+                let cap = match square {
+                    None => "round",
+                    Some(reach) => {
                         let along = if a == z {
                             Vec2::new(1.0, 0.0)
                         } else {
                             (z - a).normalize()
-                        } * (0.5 * contact_length(tool, pressure));
+                        } * reach;
                         (a, z) = (a - along, z + along);
                         "butt"
                     }

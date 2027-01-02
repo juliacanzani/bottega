@@ -35,6 +35,9 @@ pub struct Order {
     pub instructions: Vec<PathBuf>,
     pub runs: PathBuf,
     pub configs: PathBuf,
+    pub medium: String,
+    /// Width and height in millimeters. None leaves them to the medium.
+    pub size: Option<[f64; 2]>,
     /// None turns constraints off.
     pub kit: Option<PathBuf>,
     pub program: Option<PathBuf>,
@@ -101,7 +104,7 @@ pub fn run(order: &Order) -> Result<()> {
     let kit = order
         .kit
         .as_ref()
-        .map(|file| crate::read_kit(file, &library))
+        .map(|file| crate::read_kit(file, &library, &order.medium))
         .transpose()?;
     let now = jiff::ZonedDateTime::now();
     let id = now.strftime("%Y-%m-%d-%H%M%S").to_string();
@@ -129,7 +132,13 @@ pub fn run(order: &Order) -> Result<()> {
         order.turns.to_string().into(),
         "--configs".into(),
         fs::canonicalize(&order.configs)?.into_os_string(),
+        "--medium".into(),
+        order.medium.clone().into(),
     ];
+    if let Some([width, height]) = order.size {
+        let size = format!("{width}x{height}");
+        studio.extend(["--size".into(), size.into()]);
+    }
     match &order.kit {
         Some(file) => studio.extend(["--kit".into(), fs::canonicalize(file)?.into_os_string()]),
         None => studio.push("--no-constraints".into()),
@@ -185,7 +194,10 @@ pub fn run(order: &Order) -> Result<()> {
         harness_version: sitting.version,
         model: sitting.model,
         painting: painted.then_some(PAINTING),
-        tubes: kit.is_some().then(|| tubes(&calls)),
+        tubes: kit
+            .as_ref()
+            .filter(|kit| !kit.tubes.is_empty())
+            .map(|_| tubes(&calls)),
         tokens: sitting.used.tokens,
         kit,
     };
