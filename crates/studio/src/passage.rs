@@ -655,6 +655,7 @@ mod tests {
     fn circles_go_along_a_line_and_stay_between_its_ends() {
         let header = Header {
             engine: String::new(),
+            performer: bottega_score::MATERIAL.to_owned(),
             support: String::new(),
             medium: String::new(),
             seed: 0,

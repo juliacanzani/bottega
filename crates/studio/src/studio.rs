@@ -5,22 +5,19 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use bottega_engine::{
-    Brushes, Library, PerformError, Performance, Picture, RenderError, Renderer, STANDARD_LIGHT,
-    Shares, to_bytes,
-};
+use bottega_engine::{Brushes, Library, Picture, STANDARD_LIGHT, Shares, grid};
 use bottega_score::{
     Cleaning, Header, Mark, append, append_cleaning, check_append_only, new_file, parse,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::flat::flat;
 use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
 use crate::mixes::{Mixes, Recipe};
-use crate::passage::{LEFT_OUT, Passage, Sent, names, without_empty};
-use crate::view::{self, Region, Swatch};
+use crate::passage::{LEFT_OUT, Passage, Sent, without_empty};
+use crate::performer::{Performer, PerformerError, View, light, performer};
+use crate::view::{self, Region};
 
 /// Longest side of a picture the painter is shown, in pixels.
 const LONGEST: u32 = 1200;
@@ -30,11 +27,6 @@ const CLEANING: f64 = 60.0;
 const SQUINT: u32 = 60;
 /// Mixes shown in one picture.
 const MOST_SWATCHES: usize = 12;
-/// Thickness of a thin film in meters. By eye: at four times this, most mixes
-/// already hide what is beneath them.
-const THIN: f64 = 5e-6;
-/// What thin films are shown over besides the bare canvas.
-const DARK: [u8; 3] = [0x1c, 0x1b, 0x1a];
 /// Longest single wait, in minutes: a year.
 const LONGEST_WAIT: f64 = 525_600.0;
 
@@ -43,9 +35,7 @@ pub enum OpenError {
     #[error("cannot create {path}: {error}")]
     Create { path: String, error: io::Error },
     #[error(transparent)]
-    Perform(#[from] PerformError),
-    #[error(transparent)]
-    Render(#[from] RenderError),
+    Performer(#[from] PerformerError),
     #[error("the painting cannot be stored: {0}")]
     Header(#[from] bottega_score::Error),
 }
@@ -56,7 +46,6 @@ pub struct Studio {
     kit: Option<Kit>,
     /// Those the painter chose from the kit.
     tubes: Vec<String>,
-    renderer: Renderer,
     header: Header,
     file: PathBuf,
     notes: PathBuf,
@@ -65,7 +54,7 @@ pub struct Studio {
     text: String,
     /// Marks in the file.
     marks: usize,
-    performance: Performance<'static>,
+    performer: Box<dyn Performer>,
     /// Those the painter named in passages it painted.
     mixes: Mixes,
     /// What the painter last previewed, in full, whether or not it could be.
@@ -176,9 +165,8 @@ impl Studio {
         library: &'static Library,
         kit: Option<Kit>,
     ) -> Result<Self, OpenError> {
-        let performance = Performance::new(&header, library)?;
-        let renderer = pollster::block_on(Renderer::new())?;
-        let text = new_file(&header, library.surfaces[&header.support].color.srgb);
+        let performer = performer(&header, library)?;
+        let text = new_file(&header, performer.ground());
         let header = parse(&text)?.header;
         let notes = notes_path(file);
         for (path, content) in [(&notes, ""), (&file.to_owned(), &text)] {
@@ -199,14 +187,13 @@ impl Studio {
             library,
             kit: kit.filter(|_| header.constraints),
             tubes: Vec::new(),
-            renderer,
             header,
             file: file.to_owned(),
             notes,
             log,
             text,
             marks: 0,
-            performance,
+            performer,
             mixes: Mixes::default(),
             previewed: None,
             named: BTreeMap::new(),
@@ -235,6 +222,10 @@ impl Studio {
         }
     }
 
+    pub fn performer(&self) -> &dyn Performer {
+        &*self.performer
+    }
+
     pub fn library(&self) -> &'static Library {
         self.library
     }
@@ -257,13 +248,13 @@ impl Studio {
         // Performed as read back, so the canvas is the file's and no other.
         let new = &painting.marks[self.marks..];
         for mark in new {
-            self.performance.add(mark).map_err(|e| e.to_string())?;
+            self.performer.add(mark).map_err(|e| e.to_string())?;
         }
         self.marks = painting.marks.len();
         self.mixes = mixes;
         self.named = named;
         let mixes = self.mixes.names();
-        let brushes = self.state(self.performance.brushes());
+        let brushes = self.state(self.performer.brushes());
         Ok(format!(
             "Painted {} strokes at {}. The painting now has {}.{}{tidied}{tints}{brushes}",
             new.len(),
@@ -281,13 +272,7 @@ impl Studio {
         let last = passage.passage.len().saturating_sub(1);
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
-        let picture = flat(
-            self.performance.canvas(),
-            self.clock,
-            &draft.marks,
-            self.library,
-            LONGEST,
-        )?;
+        let picture = self.performer.draft(&draft.marks, self.clock, LONGEST)?;
         let caption = format!(
             "Flat preview: the canvas as it is now, without light or relief, with the draft on \
              top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
@@ -316,7 +301,6 @@ impl Studio {
         let empty: usize = asked.mixes.values_mut().map(without_empty).sum();
         let tubes = self.tubes()?;
         let mixes = self.mixes.with(&asked.mixes, self.library, tubes)?;
-        let ground = self.library.surfaces[&self.header.support].color.srgb;
         let mut swatches = Vec::new();
         let mut list = String::new();
         for (index, name) in asked.mixes.keys().enumerate() {
@@ -325,12 +309,7 @@ impl Studio {
                 .pigments(&paint, self.library, tubes)?
                 .into_iter()
                 .collect();
-            let thin = |backing| self.library.film_color(&pigments, THIN, backing);
-            let swatch = Swatch {
-                thick: self.library.mixture_color(&pigments),
-                over_light: thin(ground),
-                over_dark: thin(DARK),
-            };
+            let swatch = self.performer.swatch(&pigments);
             list.push_str(&format!(
                 "\n{}. {name}: {} thick; thin, {} over the bare canvas and {} over black",
                 index + 1,
@@ -352,25 +331,13 @@ impl Studio {
 
     pub fn look(&self, look: &Look) -> Result<(Picture, String), String> {
         let name = look.light.as_deref().unwrap_or(STANDARD_LIGHT);
-        let lights = &self.library.lights;
-        let light = lights.get(name).ok_or_else(|| {
-            format!(
-                "there is no light named {name}; there are {}",
-                names(lights)
-            )
-        })?;
-        let canvas = self.performance.canvas();
+        light(&*self.performer, name)?;
         let area = self.area(look.region)?;
-        let medium = &self.library.media[&self.header.medium];
-        let picture = view::look(
-            &self.renderer,
-            canvas,
-            medium,
-            light,
-            Some(area),
-            Some(LONGEST),
-        )
-        .map_err(|e| e.to_string())?;
+        let picture = self.performer.look(&View {
+            light: name,
+            area: Some(area),
+            longest: Some(LONGEST),
+        })?;
         let (picture, manner) = match look.manner {
             None => (picture, ""),
             Some(Manner::Grays) => (picture.grays(), ", in grays"),
@@ -382,7 +349,7 @@ impl Studio {
                 )
             }
         };
-        let cell = canvas.cell * 1e3;
+        let cell = self.header.cell * 1e3;
         let caption = format!(
             "The painting under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
             f64::from(area.left) * cell,
@@ -393,54 +360,7 @@ impl Studio {
     }
 
     pub fn probe(&self, probe: &Probe) -> Result<String, String> {
-        let area = self.area(probe.region)?;
-        let canvas = self.performance.canvas();
-        let (mut total, mut most, mut painted) = (0.0, 0.0_f64, 0_usize);
-        let (mut wet, mut set) = (0_usize, 0_usize);
-        let mut light = [0.0_f64; 3];
-        for row in area.top..area.top + area.height {
-            for column in area.left..area.left + area.width {
-                let index = row as usize * canvas.columns + column as usize;
-                let thickness = f64::from(canvas.thickness(index));
-                total += thickness;
-                most = most.max(thickness);
-                if let Some(wetness) = canvas.wetness(index, self.clock) {
-                    painted += 1;
-                    wet += usize::from(wetness >= 1.0);
-                    set += usize::from(wetness <= 0.0);
-                }
-                for (sum, band) in light.iter_mut().zip(canvas.color(index)) {
-                    *sum += f64::from(band);
-                }
-            }
-        }
-        let cells = f64::from(area.width) * f64::from(area.height);
-        let [r, g, b] = to_bytes(light.map(|sum| (sum / cells) as f32));
-        let share = |cells: usize| cells as f64 / painted.max(1) as f64 * 100.0;
-        let wetness = if !self.header.constraints {
-            "paint does not dry here; each group of strokes blends or covers, as you say".to_owned()
-        } else if painted == 0 {
-            "there is no paint".to_owned()
-        } else {
-            format!(
-                "{:.0}% of the paint on top is wet and blends, {:.0}% is setting and blends \
-                 less, {:.0}% is set and can be painted over cleanly",
-                share(wet),
-                share(painted - wet - set),
-                share(set)
-            )
-        };
-        Ok(format!(
-            "Paint thickness: {:.0} micrometers on average, {:.0} at most.\n\
-             Covered with paint: {:.0}%.\n\
-             Average color, before lighting: #{r:02x}{g:02x}{b:02x}.\n\
-             Wetness: {wetness}.\n\
-             Paint clock: {}.",
-            total / cells * 1e6,
-            most * 1e6,
-            painted as f64 / cells * 100.0,
-            time(self.clock)
-        ))
+        Ok(self.performer.probe(self.area(probe.region)?, self.clock))
     }
 
     /// Puts tubes on the palette, beside those already there.
@@ -454,7 +374,7 @@ impl Studio {
         Ok(format!(
             "Your tubes: {}. {room}.{}",
             self.tubes.join(", "),
-            self.state(self.performance.brushes())
+            self.state(self.performer.brushes())
         ))
     }
 
@@ -465,7 +385,7 @@ impl Studio {
         Ok(format!(
             "Cleaned {count}. The paint clock is at {}.{}",
             time(self.clock),
-            self.state(self.performance.brushes())
+            self.state(self.performer.brushes())
         ))
     }
 
@@ -492,9 +412,7 @@ impl Studio {
         check_append_only(&self.text, &grown).map_err(|e| e.to_string())?;
         self.store(&grown)?;
         self.text = grown;
-        self.performance
-            .clean(&cleaning)
-            .map_err(|e| e.to_string())?;
+        self.performer.clean(&cleaning).map_err(|e| e.to_string())?;
         let count = cleaning.brushes.len();
         let brushes = if count == 1 { "brush" } else { "brushes" };
         Ok((format!("{count} {brushes}"), CLEANING * count as f64))
@@ -518,7 +436,7 @@ impl Studio {
         let brushes = if cleaned.is_empty() {
             String::new()
         } else {
-            self.state(self.performance.brushes())
+            self.state(self.performer.brushes())
         };
         Ok(format!(
             "{cleaned}The paint clock is at {}.{brushes}",
@@ -553,7 +471,7 @@ impl Studio {
         let mixes = self.mixes.with(&passage.mixes, library, tubes)?;
         let passage = &passage.filled(header, library, self.kit.as_ref())?;
         let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
-        let mut brushes = self.performance.brushes().clone();
+        let mut brushes = self.performer.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
         let paints = kit::tinted(&mut brushes, &only, &[], library, header.cell);
         let colors: Vec<_> = paints.iter().map(|p| kit::color(p, library)).collect();
@@ -628,7 +546,10 @@ impl Studio {
                 width,
                 height,
             })
-            .area(self.performance.canvas())
+            .area(
+                grid(&self.header).map_err(|e| e.to_string())?,
+                self.header.cell,
+            )
             .ok_or_else(|| {
                 format!("the region lies off the canvas, which is {width:.0} x {height:.0} mm")
             })
@@ -646,7 +567,7 @@ impl Studio {
 }
 
 /// A time on the paint clock, in the units a painter would use.
-fn time(seconds: f64) -> String {
+pub fn time(seconds: f64) -> String {
     let minutes = seconds / 60.0;
     match minutes {
         m if m < 60.0 => format!("{m:.0} min"),

@@ -121,6 +121,8 @@ Last updated 2027-01-02.
 | 111 | A drawing in graphite gets a second view, with the light placed to catch its sheen. The standard light stays as it is. | Julia agreed |
 | 112 | Graphite strokes emboss the paper, and how deep depends on pressure. It is part of every stroke, not a separate technique. | Julia |
 | 113 | A `fill` may list several paints, and each stroke takes one by chance. It may also run an edge around its area first. Areas that share a border meet. | Julia agreed to several paints; the edge from a painter's notes |
+| 114 | One engine performs every physical medium on one surface: oil, graphite and later watercolor are materials in it, as decisions 34 and 36 have it, so a drawing may lie beneath paint. What is not a material, such as light or particles, is performed by an engine of its own. The file names its performer, and says nothing for physical media. The studio and the command line know performers only through one interface. | Julia |
+| 115 | Media, surfaces and lights belong to a performer. Tools and pigments are the vocabulary of the file and are shared. | Julia agreed |
 
 ## Open
 

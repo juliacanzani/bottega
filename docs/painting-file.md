@@ -10,14 +10,15 @@ it belongs to the viewing, not the painting (D46).
 
 ## Header
 
-On the root `<svg>`, all required.
+On the root `<svg>`, all required but `b:performer`.
 
 | Attribute | Holds |
 |---|---|
 | `viewBox` | `0 0 width height`, in meters. Path coordinates are therefore meters from the top left corner. |
 | `b:engine` | Version of the engine the painting was made with |
-| `b:support` | Name of a surface config |
-| `b:medium` | Name of a medium config |
+| `b:performer` | What performs the marks (D114). Left out for `material`, which performs physical media and is the only one so far. |
+| `b:support` | Name of one of the performer's surface configs |
+| `b:medium` | Name of one of the performer's medium configs |
 | `b:seed` | Whole number from 0 up |
 | `b:constraints` | `on` or `off` (D42) |
 | `b:cell` | Side of one simulation cell, in meters |

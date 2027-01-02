@@ -1,5 +1,6 @@
 use bottega_score::{
-    Cleaning, Error, Preview, append, append_cleaning, check_append_only, new_file, parse,
+    Cleaning, Error, Header, Preview, Step, append, append_cleaning, check_append_only, new_file,
+    parse,
 };
 
 const ONE_STROKE: &str = include_str!("../../../examples/one-stroke.svg");
@@ -178,4 +179,40 @@ fn brushes_have_numbers_and_can_be_cleaned() {
     assert!(problem(&without).contains("only brushes with numbers"));
     let off = one.replace("constraints=\"on\"", "constraints=\"off\"");
     assert!(problem(&off).contains("with constraints off"));
+}
+
+#[test]
+fn a_file_names_its_performer_unless_it_is_a_material() {
+    let usual = parse(ONE_STROKE).unwrap().header;
+    assert_eq!(usual.performer, "material");
+    assert!(!new_file(&usual, [255; 3]).contains("performer"));
+
+    let other = Header {
+        performer: "theremin".to_owned(),
+        ..usual
+    };
+    let text = new_file(&other, [255; 3]);
+    assert_eq!(parse(&text).unwrap().header, other);
+}
+
+#[test]
+fn steps_come_in_the_order_of_the_file() {
+    let mut painting = parse(ONE_STROKE).unwrap();
+    let mark = painting.marks[0].clone();
+    painting.marks = vec![mark.clone(), mark];
+    painting.cleanings = [0, 1, 1, 2]
+        .map(|after| Cleaning {
+            after,
+            brushes: vec![("round-hog".to_owned(), 1)],
+            start: 0.0,
+        })
+        .to_vec();
+    let order: String = painting
+        .steps()
+        .map(|step| match step {
+            Step::Mark(_) => 'm',
+            Step::Clean(_) => 'c',
+        })
+        .collect();
+    assert_eq!(order, "cmccmc");
 }

@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use bottega_engine::{Canvas, Kind, Library, Performance, Renderer, STANDARD_LIGHT, VERSION};
-use bottega_studio::{look, png};
+use bottega_studio::png;
 use serde_json::json;
 
 fn library(root: &Path) -> Result<Library> {
@@ -41,13 +41,13 @@ fn sample(file: &Path, out: &Path, library: &Library, renderer: &Renderer) -> Re
     let medium = &library.media[&score.header.medium];
     let record = |canvas: &Canvas, name: &str| -> Result<f64> {
         let light = &library.lights[STANDARD_LIGHT];
-        let picture = look(renderer, canvas, medium, light, None, None)?;
+        let picture = pollster::block_on(renderer.render(canvas, medium, light))?;
         fs::write(out.join(format!("{name}.png")), png(&picture))?;
         // Read the same film without directional relief or gloss. Useful when
         // white on white has more contrast from shading than from pigment.
         let mut diffuse = light.clone();
         diffuse.ambient = 1.0;
-        let color = look(renderer, canvas, medium, &diffuse, None, None)?;
+        let color = pollster::block_on(renderer.render(canvas, medium, &diffuse))?;
         fs::write(out.join(format!("{name}-diffuse.png")), png(&color))?;
         // Row-major paint thickness in meters, with no weave or lighting.
         let thickness: Vec<u8> = (0..canvas.rows * canvas.columns)

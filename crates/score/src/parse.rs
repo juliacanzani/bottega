@@ -1,7 +1,7 @@
 use kurbo::{BezPath, PathEl};
 use roxmltree::{Document, Node};
 
-use crate::{Cleaning, Error, Header, Mark, NAMESPACE, Painting, Pressure};
+use crate::{Cleaning, Error, Header, MATERIAL, Mark, NAMESPACE, Painting, Pressure};
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 
@@ -69,7 +69,15 @@ pub fn parse(text: &str) -> Result<Painting, Error> {
 }
 
 fn header(root: &Element) -> Result<Header, Error> {
-    root.only(&["engine", "support", "medium", "seed", "constraints", "cell"])?;
+    root.only(&[
+        "engine",
+        "performer",
+        "support",
+        "medium",
+        "seed",
+        "constraints",
+        "cell",
+    ])?;
     let (width, height) = root
         .0
         .attribute("viewBox")
@@ -91,6 +99,11 @@ fn header(root: &Element) -> Result<Header, Error> {
     }
     Ok(Header {
         engine: root.required("engine")?.to_owned(),
+        performer: root
+            .0
+            .attribute((NAMESPACE, "performer"))
+            .unwrap_or(MATERIAL)
+            .to_owned(),
         support: root.required("support")?.to_owned(),
         medium: root.required("medium")?.to_owned(),
         seed: root

@@ -2,7 +2,7 @@
 
 use std::f64::consts::PI;
 
-use bottega_score::{Cleaning, Header, Mark, Painting};
+use bottega_score::{Cleaning, Header, Mark, Painting, Step};
 use kurbo::{PathEl, Point, Vec2};
 
 use crate::brush::{Brushes, Paint, full_load};
@@ -49,6 +49,15 @@ pub enum PerformError {
     TooLarge(f64),
 }
 
+/// Columns and rows of cells in a picture.
+pub fn grid(header: &Header) -> Result<(usize, usize), PerformError> {
+    let [columns, rows] = [header.width, header.height].map(|side| (side / header.cell).round());
+    if columns * rows > MOST_CELLS {
+        return Err(PerformError::TooLarge(columns * rows / 1.0e6));
+    }
+    Ok((columns as usize, rows as usize))
+}
+
 /// A painting being performed, one mark at a time.
 pub struct Performance<'a> {
     library: &'a Library,
@@ -66,12 +75,7 @@ impl<'a> Performance<'a> {
     pub fn new(header: &Header, library: &'a Library) -> Result<Self, PerformError> {
         let surface = find(&library.surfaces, "surface", &header.support)?;
         let medium = find(&library.media, "medium", &header.medium)?;
-        let [columns, rows] =
-            [header.width, header.height].map(|side| (side / header.cell).round());
-        if columns * rows > MOST_CELLS {
-            return Err(PerformError::TooLarge(columns * rows / 1.0e6));
-        }
-        let grid = (columns as usize, rows as usize);
+        let grid = grid(header)?;
         Ok(Self {
             library,
             seed: header.seed,
@@ -190,15 +194,11 @@ impl<'a> Performance<'a> {
 /// Performs a painting from bare support to its last mark.
 pub fn perform(painting: &Painting, library: &Library) -> Result<Canvas, PerformError> {
     let mut performance = Performance::new(&painting.header, library)?;
-    let mut cleanings = painting.cleanings.iter().peekable();
-    for (index, mark) in painting.marks.iter().enumerate() {
-        while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
-            performance.clean(cleaning)?;
+    for step in painting.steps() {
+        match step {
+            Step::Mark(mark) => performance.add(mark)?,
+            Step::Clean(cleaning) => performance.clean(cleaning)?,
         }
-        performance.add(mark)?;
-    }
-    for cleaning in cleanings {
-        performance.clean(cleaning)?;
     }
     Ok(performance.canvas)
 }

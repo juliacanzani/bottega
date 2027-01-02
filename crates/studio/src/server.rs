@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use bottega_engine::{Library, Picture, Shape, full_load, track_width};
+use bottega_engine::Picture;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -22,28 +22,26 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 
-use crate::kit::numbered;
 use crate::log::Call;
-use crate::passage::{Sent, names};
+use crate::passage::Sent;
+use crate::performer::Described;
 use crate::studio::{Clean, Look, Note, Probe, Studio, Try, Tubes, Wait};
 use crate::view::png;
 
 /// How many of the last turns carry a warning.
 const WARNED_TURNS: u32 = 3;
-/// Pressure that painters are told is the lightest touch.
-const LIGHTEST: f64 = 0.01;
 /// The tools that cost no turn: the painter thinking (D56, D79).
-const PREVIEW: &str = "preview";
-const MIX: &str = "mix";
+pub const PREVIEW: &str = "preview";
+pub const MIX: &str = "mix";
 const NOTE: &str = "note";
-const CHOOSE: &str = "choose_tubes";
+pub const CHOOSE: &str = "choose_tubes";
 
 /// Serves the studio on stdin and stdout until the client leaves. Returns the
 /// number of turns used.
 pub fn serve(studio: Studio, turns: u32) -> Result<u32, Box<dyn std::error::Error + Send + Sync>> {
     let server = Server {
         tools: tools(&studio),
-        instructions: instructions(&studio, turns),
+        instructions: studio.performer().instructions(turns, studio.kit()),
         session: Arc::new(Mutex::new(Session {
             studio,
             turns,
@@ -240,179 +238,53 @@ impl ServerHandler for Server {
     }
 }
 
-fn instructions(studio: &Studio, turns: u32) -> String {
-    let header = studio.header();
-    format!(
-        "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
-         millimeters from the top left corner. Paint stays once it is down: there is no undo. \
-         You have {turns} turns. Every call to a tool is one, except preview, mix and note, which are free. \
-         You may finish at any time.{}",
-        header.medium,
-        header.width * 1e3,
-        header.height * 1e3,
-        header.support,
-        match studio.kit() {
-            Some(_) => " Choose your tubes of paint before you preview or paint.",
-            None => {
-                " Paint does not dry: each group of strokes covers what is beneath it, or blends \
-                 with it if you say so."
-            }
-        },
-    )
-}
-
+/// The tools a painter has, in the order it is told of them.
 fn tools(studio: &Studio) -> Vec<Tool> {
-    let (header, library, kit) = (studio.header(), studio.library(), studio.kit());
-    let brushes: Vec<String> = library
-        .tools
-        .iter()
-        .filter_map(|(name, tool)| {
-            let name = match kit {
-                Some(kit) => numbered(name, *kit.brushes.get(name)?),
-                None => name.clone(),
-            };
-            Some(format!(
-                "{name} ({}, {} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
-                 of {:.0} microliters starts a stroke about 0.1 mm thick)",
-                match tool.shape {
-                    _ if tool.stirs > 0.0 =>
-                        "soft and round, for blending without paint of its own",
-                    Shape::Round => "round",
-                    Shape::Flat => "flat",
-                },
-                tool.width * 1e3,
-                track_width(tool, LIGHTEST) * 1e3,
-                full_load(tool) * 1e9,
-            ))
-        })
-        .collect();
-    let dirty = if kit.is_some() {
-        " Name one brush by its number, such as \"round-hog 2\". Brushes stay dirty: a new \
-         color on a used brush is tinted by what is left of the old one, until it is used up \
-         or the brush is cleaned. Results say what is on each brush."
-    } else {
-        ""
-    };
-    let passage = format!(
-        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. The paint thins as the \
-         brush empties.{dirty}",
-        header.width * 1e3,
-        header.height * 1e3,
-        brushes.join(", "),
-        match kit {
-            Some(_) => format!("the tubes you took with {CHOOSE}, and {}", liquids(library)),
-            None => names(&library.pigments),
-        },
-    );
-    let mut tools = vec![
-        tool::<Sent>(
-            "paint",
-            format!(
-                "Paint a passage: any number of strokes, in order. It cannot be undone. If any \
-                 stroke is invalid, none are painted. {passage}"
-            ),
-        ),
-        tool::<Sent>(
-            PREVIEW,
-            "See the canvas in flat colors with a draft passage on top, without painting \
-             it: a quick way to check that shapes and edges land where you mean them to. It is free \
-             and costs no turn. Takes the same passage as paint."
-                .to_owned(),
-        ),
-        tool::<Try>(
-            MIX,
-            "See mixes before you paint with them: each thick, and as a thin film over the bare \
-             canvas and over black, with its colors in numbers. Costs no turn and keeps nothing."
-                .to_owned(),
-        ),
-        tool::<Look>(
-            "look",
-            format!(
-                "See the painting as it stands, with the relief of its paint, or a part of it \
-                 up close. It can be shown in grays, or blurred as by squinting. Lights: {}.",
-                names(&library.lights)
-            ),
-        ),
-        tool::<Probe>(
-            "probe",
-            "Measure the paint in a region: thickness, cover, color and how wet it is.".to_owned(),
-        ),
-        tool::<Wait>(
-            "wait",
-            if header.constraints {
-                "Let time pass on the paint clock, so that paint dries. Painting itself takes no \
-                 time. Paint as thick as a full brush lays it blends fully for about a day and \
-                 can be painted over cleanly after two; half as thick, in about two thirds of \
-                 that time. Name brushes in clean to have them cleaned in the meantime, in the \
-                 same turn."
-            } else {
-                "Let time pass on the paint clock. Paint does not dry here, so it changes nothing."
-            }
-            .to_owned(),
-        ),
+    let (performer, kit) = (studio.performer(), studio.kit());
+    let about = |name| performer.describe(name, kit);
+    [
+        tool::<Tubes>(CHOOSE, about(CHOOSE)),
+        tool::<Sent>("paint", about("paint")),
+        tool::<Sent>(PREVIEW, about(PREVIEW)),
+        tool::<Clean>("clean", about("clean")),
+        tool::<Try>(MIX, about(MIX)),
+        tool::<Look>("look", about("look")),
+        tool::<Probe>("probe", about("probe")),
+        tool::<Wait>("wait", about("wait")),
         tool::<Note>(
             NOTE,
-            "Write down something about the process for the people who run the studio. It is free, \
-             and works even when your turns are used up. Set \
-             tool_problem if the studio or a tool is at fault, lacks something, or kept you \
-             from painting what you meant to."
-                .to_owned(),
+            Some(Described::from(
+                "Write down something about the process for the people who run the studio. It is free, \
+                 and works even when your turns are used up. Set \
+                 tool_problem if the studio or a tool is at fault, lacks something, or kept you \
+                 from painting what you meant to."
+                    .to_owned(),
+            )),
         ),
         tool::<Finish>(
             "finish",
-            "Declare the painting finished. No calls are taken after this.".to_owned(),
+            Some(Described::from(
+                "Declare the painting finished. No calls are taken after this.".to_owned(),
+            )),
         ),
-    ];
-    if let Some(kit) = kit {
-        tools.insert(
-            0,
-            tool::<Tubes>(
-                CHOOSE,
-                format!(
-                    "Choose the tubes of paint you will work with, before you preview or paint. \
-                     There are {}. You may have {} in all, white included, and mix every color \
-                     from them; they do not run out. While you have room, calling this again adds \
-                     more. A tube cannot be given back. To thin paint you always have {}, which is not \
-                     a tube.",
-                    kit.tubes.join(", "),
-                    kit.most_tubes,
-                    liquids(library)
-                ),
-            ),
-        );
-        tools.insert(
-            3,
-            tool::<Clean>(
-                "clean",
-                "Clean brushes, as many as you name in one call, so that the next color on them \
-                 is pure."
-                    .to_owned(),
-            ),
-        );
-    } else if let Some(wait) = tools.iter_mut().find(|tool| tool.name == "wait") {
-        // Brushes are always clean here.
-        if let Some(serde_json::Value::Object(takes)) =
-            Arc::make_mut(&mut wait.input_schema).get_mut("properties")
-        {
-            takes.remove("clean");
-        }
-    }
-    tools
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
-/// What thins paint, which every painter has.
-fn liquids(library: &Library) -> String {
-    let all = library.pigments.iter().filter(|(_, p)| p.is_liquid());
-    all.map(|(name, _)| name.as_str())
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-fn tool<T: JsonSchema>(name: &'static str, description: String) -> Tool {
+/// A tool, if the performer has a use for it.
+fn tool<T: JsonSchema>(name: &'static str, described: Option<Described>) -> Option<Tool> {
+    let Described { text, without } = described?;
     // Written out in place, since not every client follows references.
     let mut settings = SchemaSettings::draft2020_12();
     settings.inline_subschemas = true;
     let mut schema = settings.into_generator().into_root_schema_for::<T>();
-    let schema = std::mem::take(schema.ensure_object());
-    Tool::new(name, description, schema)
+    let mut schema = std::mem::take(schema.ensure_object());
+    if let Some(serde_json::Value::Object(takes)) = schema.get_mut("properties") {
+        for argument in without {
+            takes.remove(*argument);
+        }
+    }
+    Some(Tool::new(name, text, schema))
 }

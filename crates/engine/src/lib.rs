@@ -24,7 +24,7 @@ pub use config::{
     ConfigError, Film, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
 };
 pub use contact::{contact_length, track_width};
-pub use perform::{PerformError, Performance, laid_along, perform};
+pub use perform::{PerformError, Performance, grid, laid_along, perform};
 pub use picture::{Area, Picture};
 pub use render::{RenderError, Renderer};
 

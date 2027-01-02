@@ -16,9 +16,9 @@ pub struct Region {
 
 impl Region {
     /// The cells it covers, or None if it lies off the canvas.
-    pub fn area(self, canvas: &Canvas) -> Option<Area> {
+    pub fn area(self, grid: (usize, usize), cell: f64) -> Option<Area> {
         let meters = [self.left, self.top, self.width, self.height].map(|v| v / 1e3);
-        Area::covering(meters, canvas.cell, (canvas.columns, canvas.rows))
+        Area::covering(meters, cell, grid)
     }
 }
 
