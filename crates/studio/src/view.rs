@@ -17,8 +17,12 @@ pub struct Region {
 impl Region {
     /// The cells it covers, or None if it lies off the canvas.
     pub fn area(self, canvas: &Canvas) -> Option<Area> {
+        self.on_grid(canvas.cell, (canvas.columns, canvas.rows))
+    }
+
+    pub fn on_grid(self, cell: f64, dimensions: (usize, usize)) -> Option<Area> {
         let meters = [self.left, self.top, self.width, self.height].map(|v| v / 1e3);
-        Area::covering(meters, canvas.cell, (canvas.columns, canvas.rows))
+        Area::covering(meters, cell, dimensions)
     }
 }
 
@@ -33,14 +37,7 @@ pub fn look(
     longest: Option<u32>,
 ) -> Result<Picture, RenderError> {
     let whole = pollster::block_on(renderer.render(canvas, medium, light))?;
-    let part = match area {
-        Some(area) => whole.crop(area),
-        None => whole,
-    };
-    Ok(match longest {
-        Some(longest) => part.fit(longest),
-        None => part,
-    })
+    Ok(whole.view(area, longest))
 }
 
 /// How a mix looks.

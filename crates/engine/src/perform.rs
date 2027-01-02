@@ -8,7 +8,7 @@ use kurbo::{PathEl, Point, Vec2};
 use crate::brush::{Brushes, Paint, full_load};
 use crate::bundle::{Bundles, identity, taken_up};
 use crate::canvas::Canvas;
-use crate::config::{Library, Tool};
+use crate::config::{Library, Model, Tool};
 use crate::contact::{
     Footprint, LANES, Pose, SECTIONS, contact_length, farthest, half_length, press, spread,
     track_width,
@@ -45,8 +45,44 @@ const MOST_CELLS: f64 = 1.0e8;
 pub enum PerformError {
     #[error("there is no {kind} named {name}")]
     Unknown { kind: &'static str, name: String },
+    #[error("the medium {0} does not use {1}")]
+    WrongModel(String, &'static str),
     #[error("the canvas would need {0:.0} million cells; use a larger cell")]
     TooLarge(f64),
+}
+
+/// Both performances use the same cell boundaries and size limit.
+pub fn grid(header: &Header) -> Result<(usize, usize), PerformError> {
+    let [columns, rows] = [header.width, header.height].map(|side| (side / header.cell).round());
+    if columns * rows > MOST_CELLS {
+        return Err(PerformError::TooLarge(columns * rows / 1.0e6));
+    }
+    Ok((columns as usize, rows as usize))
+}
+
+impl Library {
+    pub fn surface(&self, header: &Header) -> Result<&crate::Surface, PerformError> {
+        find(&self.surfaces, "surface", &header.support)
+    }
+
+    pub fn medium(&self, header: &Header) -> Result<&crate::Medium, PerformError> {
+        find(&self.media, "medium", &header.medium)
+    }
+
+    pub(crate) fn tool_for(&self, mark: &Mark) -> Result<&Tool, PerformError> {
+        let tool = find(&self.tools, "tool", &mark.tool)?;
+        for (name, _) in &mark.pigments {
+            find(&self.pigments, "pigment", name)?;
+        }
+        Ok(tool)
+    }
+
+    pub(crate) fn check_cleaning(&self, cleaning: &Cleaning) -> Result<(), PerformError> {
+        for (tool, _) in &cleaning.brushes {
+            find(&self.tools, "tool", tool)?;
+        }
+        Ok(())
+    }
 }
 
 /// A painting being performed, one mark at a time.
@@ -64,14 +100,11 @@ pub struct Performance<'a> {
 impl<'a> Performance<'a> {
     /// Sets up the bare support.
     pub fn new(header: &Header, library: &'a Library) -> Result<Self, PerformError> {
-        let surface = find(&library.surfaces, "surface", &header.support)?;
-        let medium = find(&library.media, "medium", &header.medium)?;
-        let [columns, rows] =
-            [header.width, header.height].map(|side| (side / header.cell).round());
-        if columns * rows > MOST_CELLS {
-            return Err(PerformError::TooLarge(columns * rows / 1.0e6));
-        }
-        let grid = (columns as usize, rows as usize);
+        let surface = library.surface(header)?;
+        let Model::Oil(oil) = &library.medium(header)?.model else {
+            return Err(PerformError::WrongModel(header.medium.clone(), "oil paint"));
+        };
+        let grid = grid(header)?;
         Ok(Self {
             library,
             seed: header.seed,
@@ -82,7 +115,7 @@ impl<'a> Performance<'a> {
                 grid,
                 header.cell,
                 surface,
-                medium,
+                oil,
                 header.constraints,
                 header.seed,
             ),
@@ -93,10 +126,7 @@ impl<'a> Performance<'a> {
     /// Performs the next mark. Changes nothing if the mark names a tool or
     /// pigment that does not exist.
     pub fn add(&mut self, mark: &Mark) -> Result<(), PerformError> {
-        let tool = find(&self.library.tools, "tool", &mark.tool)?;
-        for (name, _) in &mark.pigments {
-            find(&self.library.pigments, "pigment", name)?;
-        }
+        let tool = self.library.tool_for(mark)?;
         let paint = self.brushes.load(mark, tool);
         let pigments = paint.shares.iter();
         let pigments = pigments
@@ -161,9 +191,7 @@ impl<'a> Performance<'a> {
 
     /// Cleans brushes. Changes nothing if one is of a kind that does not exist.
     pub fn clean(&mut self, cleaning: &Cleaning) -> Result<(), PerformError> {
-        for (tool, _) in &cleaning.brushes {
-            find(&self.library.tools, "tool", tool)?;
-        }
+        self.library.check_cleaning(cleaning)?;
         self.brushes.clean(cleaning);
         Ok(())
     }
@@ -402,14 +430,14 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
 }
 
 /// A path as straight pieces, measured by distance along it.
-struct Route {
+pub(crate) struct Route {
     /// Each point, with its distance from the start.
     points: Vec<(f64, Point)>,
-    length: f64,
+    pub(crate) length: f64,
 }
 
 impl Route {
-    fn new(mark: &Mark, cell: f64) -> Self {
+    pub(crate) fn new(mark: &Mark, cell: f64) -> Self {
         let mut points: Vec<(f64, Point)> = Vec::new();
         let mut add = |point: Point| match points.last() {
             None => points.push((0.0, point)),
@@ -433,7 +461,7 @@ impl Route {
     }
 
     /// Position and direction at a distance along the path.
-    fn at(&self, distance: f64) -> (Point, Vec2) {
+    pub(crate) fn at(&self, distance: f64) -> (Point, Vec2) {
         let after = self.points.partition_point(|p| p.0 <= distance);
         let after = after.clamp(1, self.points.len().max(2) - 1);
         let Some(&(d1, p1)) = self.points.get(after) else {

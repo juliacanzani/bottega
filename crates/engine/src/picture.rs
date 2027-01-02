@@ -44,6 +44,19 @@ impl Area {
 }
 
 impl Picture {
+    /// The same view for every medium. Crop before shrinking, so a detail
+    /// gets the full resolution of the requested size.
+    pub fn view(self, area: Option<Area>, longest: Option<u32>) -> Self {
+        let part = match area {
+            Some(area) => self.crop(area),
+            None => self,
+        };
+        match longest {
+            Some(longest) => part.fit(longest),
+            None => part,
+        }
+    }
+
     /// Cuts out a part, which must lie within the picture.
     pub fn crop(&self, area: Area) -> Self {
         let stride = self.width as usize * 4;

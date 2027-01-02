@@ -3,7 +3,7 @@
 use kurbo::Rect;
 use rayon::prelude::*;
 
-use crate::config::{Medium, Pigment, Surface};
+use crate::config::{Oil, Pigment, Surface};
 use crate::optics::{Band, Optics};
 use crate::support::weave;
 
@@ -58,7 +58,7 @@ pub struct Canvas {
     /// When each film was laid, in seconds on the paint clock, in that order.
     laid_at: Vec<f32>,
     /// What decides how paint dries, if it does.
-    drying: Option<Medium>,
+    drying: Option<Oil>,
     /// K and S of each pigment, per meter.
     optics: Vec<Optics>,
     /// Natural logarithm of each pigment's yield stress in pascals. None for a liquid.
@@ -83,7 +83,7 @@ impl Canvas {
         (columns, rows): (usize, usize),
         cell: f64,
         surface: &Surface,
-        medium: &Medium,
+        medium: &Oil,
         dries: bool,
         seed: u64,
     ) -> Self {

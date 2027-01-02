@@ -1,0 +1,20 @@
+# A long exposure of particles following the score's currents. All by eye.
+default_surface = "primed-canvas"
+background = "#020410"
+travel = 0.072  # meters in one cycle
+turbulence = 0.50
+exposure = 1.35
+
+# Each tube excites a different color of light.
+[emission]
+linseed-oil = "#000000" # Dilutes the mixture without emitting light.
+ultramarine = "#354bff"
+phthalo-blue = "#00eeff"
+titanium-white = "#acdeff"
+ivory-black = "#200948"
+cadmium-red = "#ff3310"
+alizarin-crimson = "#ff1266"
+cadmium-yellow = "#ffe047"
+yellow-ochre = "#ff9313"
+burnt-sienna = "#ff5705"
+burnt-umber = "#7920cb"

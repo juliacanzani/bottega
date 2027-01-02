@@ -77,11 +77,50 @@ pub struct Tool {
     pub remnant: f64,
 }
 
-/// What the material is. Will own flow, wicking and setting.
+/// The score names a medium. Its config selects how the marks are performed.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Medium {
     pub default_surface: String,
+    #[serde(flatten)]
+    pub model: Model,
+}
+
+/// Keep the original oil configs valid without a new required field.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum Model {
+    Oil(Oil),
+    Plasma(Plasma),
+}
+
+impl Model {
+    /// One representative color for flat SVG previews and the palette.
+    pub fn preview_color(&self, pigments: &[(String, f64)], library: &Library) -> [u8; 3] {
+        match self {
+            Self::Oil(_) => library.mixture_color(pigments),
+            Self::Plasma(plasma) => to_bytes(plasma.mixture(pigments, library)),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Plasma {
+    /// Color of the unlit field.
+    pub background: Color,
+    /// Typical distance a particle travels, in meters.
+    pub travel: f64,
+    /// Strength of the eddies between strokes.
+    pub turbulence: f64,
+    /// Light gathered from the trails.
+    pub exposure: f32,
+    /// Light emitted by each pigment. Others use their masstone.
+    pub emission: BTreeMap<String, Color>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Oil {
     /// Of the binder, which sets how much light the surface mirrors.
     pub refractive_index: f32,
     /// Of the paint surface below the size of a cell, 0 to 1.
@@ -98,7 +137,7 @@ pub struct Medium {
     pub surface_tension: f32,
 }
 
-impl Medium {
+impl Oil {
     /// How wet paint still is, from 1 to 0, by its age in seconds and its
     /// thickness in meters.
     pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
@@ -285,9 +324,26 @@ impl Library {
             }
             Kind::Medium => {
                 let medium: Medium = read(&name, toml)?;
-                check(&name, "refractive_index", medium.refractive_index >= 1.0)?;
-                check(&name, "roughness", within_one(f64::from(medium.roughness)))?;
-                check(&name, "surface_tension", medium.surface_tension >= 0.0)?;
+                match &medium.model {
+                    Model::Oil(oil) => {
+                        check(&name, "refractive_index", oil.refractive_index >= 1.0)?;
+                        check(&name, "roughness", within_one(f64::from(oil.roughness)))?;
+                        check(&name, "surface_tension", oil.surface_tension >= 0.0)?;
+                    }
+                    Model::Plasma(plasma) => {
+                        check(
+                            &name,
+                            "travel",
+                            plasma.travel.is_finite() && plasma.travel > 0.0,
+                        )?;
+                        check(&name, "turbulence", within_one(plasma.turbulence))?;
+                        check(
+                            &name,
+                            "exposure",
+                            plasma.exposure.is_finite() && plasma.exposure > 0.0,
+                        )?;
+                    }
+                }
                 self.media.insert(name, medium);
             }
             Kind::Pigment => {

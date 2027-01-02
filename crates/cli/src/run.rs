@@ -4,8 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
-use bottega_engine::STANDARD_LIGHT;
+use anyhow::{Context, Result, bail};
+use bottega_engine::Model;
 use bottega_studio::{Call, Kit, Log};
 use serde::Serialize;
 
@@ -24,6 +24,7 @@ pub fn roll() -> u32 {
 
 pub struct Order {
     pub prompt: String,
+    pub medium: String,
     /// What the die shows, if one is used (D61).
     pub die: Option<u32>,
     pub turns: u32,
@@ -98,6 +99,9 @@ enum Outcome {
 pub fn run(order: &Order) -> Result<()> {
     // Read first, so that a mistake in it costs nothing.
     let library = crate::library(&order.configs)?;
+    let Some(medium) = library.media.get(&order.medium) else {
+        bail!("there is no medium named {}", order.medium);
+    };
     let kit = order
         .kit
         .as_ref()
@@ -110,8 +114,19 @@ pub fn run(order: &Order) -> Result<()> {
     fs::create_dir(&folder).with_context(|| format!("cannot create {}", folder.display()))?;
     // Kept with the run, since their wording may change between runs.
     let instructions = folder.join("instructions.md");
-    let parts: Vec<String> = order
-        .instructions
+    let defaults = match medium.model {
+        Model::Oil(_) => vec![
+            PathBuf::from("instructions/painter.md"),
+            PathBuf::from("instructions/painter-handbook.md"),
+        ],
+        Model::Plasma(_) => vec![PathBuf::from("instructions/plasma.md")],
+    };
+    let files = if order.instructions.is_empty() {
+        &defaults
+    } else {
+        &order.instructions
+    };
+    let parts: Vec<String> = files
         .iter()
         .map(|file| {
             fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))
@@ -127,6 +142,8 @@ pub fn run(order: &Order) -> Result<()> {
         painting.clone().into_os_string(),
         "--turns".into(),
         order.turns.to_string().into(),
+        "--medium".into(),
+        order.medium.clone().into(),
         "--configs".into(),
         fs::canonicalize(&order.configs)?.into_os_string(),
     ];
@@ -194,12 +211,10 @@ pub fn run(order: &Order) -> Result<()> {
     print!("{text}");
     if painted {
         let picture = painting.with_extension("png");
-        crate::render(
+        crate::render::render(
             &painting,
             &picture,
-            STANDARD_LIGHT,
-            None,
-            None,
+            &crate::render::View::default(),
             &order.configs,
         )?;
     }

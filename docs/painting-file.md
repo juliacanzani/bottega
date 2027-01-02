@@ -45,6 +45,34 @@ mean pressure. The studio's own preview follows the pressure along the mark
 instead, so it can show a tapering mark's true edges. The validator does not compare them, because it does not read
 configs.
 
+## Plasma
+
+Set `b:medium="plasma"` to make this the default performance of a score, or
+use `bottega render file.svg --medium plasma` for just one viewing.
+The same file can be performed with `--medium oil`. The
+[example](../examples/crosscurrents.svg) needs no extra SVG attributes.
+
+| Score | What Plasma does with it |
+|---|---|
+| Path and tool | The tangent drives a current. The tool width sets its reach. A dab makes a vortex. A clean empty brush redirects nearby particles without emitting any. |
+| Pressure | A firmer touch widens the current and drives brighter particles farther. Zero lifts the brush. |
+| Pigments | Each particle gets one pigment's emission color, chosen in proportion to the parts. Light adds where their trails cross. Linseed oil emits no light and dilutes the other colors. A pigment absent from the emission table uses its masstone. |
+| Load and brush number | A larger charge produces more light. A numbered brush can keep some charge between marks. Cleaning it removes that charge. |
+| Start | Each minute on the paint clock delays a mark's stream by a quarter cycle. The delay repeats every four minutes. |
+| Seed | Chooses the eddies and the individual particles. The same score and phase repeat the same frame. |
+| Support and cell | The support must exist. The score's physical dimensions and cell size set the pixel grid. Plasma supplies its own background. |
+
+All strokes act on one field, so even a late stroke can change the flight of
+an earlier particle. Oil's drying, covering, `b:blends` and gallery lights play
+no part. The studio's Plasma preview traces the whole draft at phase zero.
+`look` accepts a `phase` from 0 to 1. It never advances the paint clock.
+
+The renderer traces up to 140,000 particles once per score, then samples the
+trails at any phase. `--frames N` writes N evenly spaced frames as a looping
+PNG. One cycle takes four seconds of playback. Phase 1 is phase 0 again, so
+the last frame stops one interval short of it. A smaller `--longest` keeps
+animated files manageable.
+
 ## Brushes that stay dirty
 
 Two optional additions, since engine 0.5.1. Files without them stay valid and look

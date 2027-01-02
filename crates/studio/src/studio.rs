@@ -6,8 +6,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use bottega_engine::{
-    Brushes, Library, PerformError, Performance, Picture, RenderError, Renderer, STANDARD_LIGHT,
-    Shares, to_bytes,
+    Brushes, Library, Medium, Model, Particles, PerformError, Performance, Picture, RenderError,
+    Renderer, STANDARD_LIGHT, Shares, grid, to_bytes,
 };
 use bottega_score::{
     Cleaning, Header, Mark, append, append_cleaning, check_append_only, new_file, parse,
@@ -19,7 +19,7 @@ use crate::flat::flat;
 use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
 use crate::mixes::{Mixes, Recipe};
-use crate::passage::{LEFT_OUT, Passage, Sent, names, without_empty};
+use crate::passage::{LEFT_OUT, NO_PAINT, Passage, Sent, names, without_empty};
 use crate::view::{self, Region, Swatch};
 
 /// Longest side of a picture the painter is shown, in pixels.
@@ -52,11 +52,11 @@ pub enum OpenError {
 
 pub struct Studio {
     library: &'static Library,
+    medium: &'static Medium,
     /// None with constraints off, when brushes are always clean (D71).
     kit: Option<Kit>,
     /// Those the painter chose from the kit.
     tubes: Vec<String>,
-    renderer: Renderer,
     header: Header,
     file: PathBuf,
     notes: PathBuf,
@@ -65,7 +65,7 @@ pub struct Studio {
     text: String,
     /// Marks in the file.
     marks: usize,
-    performance: Performance<'static>,
+    performance: Work,
     /// Those the painter named in passages it painted.
     mixes: Mixes,
     /// What the painter last previewed, in full, whether or not it could be.
@@ -76,11 +76,32 @@ pub struct Studio {
     clock: f64,
 }
 
+/// Oil can be laid incrementally. In plasma even the last stroke can bend
+/// the first stream, so keep the brushes and trace the whole score on demand.
+enum Work {
+    Oil {
+        performance: Box<Performance<'static>>,
+        renderer: Renderer,
+    },
+    Plasma(Brushes),
+}
+
+impl Work {
+    fn brushes(&self) -> &Brushes {
+        match self {
+            Self::Oil { performance, .. } => performance.brushes(),
+            Self::Plasma(brushes) => brushes,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Look {
     /// Name of a light. Leave out for the standard one.
     pub light: Option<String>,
+    /// Position in the plasma loop from 0 to 1. Leave out for the initial frame.
+    pub phase: Option<f64>,
     /// Part of the canvas to look at closely. Leave out for all of it.
     pub region: Option<Region>,
     /// "grays" takes the color away, to judge lights against darks. "squint"
@@ -176,9 +197,22 @@ impl Studio {
         library: &'static Library,
         kit: Option<Kit>,
     ) -> Result<Self, OpenError> {
-        let performance = Performance::new(&header, library)?;
-        let renderer = pollster::block_on(Renderer::new())?;
-        let text = new_file(&header, library.surfaces[&header.support].color.srgb);
+        let surface = library.surface(&header)?;
+        let medium = library.medium(&header)?;
+        let (performance, ground) = match &medium.model {
+            Model::Oil(_) => (
+                Work::Oil {
+                    performance: Box::new(Performance::new(&header, library)?),
+                    renderer: pollster::block_on(Renderer::new())?,
+                },
+                surface.color.srgb,
+            ),
+            Model::Plasma(plasma) => {
+                grid(&header)?;
+                (Work::Plasma(Brushes::default()), plasma.background.srgb)
+            }
+        };
+        let text = new_file(&header, ground);
         let header = parse(&text)?.header;
         let notes = notes_path(file);
         for (path, content) in [(&notes, ""), (&file.to_owned(), &text)] {
@@ -197,9 +231,9 @@ impl Studio {
         })?;
         Ok(Self {
             library,
+            medium,
             kit: kit.filter(|_| header.constraints),
             tubes: Vec::new(),
-            renderer,
             header,
             file: file.to_owned(),
             notes,
@@ -239,6 +273,15 @@ impl Studio {
         self.library
     }
 
+    pub(crate) fn is_plasma(&self) -> bool {
+        matches!(self.performance, Work::Plasma(_))
+    }
+
+    fn particles(&self, text: &str) -> Result<Particles, String> {
+        let painting = parse(text).map_err(|e| e.to_string())?;
+        Particles::perform(&painting, self.library).map_err(|e| e.to_string())
+    }
+
     /// Appends a passage to the painting, all of it or none.
     pub fn paint(&mut self, sent: Sent) -> Result<String, String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
@@ -257,7 +300,14 @@ impl Studio {
         // Performed as read back, so the canvas is the file's and no other.
         let new = &painting.marks[self.marks..];
         for mark in new {
-            self.performance.add(mark).map_err(|e| e.to_string())?;
+            match &mut self.performance {
+                Work::Oil { performance, .. } => {
+                    performance.add(mark).map_err(|e| e.to_string())?
+                }
+                Work::Plasma(brushes) => {
+                    brushes.take(mark, &self.library.tools[&mark.tool], self.header.cell);
+                }
+            }
         }
         self.marks = painting.marks.len();
         self.mixes = mixes;
@@ -273,7 +323,8 @@ impl Studio {
         ))
     }
 
-    /// The canvas in flat colors with a passage drawn over it, which is not kept.
+    /// Try a draft without committing it. Oil uses a flat preview and plasma
+    /// retraces the currents of the full score.
     pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
         // Kept first, so that one bad stroke does not mean writing it all again.
@@ -281,26 +332,40 @@ impl Studio {
         let last = passage.passage.len().saturating_sub(1);
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
-        let picture = flat(
-            self.performance.canvas(),
-            self.clock,
-            &draft.marks,
-            self.library,
-            LONGEST,
-        )?;
+        let (picture, description) = match &self.performance {
+            Work::Oil { performance, .. } => (
+                flat(
+                    performance.canvas(),
+                    self.clock,
+                    &draft.marks,
+                    self.library,
+                    LONGEST,
+                )?,
+                "Flat preview: the canvas as it is now, without light or relief, with the draft on \
+                 top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
+                 beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
+                 is still wet, about as much as it will blend. Other strokes without paint are \
+                 see-through.",
+            ),
+            Work::Plasma(_) => (
+                self.particles(&draft.text)?.frame(0.0).fit(LONGEST),
+                "Plasma preview at phase 0 with the draft's currents included.",
+            ),
+        };
         let caption = format!(
-            "Flat preview: the canvas as it is now, without light or relief, with the draft on \
-             top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
-             beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
-             is still wet, about as much as it will blend. Other strokes without paint are \
-             see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
+            "{description} Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
              again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,
             match self.kit {
                 Some(_) => format!(
                     "\nIf you paint this: {}",
-                    kit::state(&draft.brushes, &draft.mixes, self.library)
+                    kit::state(
+                        &draft.brushes,
+                        &draft.mixes,
+                        self.library,
+                        &self.medium.model
+                    )
                 ),
                 None => String::new(),
             },
@@ -308,7 +373,7 @@ impl Studio {
         Ok((picture, caption))
     }
 
-    /// Mixes as they look thick, and thin over light and dark. None is kept.
+    /// Compare mixes as layers of oil or as light at three intensities.
     pub fn mix(&self, mut asked: Try) -> Result<(Picture, String), String> {
         if !(1..=MOST_SWATCHES).contains(&asked.mixes.len()) {
             return Err(format!("name from 1 to {MOST_SWATCHES} mixes"));
@@ -325,25 +390,38 @@ impl Studio {
                 .pigments(&paint, self.library, tubes)?
                 .into_iter()
                 .collect();
-            let thin = |backing| self.library.film_color(&pigments, THIN, backing);
-            let swatch = Swatch {
-                thick: self.library.mixture_color(&pigments),
-                over_light: thin(ground),
-                over_dark: thin(DARK),
+            let swatch = match &self.medium.model {
+                Model::Oil(_) => Swatch {
+                    thick: self.library.mixture_color(&pigments),
+                    over_light: self.library.film_color(&pigments, THIN, ground),
+                    over_dark: self.library.film_color(&pigments, THIN, DARK),
+                },
+                Model::Plasma(plasma) => {
+                    let color = plasma.mixture(&pigments, self.library);
+                    Swatch {
+                        thick: to_bytes(color),
+                        over_light: to_bytes(color.map(|v| v * 0.2)),
+                        over_dark: to_bytes(color.map(|v| v * 3.0)),
+                    }
+                }
             };
-            list.push_str(&format!(
-                "\n{}. {name}: {} thick; thin, {} over the bare canvas and {} over black",
-                index + 1,
-                kit::hex(swatch.thick),
-                kit::hex(swatch.over_light),
-                kit::hex(swatch.over_dark)
-            ));
+            let [a, b, c] = [swatch.thick, swatch.over_light, swatch.over_dark].map(kit::hex);
+            let colors = if self.is_plasma() {
+                format!("{a} mean emission, {b} dim, {c} bright")
+            } else {
+                format!("{a} thick; thin, {b} over the bare canvas and {c} over black")
+            };
+            list.push_str(&format!("\n{}. {name}: {colors}", index + 1));
             swatches.push(swatch);
         }
+        let description = if self.is_plasma() {
+            "Mean emitted light above, dim and bright below. Individual particles keep their own colors."
+        } else {
+            "In each, the upper part is thick paint. The lower part is a very thin film, as a nearly \
+             empty brush leaves: on the left over the bare canvas, on the right over black."
+        };
         let caption = format!(
-            "Your mixes, numbered in rows of {} from the top left. In each, the upper part is thick paint. \
-             The lower part is a very thin film, as a nearly empty brush leaves: on the left over the \
-             bare canvas, on the right over black. Nothing was painted or kept.{list}{}",
+            "Your mixes, numbered in rows of {} from the top left. {description} Nothing was painted or kept.{list}{}",
             view::ACROSS,
             if empty > 0 { LEFT_OUT } else { "" }
         );
@@ -351,26 +429,49 @@ impl Studio {
     }
 
     pub fn look(&self, look: &Look) -> Result<(Picture, String), String> {
-        let name = look.light.as_deref().unwrap_or(STANDARD_LIGHT);
-        let lights = &self.library.lights;
-        let light = lights.get(name).ok_or_else(|| {
-            format!(
-                "there is no light named {name}; there are {}",
-                names(lights)
-            )
-        })?;
-        let canvas = self.performance.canvas();
         let area = self.area(look.region)?;
-        let medium = &self.library.media[&self.header.medium];
-        let picture = view::look(
-            &self.renderer,
-            canvas,
-            medium,
-            light,
-            Some(area),
-            Some(LONGEST),
-        )
-        .map_err(|e| e.to_string())?;
+        let (picture, description) = match &self.performance {
+            Work::Oil {
+                performance,
+                renderer,
+            } => {
+                if look.phase.is_some() {
+                    return Err("phase is only for plasma".to_owned());
+                }
+                let name = look.light.as_deref().unwrap_or(STANDARD_LIGHT);
+                let lights = &self.library.lights;
+                let light = lights.get(name).ok_or_else(|| {
+                    format!(
+                        "there is no light named {name}; there are {}",
+                        names(lights)
+                    )
+                })?;
+                let picture = view::look(
+                    renderer,
+                    performance.canvas(),
+                    self.medium,
+                    light,
+                    Some(area),
+                    Some(LONGEST),
+                )
+                .map_err(|e| e.to_string())?;
+                (picture, format!("The painting under the {name} light"))
+            }
+            Work::Plasma(_) => {
+                if look.light.is_some() {
+                    return Err("particles emit their own light, so leave out light".to_owned());
+                }
+                let phase = look.phase.unwrap_or_default();
+                if !(0.0..=1.0).contains(&phase) {
+                    return Err("phase must be between 0 and 1".to_owned());
+                }
+                let picture = self
+                    .particles(&self.text)?
+                    .frame(phase)
+                    .view(Some(area), Some(LONGEST));
+                (picture, format!("Plasma at phase {phase}"))
+            }
+        };
         let (picture, manner) = match look.manner {
             None => (picture, ""),
             Some(Manner::Grays) => (picture.grays(), ", in grays"),
@@ -382,9 +483,9 @@ impl Studio {
                 )
             }
         };
-        let cell = canvas.cell * 1e3;
+        let cell = self.header.cell * 1e3;
         let caption = format!(
-            "The painting under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
+            "{description}{manner}, from [{:.1}, {:.1}] mm. {}",
             f64::from(area.left) * cell,
             f64::from(area.top) * cell,
             self.scale(&picture, f64::from(area.width) * cell)
@@ -394,7 +495,25 @@ impl Studio {
 
     pub fn probe(&self, probe: &Probe) -> Result<String, String> {
         let area = self.area(probe.region)?;
-        let canvas = self.performance.canvas();
+        let Work::Oil { performance, .. } = &self.performance else {
+            let picture = self.particles(&self.text)?.frame(0.0).crop(area);
+            let pixels = picture.rgba.as_chunks::<4>().0;
+            let bright = pixels
+                .iter()
+                .filter(|p| p[..3].iter().any(|&v| v >= 128))
+                .count();
+            let percent = 100.0 * bright as f64 / pixels.len() as f64;
+            let mean = picture.fit(1);
+            return Ok(format!(
+                "Plasma at phase 0. Bright trails (any channel at least 128) cover {percent:.1}%. \
+                 Average color: #{:02x}{:02x}{:02x}. Paint clock: {}.",
+                mean.rgba[0],
+                mean.rgba[1],
+                mean.rgba[2],
+                time(self.clock),
+            ));
+        };
+        let canvas = performance.canvas();
         let (mut total, mut most, mut painted) = (0.0, 0.0_f64, 0_usize);
         let (mut wet, mut set) = (0_usize, 0_usize);
         let mut light = [0.0_f64; 3];
@@ -492,9 +611,12 @@ impl Studio {
         check_append_only(&self.text, &grown).map_err(|e| e.to_string())?;
         self.store(&grown)?;
         self.text = grown;
-        self.performance
-            .clean(&cleaning)
-            .map_err(|e| e.to_string())?;
+        match &mut self.performance {
+            Work::Oil { performance, .. } => {
+                performance.clean(&cleaning).map_err(|e| e.to_string())?
+            }
+            Work::Plasma(brushes) => brushes.clean(&cleaning),
+        }
         let count = cleaning.brushes.len();
         let brushes = if count == 1 { "brush" } else { "brushes" };
         Ok((format!("{count} {brushes}"), CLEANING * count as f64))
@@ -556,7 +678,16 @@ impl Studio {
         let mut brushes = self.performance.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
         let paints = kit::tinted(&mut brushes, &only, &[], library, header.cell);
-        let colors: Vec<_> = paints.iter().map(|p| kit::color(p, library)).collect();
+        let colors: Vec<_> = paints
+            .iter()
+            .map(|paint| {
+                if paint.is_empty() {
+                    NO_PAINT
+                } else {
+                    self.medium.model.preview_color(paint, library)
+                }
+            })
+            .collect();
 
         let mut tints = String::new();
         let mut first = 0;
@@ -601,7 +732,10 @@ impl Studio {
     /// A line on the brushes, if they are ever dirty.
     fn state(&self, brushes: &Brushes) -> String {
         match self.kit {
-            Some(_) => format!("\n{}", kit::state(brushes, &self.mixes, self.library)),
+            Some(_) => format!(
+                "\n{}",
+                kit::state(brushes, &self.mixes, self.library, &self.medium.model)
+            ),
             None => String::new(),
         }
     }
@@ -628,7 +762,10 @@ impl Studio {
                 width,
                 height,
             })
-            .area(self.performance.canvas())
+            .on_grid(
+                self.header.cell,
+                grid(&self.header).map_err(|e| e.to_string())?,
+            )
             .ok_or_else(|| {
                 format!("the region lies off the canvas, which is {width:.0} x {height:.0} mm")
             })

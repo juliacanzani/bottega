@@ -96,6 +96,11 @@ impl Pressure {
         valid.then_some(Self { stops })
     }
 
+    /// Whether the brush is lifted along the whole path.
+    pub fn is_zero(&self) -> bool {
+        self.stops.iter().all(|&(_, pressure)| pressure == 0.0)
+    }
+
     /// Pressure at a position along the path, straight between stops and flat
     /// outside them.
     pub fn at(&self, position: f64) -> f64 {

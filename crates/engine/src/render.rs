@@ -3,11 +3,13 @@
 use wgpu::util::DeviceExt;
 
 use crate::canvas::Canvas;
-use crate::config::{Light, Medium};
+use crate::config::{Light, Medium, Model};
 use crate::picture::Picture;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {
+    #[error("only an oil medium can light a painted canvas")]
+    NotOil,
     #[error("no graphics device to render with: {0}")]
     NoDevice(String),
     #[error(
@@ -79,6 +81,9 @@ impl Renderer {
         medium: &Medium,
         light: &Light,
     ) -> Result<Picture, RenderError> {
+        let Model::Oil(medium) = &medium.model else {
+            return Err(RenderError::NotOil);
+        };
         let surface = canvas.surface();
         let bytes: &[u8] = bytemuck::cast_slice(&surface);
         let limits = self.device.limits();
