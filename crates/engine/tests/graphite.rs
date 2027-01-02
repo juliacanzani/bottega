@@ -117,7 +117,8 @@ fn graphite_lands_on_the_tops_of_the_tooth_and_skips_a_groove() {
         let side = cells(30..70).filter(|&at| (f64::from(bare.support[at]) > level) == high);
         mean(side.map(|at| f64::from(plain.covered(at))))
     };
-    assert!(on(true) > 2.0 * on(false), "{} {}", on(true), on(false));
+    // Not by more, since paper springs and the point reaches some way down.
+    assert!(on(true) > 1.5 * on(false), "{} {}", on(true), on(false));
 
     let covered = |canvas: &Canvas| mean(cells(49..51).map(|at| f64::from(canvas.covered(at))));
     let heavy = line(ALONG, "2h", 1.0, RULED);
@@ -153,6 +154,32 @@ fn a_free_hand_wanders_and_a_ruler_does_not() {
     let (free, ruled) = (middles(""), middles(RULED));
     // In cells of a tenth of a millimeter.
     assert!(free > 1.5 * ruled && free < 4.0, "{free} {ruled}");
+}
+
+#[test]
+fn a_ruled_line_does_not_follow_the_bumps_of_the_paper() {
+    for (pencil, pressure) in [("hb", 0.4), ("hb", 0.9), ("2b", 0.4), ("4b", 0.9)] {
+        let canvas = sheet(&line(ALONG, pencil, pressure, RULED)).unwrap();
+        let strays = (30..370)
+            .collect::<Vec<usize>>()
+            .chunks(3)
+            .map(|columns| {
+                let on = |row: usize| -> f64 {
+                    let cells = columns.iter().map(|column| row * 400 + column);
+                    cells.map(|at| f64::from(canvas.covered(at))).sum()
+                };
+                let sum: f64 = (0..100).map(on).sum();
+                let middle = (0..100)
+                    .map(|row| (row as f64 + 0.5) * on(row))
+                    .sum::<f64>()
+                    / sum;
+                (middle - 50.0).powi(2)
+            })
+            .collect::<Vec<_>>();
+        // In cells of a tenth of a millimeter.
+        let strays = mean(strays.into_iter()).sqrt();
+        assert!(strays < 0.45, "{pencil} at {pressure}: {strays}");
+    }
 }
 
 #[test]

@@ -7,7 +7,7 @@ use bottega_engine::{
 use bottega_score::{Cleaning, Header, Mark};
 
 use crate::flat::flat;
-use crate::kit::{Kit, numbered};
+use crate::kit::{Kit, numbered, pencils};
 use crate::passage::names;
 use crate::performer::{Described, Performer, PerformerError, View, light};
 use crate::server::{CHOOSE, MIX, PREVIEW};
@@ -37,6 +37,105 @@ impl<'a> Material<'a> {
             performance: Performance::new(header, library)?,
             renderer: pollster::block_on(Renderer::new())?,
         })
+    }
+
+    /// Whether this is a drawing, with pencils in place of brushes and paint.
+    fn draws(&self) -> bool {
+        self.library.media[&self.header.medium].is_dry()
+    }
+
+    /// The pencils there are, the hardest first, as the tool that draws tells it.
+    fn pencils(&self, kit: Option<&Kit>) -> String {
+        let pencils = pencils(kit, self.library, &self.header.medium);
+        let mut pencils: Vec<_> = pencils
+            .into_iter()
+            .map(|name| (name, &self.library.pencils[name]))
+            .collect();
+        pencils.sort_by(|(_, a), (_, b)| b.hardness.total_cmp(&a.hardness));
+        let pencils: Vec<String> = pencils
+            .iter()
+            .map(|(name, pencil)| {
+                let [light, full] = [0.25, 1.0].map(|pressure| 100.0 * pencil.covers(pressure));
+                format!(
+                    "{name} (a line {:.2} mm wide; one pass covers {light:.0}% of the paper at a \
+                     pressure of 0.25 and {full:.0}% at 1)",
+                    pencil.point * 1e3
+                )
+            })
+            .collect();
+        format!(
+            "The sheet is {:.0} x {:.0} mm. Pencils, from hard to soft: {}.",
+            self.header.width * 1e3,
+            self.header.height * 1e3,
+            pencils.join(", ")
+        )
+    }
+
+    /// What the painter is told of a tool when it draws. Nothing dries, and there is
+    /// nothing to mix or to clean.
+    fn describe_drawing(&self, tool: &str, kit: Option<&Kit>) -> Option<Described> {
+        const PAINT: &[&str] = &["mixes", "pigments", "load", "blend", "paints"];
+        let (text, without) = match tool {
+            "paint" => (
+                format!(
+                    "Draw a passage: any number of strokes, in order. It cannot be undone, and \
+                     there is no eraser. If any stroke is invalid, none are drawn. {}",
+                    self.pencils(kit)
+                ),
+                PAINT,
+            ),
+            PREVIEW => (
+                "See the sheet with a draft passage on top, without drawing it: a quick way to \
+                 check that lines land where you mean them to. It is free and costs no turn. \
+                 Takes the same passage as paint."
+                    .to_owned(),
+                PAINT,
+            ),
+            "look" => (
+                format!(
+                    "See the drawing as it stands, or a part of it up close. It can be blurred as \
+                     by squinting. Lights: {}.",
+                    names(&self.library.lights)
+                ),
+                &[][..],
+            ),
+            "probe" => (
+                "Measure a region: how much of the paper graphite covers, how dark it is and how \
+                 deep the pencil has pressed it."
+                    .to_owned(),
+                &[][..],
+            ),
+            _ => return None,
+        };
+        Some(Described { text, without })
+    }
+
+    /// What a part of a drawing measures.
+    fn probe_drawing(&self, area: Area) -> String {
+        let canvas = self.performance.canvas();
+        let (mut covered, mut most, mut deepest) = (0.0, 0.0_f32, 0.0_f32);
+        let mut light = [0.0_f64; 3];
+        for row in area.top..area.top + area.height {
+            for column in area.left..area.left + area.width {
+                let index = row as usize * canvas.columns + column as usize;
+                covered += f64::from(canvas.covered(index));
+                most = most.max(canvas.covered(index));
+                deepest = deepest.max(canvas.dented(index));
+                for (sum, band) in light.iter_mut().zip(canvas.color(index)) {
+                    *sum += f64::from(band);
+                }
+            }
+        }
+        let cells = f64::from(area.width) * f64::from(area.height);
+        let [r, g, b] = to_bytes(light.map(|sum| (sum / cells) as f32));
+        format!(
+            "Covered with graphite: {:.1}% on average, {:.0}% at the darkest point.\n\
+             Average color, before lighting: #{r:02x}{g:02x}{b:02x}.\n\
+             Deepest groove: {:.0} micrometers.",
+            covered / cells * 100.0,
+            most * 100.0,
+            deepest * 1e6
+        )
     }
 
     /// What a painter may hold and mix, as the tool that paints tells it.
@@ -125,6 +224,9 @@ impl Performer for Material<'_> {
     }
 
     fn probe(&self, area: Area, now: f64) -> String {
+        if self.draws() {
+            return self.probe_drawing(area);
+        }
         let canvas = self.performance.canvas();
         let (mut total, mut most, mut painted) = (0.0, 0.0_f64, 0_usize);
         let (mut wet, mut set) = (0_usize, 0_usize);
@@ -189,6 +291,18 @@ impl Performer for Material<'_> {
 
     fn instructions(&self, turns: u32, kit: Option<&Kit>) -> String {
         let header = &self.header;
+        if self.draws() {
+            return format!(
+                "A drawing studio with simulated {} pencils on a {:.0} x {:.0} mm sheet of {}. \
+                 Places are in millimeters from the top left corner. What is drawn stays: there \
+                 is no undo. You have {turns} turns. Every call to a tool is one, except preview \
+                 and note, which are free. You may finish at any time.",
+                header.medium,
+                header.width * 1e3,
+                header.height * 1e3,
+                header.support
+            );
+        }
         format!(
             "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
          millimeters from the top left corner. Paint stays once it is down: there is no undo. \
@@ -209,6 +323,11 @@ impl Performer for Material<'_> {
     }
 
     fn describe(&self, tool: &str, kit: Option<&Kit>) -> Option<Described> {
+        // Only a pencil goes along a ruler.
+        const DRAWN: &[&str] = &["ruled"];
+        if self.draws() {
+            return self.describe_drawing(tool, kit);
+        }
         let text = match tool {
             "paint" => format!(
                 "Paint a passage: any number of strokes, in order. It cannot be undone. If any \
@@ -258,7 +377,7 @@ impl Performer for Material<'_> {
                      adds more. A tube cannot be given back. To thin paint you always have {}, \
                      which is not a tube.",
                     kit.tubes.join(", "),
-                    kit.most_tubes,
+                    kit.most_tubes?,
                     liquids(self.library)
                 )
             }
@@ -270,7 +389,11 @@ impl Performer for Material<'_> {
             }
             _ => return None,
         };
-        Some(text.into())
+        let without = match tool {
+            "paint" | PREVIEW => DRAWN,
+            _ => &[],
+        };
+        Some(Described { text, without })
     }
 }
 

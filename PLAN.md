@@ -951,7 +951,7 @@ named:
 
 | Step | Build |
 |---|---|
-| 1. Pencil on paper | **The engine's part is built, see below.** Painters cannot use it yet. A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
+| 1. Pencil on paper | **Built, see below.** A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
 | 2. Sheen | See below. Early, because graphite without it reads as gray paint (D110). |
 | 3. Layers | Tooth fills and flattens, so each pass adds less, and soft over hard skates. |
 | 4. Tip | Held upright or on its side, and blunting as it wears. |
@@ -959,9 +959,12 @@ named:
 
 **As built in `crates/engine/src/graphite.rs`** (`examples/pencils.svg` shows every grade):
 
-- The point comes down on the surface until it touches the share of it that was measured for that grade
-  and force, the highest tooth first. Only those places take graphite. Contact adds up within a pass,
-  and one pass lands on another by chance.
+- The point presses into the paper until the paper pushes back with the whole force. Paper springs by a
+  law that was measured (Kananen and others), about 20 µm under a firm point, and stays dented by part of
+  that. Each spot takes lead by how hard it is pressed, and all of them together take the share measured
+  for that grade and force. So a light touch skims the tops of the tooth, and a firm one reaches most of
+  the line. Contact adds up within a pass, and one pass lands on another by chance.
+- The thickness of the sheet, 0.2 mm, and its tooth, bumps of 0.4 mm about 10 µm high, are by eye.
 - The grooves follow from the force over the area of the point. Hard leads dig deeper because their
   points stay narrow. The widths of the points and how far paper gives are by eye; the deepest groove
   comes to about what ballpoints leave.
@@ -972,6 +975,12 @@ named:
 - Graphite lies beneath paint laid over it and shows through a glaze. It holds to dry paint and not to
   wet. Wet paint does not lift it yet.
 - 2B is set between HB and 4B, since the source measured it harder than B.
+
+**In the studio:** `--medium graphite` gives a painter five pencils and a sheet, from
+`kits/pencils.toml`, `configs/media/graphite.toml` and `instructions/drawer.md`. It has the same turns,
+preview, `fill` and looks as for oil, and nothing of paint: no tubes, mixes, cleaning or waiting. A kit holds
+pencils or brushes, not both yet, because a file's marks either all have brush numbers or none do. `--size`
+sets the sheet of any medium.
 
 **Sheen.** Graphite is made of flat flakes that mirror light, where paper scatters it. Our guess is that
 the more of the paper is covered, and the flatter the graphite is pressed, the stronger the sheen. It
@@ -1098,8 +1107,9 @@ keeps its number and points at its decision.
     tube strength. Default: the guesses in `configs/pigments`, white stiffest and
     ultramarine softest.
 36. **How big is a sheet, and how fine?** A pencil line is about 0.5 mm wide, and oil's cells are 0.15 mm.
-    Default: A4 at 0.1 mm, about as many cells as the oil canvas has.
-37. **Which pencils?** Default: 2H, HB, 2B, 4B and 6B, of which 2B is the odd one, since it was
+    Built as the default: A4 at 0.1 mm, about as many cells as the oil canvas has, or any size that
+    `--size` asks for.
+37. **Which pencils?** Built as the default: 2H, HB, 2B, 4B and 6B, of which 2B is the odd one, since it was
     measured harder than B.
 38. **Can a drawing be erased, when nothing in oil can be undone?** Default: yes, with a kneaded eraser
     as a tool like any other. It lifts some and leaves a trace, and the file stays append-only.

@@ -83,6 +83,10 @@ pub struct Tool {
 #[serde(deny_unknown_fields)]
 pub struct Medium {
     pub default_surface: String,
+    /// Width and height of a new picture, in meters.
+    pub sheet: [f64; 2],
+    /// Side of one cell of a new picture, in meters.
+    pub cell: f64,
     /// Of the binder, which sets how much light the surface mirrors.
     pub refractive_index: f32,
     /// Of the paint surface below the size of a cell, 0 to 1.
@@ -106,10 +110,15 @@ pub struct Medium {
 }
 
 impl Medium {
+    /// Whether nothing in it is ever wet, as in a drawing.
+    pub fn is_dry(&self) -> bool {
+        self.touch_dry <= 0.0
+    }
+
     /// How wet paint still is, from 1 to 0, by its age in seconds and its
     /// thickness in meters.
     pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
-        if self.touch_dry <= 0.0 {
+        if self.is_dry() {
             return 0.0;
         }
         let dry = self.touch_dry * (thickness / 1.0e-4).powf(self.drying_power);
@@ -173,9 +182,20 @@ pub struct Surface {
     /// Pressure at which half of the squeeze stays, in pascals.
     #[serde(default)]
     pub yields: f64,
+    /// How far it springs back at most once let go, in meters, and the pressure that takes
+    /// it 63% of the way there, in pascals. 0 if nothing is known of it.
+    #[serde(default)]
+    pub springs: f64,
+    #[serde(default)]
+    pub stiff: f64,
 }
 
 impl Surface {
+    /// How far it gives way at most and how stiff it is, if that is known.
+    pub(crate) fn spring(&self) -> Option<(f64, f64)> {
+        (self.springs > 0.0).then_some((self.springs, self.stiff))
+    }
+
     /// Depth that stays after a squeeze. Paper has no sharp line between springing back
     /// and staying dented.
     pub(crate) fn dent(&self, pressure: f64) -> f64 {
@@ -357,6 +377,12 @@ impl Library {
                 check(&name, "tooth", surface.tooth >= 0.0)?;
                 check(&name, "grain", surface.grain > 0.0 || surface.tooth == 0.0)?;
                 check(&name, "gives", surface.gives >= 0.0)?;
+                check(&name, "springs", surface.springs >= 0.0)?;
+                check(
+                    &name,
+                    "stiff",
+                    surface.stiff > 0.0 || surface.springs == 0.0,
+                )?;
                 check(
                     &name,
                     "yields",

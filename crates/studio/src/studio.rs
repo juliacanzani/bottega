@@ -210,6 +210,11 @@ impl Studio {
         self.kit.as_ref()
     }
 
+    /// Whether this is a drawing, with pencils in place of brushes and paint.
+    fn draws(&self) -> bool {
+        self.library.media[&self.header.medium].is_dry()
+    }
+
     pub fn header(&self) -> &Header {
         &self.header
     }
@@ -253,6 +258,13 @@ impl Studio {
         self.marks = painting.marks.len();
         self.mixes = mixes;
         self.named = named;
+        if self.draws() {
+            return Ok(format!(
+                "Drew {} strokes. The drawing now has {}.{tidied}",
+                new.len(),
+                self.marks
+            ));
+        }
         let mixes = self.mixes.names();
         let brushes = self.state(self.performer.brushes());
         Ok(format!(
@@ -264,6 +276,11 @@ impl Studio {
         ))
     }
 
+    /// What is being made here, in a word.
+    pub fn work(&self) -> &'static str {
+        if self.draws() { "drawing" } else { "painting" }
+    }
+
     /// The canvas in flat colors with a passage drawn over it, which is not kept.
     pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
@@ -273,6 +290,16 @@ impl Studio {
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
         let picture = self.performer.draft(&draft.marks, self.clock, LONGEST)?;
+        if self.draws() {
+            let caption = format!(
+                "Flat preview: the sheet as it is now, without light or relief, with the draft on \
+                 top. Lines are where they will land and about as dark. The tooth of the paper, \
+                 which breaks up light lines, is not shown. Nothing was drawn. {}\nIts groups, 0 to \
+                 {last}, can be used again by number, as in {{\"previewed\": [0]}}.{tidied}",
+                self.scale(&picture, self.header.width * 1e3)
+            );
+            return Ok((picture, caption));
+        }
         let caption = format!(
             "Flat preview: the canvas as it is now, without light or relief, with the draft on \
              top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
@@ -351,7 +378,8 @@ impl Studio {
         };
         let cell = self.header.cell * 1e3;
         let caption = format!(
-            "The painting under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
+            "The {} under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
+            self.work(),
             f64::from(area.left) * cell,
             f64::from(area.top) * cell,
             self.scale(&picture, f64::from(area.width) * cell)
@@ -367,7 +395,7 @@ impl Studio {
     pub fn choose_tubes(&mut self, asked: &Tubes) -> Result<String, String> {
         let kit = self.kit.as_ref().ok_or("there is no such tool")?;
         self.tubes = kit.choose(&self.tubes, &asked.tubes)?;
-        let room = match kit.most_tubes - self.tubes.len() {
+        let room = match kit.most_tubes.unwrap_or(0) - self.tubes.len() {
             0 => "You can have no more".to_owned(),
             room => format!("There is room for {room} more"),
         };
@@ -474,7 +502,14 @@ impl Studio {
         let mut brushes = self.performer.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
         let paints = kit::tinted(&mut brushes, &only, &[], library, header.cell);
-        let colors: Vec<_> = paints.iter().map(|p| kit::color(p, library)).collect();
+        let colors = paints.iter().zip(&marks).map(|(paint, (mark, preview))| {
+            if library.pencils.contains_key(&mark.tool) {
+                preview.color
+            } else {
+                kit::color(paint, library)
+            }
+        });
+        let colors: Vec<_> = colors.collect();
 
         let mut tints = String::new();
         let mut first = 0;
@@ -508,6 +543,7 @@ impl Studio {
     /// The tubes the painter has to keep to, if it had to choose some.
     fn tubes(&self) -> Result<Option<&[String]>, String> {
         match self.kit {
+            Some(_) if self.draws() => Ok(Some(&[])),
             Some(_) if self.tubes.is_empty() => {
                 Err("you have no paint yet; choose your tubes first, with choose_tubes".to_owned())
             }

@@ -94,7 +94,7 @@ impl Default for View<'_> {
 /// A studio tool as one performer offers it.
 pub struct Described {
     pub text: String,
-    /// Arguments that mean nothing to this performer.
+    /// Arguments that mean nothing to this performer, at any depth.
     pub without: &'static [&'static str],
 }
 

@@ -9,8 +9,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
-use bottega_engine::{Kind, Library, STANDARD_LIGHT, VERSION, grid};
+use anyhow::{Context, Result};
+use bottega_engine::{Kind, Library, Medium, STANDARD_LIGHT, VERSION, grid};
 use bottega_score::{Header, MATERIAL, check_append_only, parse};
 use bottega_studio::{Kit, Region, Studio, View, light, performer, play, png, serve};
 use clap::{Parser, Subcommand};
@@ -58,9 +58,12 @@ enum Command {
         /// Seed of everything that varies by chance
         #[arg(long, default_value_t = 1)]
         seed: u64,
-        /// What the painter has to work with
-        #[arg(long, default_value = KIT)]
-        kit: PathBuf,
+        /// Width and height in millimeters, such as 300x400 [default: the medium's own]
+        #[arg(long, value_parser = size)]
+        size: Option<[f64; 2]>,
+        /// What the painter has to work with [default: the medium's usual kit]
+        #[arg(long)]
+        kit: Option<PathBuf>,
         /// Always clean brushes, one of each kind; drying and failure off
         #[arg(long)]
         no_constraints: bool,
@@ -106,14 +109,21 @@ enum Command {
         /// Stop the run after this many minutes
         #[arg(long, default_value_t = 120)]
         minutes: u64,
-        /// What the painter has to work with
-        #[arg(long, default_value = KIT)]
-        kit: PathBuf,
+        /// Name of the medium
+        #[arg(long, default_value = "oil")]
+        medium: String,
+        /// Width and height in millimeters, such as 300x400 [default: the medium's own]
+        #[arg(long, value_parser = size)]
+        size: Option<[f64; 2]>,
+        /// What the painter has to work with [default: the medium's usual kit]
+        #[arg(long)]
+        kit: Option<PathBuf>,
         /// Always clean brushes, one of each kind; drying and failure off
         #[arg(long)]
         no_constraints: bool,
-        /// The painter's instructions; give it again for each further file
-        #[arg(long, default_values = ["instructions/painter.md", "instructions/painter-handbook.md"])]
+        /// The painter's instructions; give it again for each further file [default: those
+        /// for the medium]
+        #[arg(long)]
         instructions: Vec<PathBuf>,
         /// Folder that holds the runs, each in a folder of its own
         #[arg(long, default_value = "runs")]
@@ -176,12 +186,13 @@ fn main() -> Result<()> {
             turns,
             medium,
             seed,
+            size,
             kit,
             no_constraints,
             configs,
         } => {
-            let kit = (!no_constraints).then_some(&*kit);
-            studio(&file, turns, medium, seed, kit, &configs)
+            let kit = (!no_constraints).then(|| kit.unwrap_or_else(|| usual_kit(&medium)));
+            studio(&file, turns, medium, seed, size, kit.as_deref(), &configs)
         }
         Command::Flow {
             file,
@@ -214,6 +225,8 @@ fn main() -> Result<()> {
             program,
             die,
             no_die,
+            medium,
+            size,
             kit,
             no_constraints,
         } => run::run(&run::Order {
@@ -223,10 +236,16 @@ fn main() -> Result<()> {
             harness,
             model,
             limit: Duration::from_secs(minutes * 60),
-            instructions,
+            instructions: if instructions.is_empty() {
+                usual_instructions(&medium)
+            } else {
+                instructions
+            },
             runs,
             configs,
-            kit: (!no_constraints).then_some(kit),
+            kit: (!no_constraints).then(|| kit.unwrap_or_else(|| usual_kit(&medium))),
+            medium,
+            size,
             program,
         }),
         Command::Critique {
@@ -254,32 +273,54 @@ fn make_folder(file: &Path) -> std::io::Result<()> {
 }
 
 /// The kit of a run that names no other.
-const KIT: &str = "kits/standard.toml";
-
-fn read_kit(file: &Path, library: &Library) -> Result<Kit> {
-    let text =
-        fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))?;
-    Kit::read(&text, library).map_err(|problem| anyhow::anyhow!("{}: {problem}", file.display()))
+fn usual_kit(medium: &str) -> PathBuf {
+    PathBuf::from(match medium {
+        "graphite" => "kits/pencils.toml",
+        _ => "kits/standard.toml",
+    })
 }
 
-/// Width, height and cell of a new canvas, in meters (D49).
-const CANVAS: (f64, f64, f64) = (0.4, 0.3, 0.00015);
+/// The instructions of a run that names no others.
+fn usual_instructions(medium: &str) -> Vec<PathBuf> {
+    let files: &[&str] = match medium {
+        "graphite" => &["instructions/drawer.md"],
+        _ => &[
+            "instructions/painter.md",
+            "instructions/painter-handbook.md",
+        ],
+    };
+    files.iter().map(PathBuf::from).collect()
+}
+
+fn find_medium<'a>(name: &str, library: &'a Library) -> Result<&'a Medium> {
+    let medium = library.media.get(name);
+    medium.with_context(|| format!("there is no medium named {name}"))
+}
+
+fn read_kit(file: &Path, library: &Library, medium: &str) -> Result<Kit> {
+    let medium = find_medium(medium, library)?;
+    let text =
+        fs::read_to_string(file).with_context(|| format!("cannot read {}", file.display()))?;
+    Kit::read(&text, library, medium)
+        .map_err(|problem| anyhow::anyhow!("{}: {problem}", file.display()))
+}
 
 fn studio(
     file: &Path,
     turns: u32,
     medium: String,
     seed: u64,
+    size: Option<[f64; 2]>,
     kit: Option<&Path>,
     configs: &Path,
 ) -> Result<()> {
     // One studio lives as long as the program does.
     let library: &'static Library = Box::leak(Box::new(library(configs)?));
-    let Some(config) = library.media.get(&medium) else {
-        bail!("there is no medium named {medium}");
-    };
-    let kit = kit.map(|file| read_kit(file, library)).transpose()?;
-    let (width, height, cell) = CANVAS;
+    let config = find_medium(&medium, library)?;
+    let kit = kit
+        .map(|file| read_kit(file, library, &medium))
+        .transpose()?;
+    let [width, height] = size.map_or(config.sheet, |sides| sides.map(|side| side / 1e3));
     let header = Header {
         engine: VERSION.to_owned(),
         performer: MATERIAL.to_owned(),
@@ -289,12 +330,26 @@ fn studio(
         constraints: kit.is_some(),
         width,
         height,
-        cell,
+        cell: config.cell,
     };
     let used = serve(Studio::create(file, header, library, kit)?, turns)
         .map_err(anyhow::Error::from_boxed)?;
     eprintln!("{}: {used} of {turns} turns used", file.display());
     Ok(())
+}
+
+/// Least and most side of a picture, in millimeters. More would take minutes to perform.
+const SIDES: std::ops::RangeInclusive<f64> = 50.0..=600.0;
+
+/// Width and height in millimeters.
+fn size(text: &str) -> Result<[f64; 2], String> {
+    let side = |side: &str| side.trim().parse().ok().filter(|side| SIDES.contains(side));
+    text.split_once('x')
+        .and_then(|(width, height)| Some([side(width)?, side(height)?]))
+        .ok_or_else(|| {
+            let (least, most) = (SIDES.start(), SIDES.end());
+            format!("give width and height from {least} to {most} mm, such as 300x400")
+        })
 }
 
 fn region(text: &str) -> Result<Region, String> {

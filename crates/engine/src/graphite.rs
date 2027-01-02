@@ -8,6 +8,7 @@ use bottega_score::Mark;
 use serde::Deserialize;
 
 use crate::canvas::Canvas;
+use crate::config::Surface;
 use crate::noise::{DEVIATION, mix, smooth};
 use crate::optics::Band;
 use crate::perform::Route;
@@ -35,6 +36,9 @@ const CRUMBLES: (f64, f64) = (0.14, 6.0e-4);
 /// Least relief finer than a cell that a surface has, as a standard deviation in meters.
 /// By eye, for surfaces that do not say.
 const FINEST: f64 = 1.0e-6;
+/// How far a surface gives way at most and how stiff it is, in meters and pascals, where
+/// it does not say. By eye.
+const FIRM: (f64, f64) = (5.0e-6, 4.5e6);
 /// Most of a cell that one pass covers.
 const MOST: f64 = 0.995;
 
@@ -52,6 +56,11 @@ impl Pencil {
     /// Share of a fresh track that one pass covers, at a pressure from 0 to 1.
     pub fn covers(&self, pressure: f64) -> f64 {
         (SPREADS * self.bears(pressure) / self.hardness).min(MOST)
+    }
+
+    /// How the middle of a fresh track looks over a color, at a pressure from 0 to 1.
+    pub fn shade(&self, pressure: f64, beneath: Band) -> Band {
+        seen(self.covers(pressure) as f32, beneath)
     }
 
     /// Mean pressure beneath the point, in pascals.
@@ -72,15 +81,17 @@ pub(crate) struct Layer {
     passes: Vec<(f32, f32)>,
     /// How far pencils have gone in all, in meters.
     gone: f64,
+    gives: Gives,
 }
 
 impl Layer {
-    pub(crate) fn new(cells: usize) -> Self {
+    pub(crate) fn new(cells: usize, surface: &Surface, fine: f64) -> Self {
         Self {
             covered: vec![0.0; cells],
             dented: vec![0.0; cells],
             passes: vec![(f32::NEG_INFINITY, 0.0); cells],
             gone: 0.0,
+            gives: Gives::new(surface, fine.max(FINEST)),
         }
     }
 }
@@ -156,9 +167,10 @@ impl Canvas {
                     touched.push(Touched {
                         at,
                         inside,
-                        out,
                         height: height - DOME * out * out,
+                        dented: f64::from(self.dented(at)),
                         bears: 0.0,
+                        sheds: 0.0,
                     });
                 }
             }
@@ -168,9 +180,9 @@ impl Canvas {
     /// Rubs lead off on the cells beneath the point, and presses them down, for `part`
     /// of a pass.
     fn rub(&mut self, pencil: &Pencil, pressure: f64, part: f64, touched: &mut [Touched]) {
-        let share = pencil.covers(pressure);
-        rest(touched, share, self.fine.max(FINEST));
-        let mean = pencil.bears(pressure);
+        rest(touched, pencil.bears(pressure), &self.graphite().gives);
+        // Lead comes off by how hard each spot is pressed.
+        shed(touched, pencil.covers(pressure));
         for cell in touched.iter() {
             let bare = self.thickness(cell.at) <= 0.0;
             let layer = self.graphite();
@@ -181,18 +193,13 @@ impl Canvas {
                 (*began, *before) = (gone, *covered);
             }
             // Within a pass, touch adds up. One pass lands on another by chance.
-            let fresh = (1.0 - *before) * (cell.bears * part * cell.inside) as f32;
+            let fresh = (1.0 - *before) * (cell.sheds * part * cell.inside) as f32;
             *covered = (*covered + fresh).min(1.0);
             if !bare {
                 continue;
             }
-            // A round point presses hardest in the middle, and the tops of the tooth
-            // carry more of it than the hollows.
-            let carries = cell.bears / share;
-            let carries = 2.0 * carries / (1.0 + carries);
-            let round = 1.5 * (1.0 - cell.out * cell.out).sqrt();
             let before = layer.dented[cell.at];
-            let dent = self.surface.dent(mean * round * carries) as f32;
+            let dent = self.surface.dent(cell.bears) as f32;
             if dent > before {
                 self.graphite().dented[cell.at] = dent;
                 self.support[cell.at] -= dent - before;
@@ -206,30 +213,103 @@ struct Touched {
     at: usize,
     /// Share of the cell beneath the point.
     inside: f64,
-    /// Distance from the middle of the point, as a share of its radius.
-    out: f64,
     /// Height of the paper against the point's own shape, in meters.
     height: f64,
-    /// Share of the cell that touches the point.
+    /// How far it has been pressed down for good, in meters.
+    dented: f64,
+    /// How hard the point presses it, in pascals.
     bears: f64,
+    /// Share of it that a whole pass covers.
+    sheds: f64,
 }
 
-/// Lowers the point until it touches `share` of the cells beneath it, the highest
-/// first.
-fn rest(touched: &mut [Touched], share: f64, fine: f64) {
-    let bears = |height: f64, level: f64| {
-        // Close to how much of a bell curve lies above a level.
-        1.0 / (1.0 + (1.702 * (level - height) / fine).exp())
-    };
-    let wanted: f64 = share * touched.iter().map(|cell| cell.inside).sum::<f64>();
+/// How hard a surface pushes back, in pascals, by how far something is pressed into it.
+struct Gives {
+    /// Distance between the entries, in meters. The first is for `-REACH` times the fine
+    /// relief, where hardly anything touches.
+    step: f64,
+    first: f64,
+    /// For a spot that only springs, since it was pressed harder before.
+    springs: Vec<f64>,
+    /// For a fresh one, which springs and is dented too.
+    fresh: Vec<f64>,
+}
+
+/// How far below the middle height of a spot its finer relief is felt, as a multiple of
+/// that relief.
+const REACH: f64 = 4.0;
+/// How many entries it has.
+const ENTRIES: usize = 1024;
+/// Most pressure that a spot bears, in pascals. Harder than any lead, which would give
+/// way first.
+const HARDEST: f64 = 1.0e9;
+
+impl Gives {
+    /// By the law measured for paper, each spot springs by
+    /// `most * (1 - exp(-pressure / stiff))`. What stays dented comes on top.
+    fn new(surface: &Surface, fine: f64) -> Self {
+        let (most, stiff) = surface.spring().unwrap_or(FIRM);
+        let first = -REACH * fine;
+        let step = (2.0 * most - first) / ENTRIES as f64;
+        let table = |dents: bool| {
+            let entry = |index: usize| {
+                // How far in a spot is pressed on average over its finer relief.
+                let over = 1.702 * (first + index as f64 * step) / fine;
+                let into = fine / 1.702
+                    * if over > 30.0 {
+                        over
+                    } else {
+                        over.exp().ln_1p()
+                    };
+                let (mut low, mut high) = (0.0, HARDEST);
+                for _ in 0..50 {
+                    let pressure = 0.5 * (low + high);
+                    let sprung = -most * (-pressure / stiff).exp_m1();
+                    let dented = if dents { surface.dent(pressure) } else { 0.0 };
+                    if sprung + dented < into {
+                        low = pressure;
+                    } else {
+                        high = pressure;
+                    }
+                }
+                high
+            };
+            (0..=ENTRIES).map(entry).collect()
+        };
+        Self {
+            step,
+            first,
+            springs: table(false),
+            fresh: table(true),
+        }
+    }
+
+    /// The pressure on a spot pressed in this far from where it lies now, which is
+    /// `dented` below where it lay at first.
+    fn bears(&self, into: f64, dented: f64) -> f64 {
+        let read = |table: &[f64], into: f64| {
+            let at = ((into - self.first) / self.step).clamp(0.0, ENTRIES as f64 - 1e-6);
+            let (index, share) = (at as usize, at.fract());
+            table[index] + (table[index + 1] - table[index]) * share
+        };
+        // A dented spot springs until it is pressed harder than it was before.
+        read(&self.springs, into).min(read(&self.fresh, into + dented))
+    }
+}
+
+/// Presses the point down until the surface beneath it pushes back with a mean
+/// pressure. Each spot gives way on its own.
+fn rest(touched: &mut [Touched], mean: f64, gives: &Gives) {
+    let wanted: f64 = mean * touched.iter().map(|cell| cell.inside).sum::<f64>();
     let heights = || touched.iter().map(|cell| cell.height);
-    let mut low = heights().fold(f64::INFINITY, f64::min) - 8.0 * fine;
-    let mut high = heights().fold(f64::NEG_INFINITY, f64::max) + 8.0 * fine;
-    for _ in 0..20 {
+    let reach = gives.step * ENTRIES as f64;
+    let mut low = heights().fold(f64::INFINITY, f64::min) - reach;
+    let mut high = heights().fold(f64::NEG_INFINITY, f64::max) - gives.first;
+    for _ in 0..16 {
         let level = 0.5 * (low + high);
         let met: f64 = touched
             .iter()
-            .map(|cell| cell.inside * bears(cell.height, level))
+            .map(|cell| cell.inside * gives.bears(cell.height - level, cell.dented))
             .sum();
         if met > wanted {
             low = level;
@@ -238,7 +318,28 @@ fn rest(touched: &mut [Touched], share: f64, fine: f64) {
         }
     }
     for cell in touched {
-        cell.bears = bears(cell.height, high);
+        cell.bears = gives.bears(cell.height - high, cell.dented);
+    }
+}
+
+/// Shares lead out over the cells by how hard each is pressed, so that `share` of them
+/// is covered in all. What a full cell cannot hold goes to the others.
+fn shed(touched: &mut [Touched], share: f64) {
+    let (mut wanted, mut pressed) = (0.0, 0.0);
+    for cell in touched.iter() {
+        wanted += share * cell.inside;
+        pressed += cell.inside * cell.bears;
+    }
+    let mut each = wanted / pressed.max(f64::MIN_POSITIVE);
+    for _ in 0..8 {
+        let shed: f64 = touched
+            .iter()
+            .map(|cell| cell.inside * (each * cell.bears).min(MOST))
+            .sum();
+        each *= wanted / shed.max(f64::MIN_POSITIVE);
+    }
+    for cell in touched {
+        cell.sheds = (each * cell.bears).min(MOST);
     }
 }
 
