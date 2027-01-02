@@ -7,12 +7,18 @@ struct Scene {
     mirror: f32,
     roughness: f32,
     ambient: f32,
+    graphite: f32,
+    flat_flakes: f32,
+    loose: f32,
 }
 
 @group(0) @binding(0) var<uniform> scene: Scene;
 // Linear reflectance in rgb, height in meters in a.
 @group(0) @binding(1) var<storage, read> surface: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> picture: array<u32>;
+// Share of each cell that mirrors as graphite, and share that mirrors as the medium does.
+// A single entry stands for all cells.
+@group(0) @binding(3) var<storage, read> finish: array<vec2f>;
 
 const PI = 3.14159265;
 
@@ -37,6 +43,25 @@ fn mirrored(normal: vec3f) -> f32 {
     return facets * fresnel * shadowing * n_l * PI;
 }
 
+// Light mirrored by flakes of graphite, as `mirrored` (Beckmann). The flakes lie flat, so
+// it falls off much faster away from the mirror angle than a glossy film does: strokes
+// that shine are still black from elsewhere.
+fn sheen(normal: vec3f, closed: f32) -> f32 {
+    let view = vec3f(0.0, 0.0, 1.0);
+    let half_way = normalize(scene.light + view);
+    let n_l = max(dot(normal, scene.light), 0.001);
+    let n_v = max(normal.z, 0.001);
+    let n_h = max(dot(normal, half_way), 0.001);
+    let v_h = dot(view, half_way);
+    let tilt = mix(scene.loose, scene.flat_flakes, closed);
+    let m2 = tilt * tilt;
+    let n_h2 = n_h * n_h;
+    let facets = exp((n_h2 - 1.0) / (n_h2 * m2)) / (PI * m2 * n_h2 * n_h2);
+    let fresnel = scene.graphite + (1.0 - scene.graphite) * pow(1.0 - v_h, 5.0);
+    let shadowing = min(1.0, 2.0 * n_h * min(n_v, n_l) / v_h);
+    return facets * fresnel * shadowing / (4.0 * n_v) * PI;
+}
+
 fn to_srgb(v: vec3f) -> vec3f {
     let c = clamp(v, vec3f(0.0), vec3f(1.0));
     return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, 12.92 * c, c <= vec3f(0.0031308));
@@ -57,6 +82,12 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let lambert = max(dot(normal, scene.light), 0.0) / scene.light.z;
     let index = id.y * scene.size.x + id.x;
     let light = scene.ambient + (1.0 - scene.ambient) * lambert;
-    let color = surface[index].rgb * light + (1.0 - scene.ambient) * mirrored(normal) / scene.light.z;
+    let mirrors = finish[min(index, arrayLength(&finish) - 1)];
+    var mirror = mirrors.y * mirrored(normal);
+    if mirrors.x > 0.0 {
+        // Flakes mirror as one only where they close up.
+        mirror += mirrors.x * mirrors.x * sheen(normal, mirrors.x);
+    }
+    let color = surface[index].rgb * light + (1.0 - scene.ambient) * mirror / scene.light.z;
     picture[index] = pack4x8unorm(vec4f(to_srgb(color), 1.0));
 }

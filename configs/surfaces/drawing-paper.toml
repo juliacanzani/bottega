@@ -14,3 +14,5 @@ yields = 6.0e6
 # 4 to 5 MPa (Kananen and others, 2001). The sheet is taken to be 0.2 mm thick, by eye.
 springs = 3.5e-5
 stiff = 4.5e6
+# Paper scatters light and does not mirror it.
+matte = true

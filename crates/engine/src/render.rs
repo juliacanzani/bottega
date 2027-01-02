@@ -4,6 +4,7 @@ use wgpu::util::DeviceExt;
 
 use crate::canvas::Canvas;
 use crate::config::{Light, Medium};
+use crate::graphite::{FLAT, LOOSE, MIRRORS};
 use crate::picture::Picture;
 
 #[derive(Debug, thiserror::Error)]
@@ -27,8 +28,9 @@ struct Scene {
     mirror: f32,
     roughness: f32,
     ambient: f32,
-    /// Uniforms are sized in steps of 16 bytes.
-    padding: [f32; 3],
+    graphite: f32,
+    flat_flakes: f32,
+    loose: f32,
 }
 
 pub struct Renderer {
@@ -106,7 +108,9 @@ impl Renderer {
             mirror: reflect * reflect,
             roughness: medium.roughness,
             ambient: light.ambient,
-            padding: [0.0; 3],
+            graphite: MIRRORS,
+            flat_flakes: FLAT,
+            loose: LOOSE,
         };
         let input = |contents, usage| {
             self.device
@@ -118,6 +122,8 @@ impl Renderer {
         };
         let scene = input(bytemuck::bytes_of(&scene), wgpu::BufferUsages::UNIFORM);
         let surface = input(bytes, wgpu::BufferUsages::STORAGE);
+        let finish = canvas.finish();
+        let finish = input(bytemuck::cast_slice(&finish), wgpu::BufferUsages::STORAGE);
         let size = u64::from(width) * u64::from(height) * 4;
         let output = |usage| {
             self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -130,8 +136,8 @@ impl Renderer {
         let picture = output(wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
         let readback = output(wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST);
 
-        let entries = [&scene, &surface, &picture];
-        let entries: [_; 3] = std::array::from_fn(|binding| wgpu::BindGroupEntry {
+        let entries = [&scene, &surface, &picture, &finish];
+        let entries: [_; 4] = std::array::from_fn(|binding| wgpu::BindGroupEntry {
             binding: binding as u32,
             resource: entries[binding].as_entire_binding(),
         });

@@ -188,6 +188,10 @@ pub struct Surface {
     pub springs: f64,
     #[serde(default)]
     pub stiff: f64,
+    /// Whether it mirrors no light where it is bare. Otherwise it mirrors as the medium
+    /// does.
+    #[serde(default)]
+    pub matte: bool,
 }
 
 impl Surface {
@@ -218,6 +222,9 @@ pub struct Light {
     pub elevation: f32,
     /// Share of the light that comes from everywhere, 0 to 1.
     pub ambient: f32,
+    /// Whether it is meant for drawings only.
+    #[serde(default)]
+    pub drawings: bool,
 }
 
 /// A color written as `#rrggbb` in sRGB and held as linear reflectance.
