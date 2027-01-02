@@ -199,17 +199,20 @@ fn a_preview_shows_what_has_become_of_the_canvas() {
         band("large-round-hog 2", "ultramarine", 118.0),
     ] });
     assert!(!painter.call("paint", bands).failed);
-    // 2 mm into the yellow, at 3 pixels to a millimeter.
-    let mut there = || {
+    // How red it is over the last 5 mm of the yellow, at 3 pixels to a millimeter. The
+    // brush leaves furrows, so one place says little.
+    let red = |painter: &mut Painter| {
         let preview = painter.call("preview", bare(200.0, 1));
-        pixel(&preview.picture.unwrap(), 390, 294)
+        let picture = preview.picture.unwrap();
+        let places = (285..300).flat_map(|y| (330..450).step_by(10).map(move |x| (x, y)));
+        let reds: Vec<i32> = places.map(|(x, y)| pixel(&picture, x, y)[0]).collect();
+        reds.iter().sum::<i32>() / reds.len() as i32
     };
-    let before = there();
+    let before = red(&mut painter);
     // A hog brush along the edge softens it, which a preview of it does not show.
     assert!(!painter.call("paint", bare(100.0, 8)).failed);
-    let preview = painter.call("preview", bare(200.0, 1));
-    let after = pixel(&preview.picture.unwrap(), 390, 294);
-    assert!(before[0] - after[0] > 15, "{before:?} {after:?}");
+    let after = red(&mut painter);
+    assert!(before > after + 15, "{before} {after}");
 }
 
 #[test]

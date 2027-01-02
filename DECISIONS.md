@@ -112,6 +112,7 @@ Last updated 2027-01-01.
 | 102 | A brush pushes wet paint. What stands higher than the plane the hairs press on gathers under the front of the brush and goes along with it; a dab squeezes it out to its rim. A clean brush works the wet paint from the top, lays what it drags over what is there, and only blends it in when it passes again. Paint is never laid behind where it was lifted. Every brush keeps some of what it lifts, a dry one most, and more the finer its hairs. | Julia; amounts by eye |
 | 103 | Changes to the physics are judged by whether real paint would do the same, not by whether earlier paintings still look as they did. | Julia |
 | 104 | After each mark, wet paint sinks level as far as it is too soft to hold its shape, and comes to rest at once. Each pigment has its own stiffness; a mixture lies between its pigments. From the tube, paint holds nearly all its brush marks, as real paint does. Mostly soft or very thick paint shows it. | Claude, from the research; most stiffnesses guessed |
+| 105 | How deep a brush sinks into wet paint follows from its pressure and the paint's stiffness, with each hair tip as a small flat plate. Painters give pressure from 0 to 1 for every brush, and the engine turns it into force from the hairs' width and length. A clean hog brush cuts furrows and leaves ridges at its sides. | Julia; amounts by eye |
 
 ## Open
 

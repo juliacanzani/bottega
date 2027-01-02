@@ -651,7 +651,7 @@ files, since the score does not change when the engine does.
 |---|---|---|
 | Contact | The brush footprint from a deformation table (D16), by pressure, tilt and direction. No measured bristle stiffness was found, so the first table is authored by hand and tuned by eye. | `research/brush.md` |
 | Force | Two-way transfer: the brush deposits, picks up and plows paint, so color mixes on the canvas and on the brush. | `research/brush.md` (pickup maps), `research/fluid.md` |
-| Flow | Comes before `fill` (D101). A brush pushes wet paint along as it passes: built (D102), except that it does not yet spill out at the sides, and a clean hog brush leaves hardly any furrows of its own. Wet paint then levels where it is too soft to hold its shape: built (D104). How much it bears comes from its pigments, and will come from added medium too once paint can be thinned. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
+| Flow | Comes before `fill` (D101). A brush pushes wet paint along as it passes: built (D102), with furrows and ridges at its sides (D105). Wet paint then levels where it is too soft to hold its shape: built (D104). How much it bears comes from its pigments, and will come from added medium too once paint can be thinned. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
 | Setting | Each mark moves from wet to tacky to touch-dry on the paint clock, by thickness and oil content. Wet paint mixes, tacky paint drags, dry paint is painted over. | `research/pigment-and-liquid.md`, `research/deformation-and-failure.md` (time constraints) |
 
 Wicking stays off for primed canvas.
@@ -809,6 +809,25 @@ question 27.
 The flow step has no published precedent for thick paint on a canvas height
 field. It is new work and will need tuning by eye; plan for several rounds
 with Julia.
+
+#### How a brush sinks into wet paint
+
+As built in `force.rs` and `perform.rs`. The source is `research/furrows-and-side-ridges.md`.
+
+- **The tip of each hair is a small flat plate** (Julia). Such a plate sinks into stiff paste until
+  yield stress × width³ ÷ (2 × force) is left beneath it. Stiff paint holds hairs up, and soft paint lets them down.
+- **Painters give pressure from 0 to 1 for every brush.** 1 is all that its hairs bear before they
+  bend away, worked out from their width and length. How tightly they are packed cancels out.
+  In between, force goes up in a straight line.
+- **What that gives** in tube white (450 Pa): about 1 µm left under a firm hog brush, 14 µm at a tenth
+  of the pressure, and 9 µm under a firm soft brush.
+- **Furrows come last.** The back of the contact cuts them and heaps the paint right beside them.
+  A brush full of its own paint rides on it and cuts none.
+- **Side ridges:** some of what is pushed near the sides slides off and stays there as a ridge.
+- **Measured:** the stiffness of human hair, used for all hair. **Guessed:** hair widths and lengths. **By eye:** how
+  much is pushed, cut and spilled. Nobody seems to have measured furrows or ridges from a brush in paint.
+- **Known limits:** a dab still squeezes its paint out as before, whatever the stiffness. A loaded
+  stroke does not raise its own edges.
 
 #### How wet paint levels
 
