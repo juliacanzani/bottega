@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use bottega_engine::{Library, Shape, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
-use kurbo::{CubicBez, ParamCurveArclen, Point, Rect, Shape as _};
+use kurbo::{CubicBez, ParamCurve, ParamCurveArclen, Point, Rect, Shape as _, Vec2};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, de::Error};
 
@@ -20,6 +20,12 @@ const SLIP: f64 = 0.01;
 const MOST_LOAD: f64 = 10_000.0;
 /// How a stroke of a clean brush without paint is drawn in a preview.
 pub const NO_PAINT: [u8; 3] = [0x80; 3];
+/// How far each circle along a line lies past the last, as a share of the
+/// brush's width. By eye, on two bands blended at a quarter, a half and three
+/// quarters, which came out blotchy.
+const APART: f64 = 0.25;
+/// Smallest circle, in millimeters. Smaller ones could not be told from a line.
+const LEAST_CIRCLE: f64 = 1.0;
 /// Places along a stroke where its pressure may be set.
 const STOPS: f64 = 1.0e4;
 
@@ -145,6 +151,13 @@ pub struct Stroke {
     /// stroke, or a list with one for each point.
     /// 0 lifts the brush off; the lightest touch is just above 0, such as 0.01.
     pub pressure: Touch,
+    /// Leave it out for an ordinary stroke. With it the brush goes along the
+    /// line in small overlapping circles this wide, in millimeters, which is how
+    /// to blend an edge. The studio draws the circles, so give only the line. They
+    /// reach as far past its ends as a stroke would, and to either side by half a
+    /// circle more.
+    #[serde(default)]
+    pub circles: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -297,7 +310,7 @@ impl Group {
             .enumerate()
             .map(|(index, stroke)| {
                 let (path, pressure, mean) = stroke
-                    .line(header)
+                    .line(header, tool.width)
                     .map_err(|problem| format!(".strokes[{index}]{problem}"))?;
                 // With a used brush it would be a way to wipe it for nothing.
                 let canvas = Rect::new(0.0, 0.0, header.width, header.height);
@@ -337,8 +350,9 @@ impl Group {
 }
 
 impl Stroke {
-    /// The path in meters, the pressure along it, and the mean pressure.
-    fn line(&self, header: &Header) -> Result<(BezPath, Pressure, f64), String> {
+    /// The path in meters, the pressure along it, and the mean pressure, for a
+    /// brush of a width in meters.
+    fn line(&self, header: &Header, brush: f64) -> Result<(BezPath, Pressure, f64), String> {
         let [width, height] = [header.width, header.height].map(|side| side * 1e3);
         // Far enough for any sweep past the border, and a typo is still caught.
         let reach = |at: f64, side: f64| (-side..=2.0 * side).contains(&at);
@@ -349,6 +363,15 @@ impl Stroke {
                      {width:.0} x {height:.0} mm"
                 ));
             }
+        }
+        let most = width.min(height);
+        if let Some(wide) = self.circles
+            && !(LEAST_CIRCLE..=most).contains(&wide)
+        {
+            return Err(format!(
+                ".circles: must be from {LEAST_CIRCLE} to {most:.0} mm, or left out for an \
+                 ordinary stroke"
+            ));
         }
         let values = match &self.pressure {
             Touch::Even(value) => vec![*value],
@@ -401,10 +424,107 @@ impl Stroke {
                 stops.push((position, value));
             }
         }
-        let pressure = Pressure::new(stops).ok_or(".pressure: must be from 0 to 1")?;
         let mean = values.iter().sum::<f64>() / values.len() as f64;
+        let mut pressure = Pressure::new(stops).ok_or(".pressure: must be from 0 to 1")?;
+        if let Some(wide) = self.circles {
+            let line = Line {
+                segments: &segments,
+                reached: &reached,
+                start: first,
+            };
+            (path, pressure) = line.circles(wide / 1e3, APART * brush, &pressure)?;
+        }
         Ok((path, pressure, mean))
     }
+}
+
+/// The line a stroke follows, in meters.
+struct Line<'a> {
+    segments: &'a [CubicBez],
+    /// Distance along it at the start of each segment, and at the end.
+    reached: &'a [f64],
+    start: Point,
+}
+
+impl Line<'_> {
+    /// The place at a distance along it.
+    fn at(&self, distance: f64) -> Point {
+        let index = self.reached[1..].partition_point(|&end| end < distance);
+        match self.segments.get(index).or(self.segments.last()) {
+            Some(curve) if curve.p0 != curve.p3 => {
+                let along = distance - self.reached[index.min(self.segments.len() - 1)];
+                curve.eval(curve.inv_arclen(along.clamp(0.0, curve.arclen(1e-6)), 1e-6))
+            }
+            Some(curve) => curve.p0,
+            None => self.start,
+        }
+    }
+
+    /// One path that goes along it in circles `wide` across, their middles
+    /// about `apart`, and the line's pressure spread along that path.
+    fn circles(
+        &self,
+        wide: f64,
+        apart: f64,
+        pressure: &Pressure,
+    ) -> Result<(BezPath, Pressure), String> {
+        let radius = 0.5 * wide;
+        let length = self.reached[self.reached.len() - 1];
+        // A circle reaches furthest back three quarters of a turn in, and
+        // furthest on a quarter in. The middles start and stop where those two
+        // just reach the ends of the line.
+        let spare = length - wide;
+        let (turns, way) = if spare > 0.0 {
+            let turns = (spare / apart + 1.5).ceil();
+            (turns, (spare / (turns - 1.5) * turns).min(length))
+        } else {
+            (1.0, 0.0)
+        };
+        let from = 0.5 * (length - way);
+        let quarters = 4 * turns as usize;
+        let place = |quarter: usize| {
+            self.at(from + way * quarter as f64 / quarters as f64) + radius * turned(quarter)
+        };
+        // Handles that make four curves a circle, and the line's own advance.
+        let handle = radius * 4.0 / 3.0 * (std::f64::consts::PI / 8.0).tan();
+        let mut path = BezPath::new();
+        path.move_to(place(0));
+        for quarter in 0..quarters {
+            let (a, b) = (place(quarter), place(quarter + 1));
+            let around = radius * (turned(quarter + 1) - turned(quarter));
+            let advance = (b - a - around) / 3.0;
+            path.curve_to(
+                a + handle * turned(quarter + 1) + advance,
+                b + handle * turned(quarter) - advance,
+                b,
+            );
+        }
+        let stops = (0..=quarters).step_by(4).map(|quarter| {
+            let share = quarter as f64 / quarters as f64;
+            let position = if length > 0.0 {
+                (from + way * share) / length
+            } else {
+                0.0
+            };
+            ((share * STOPS).round() / STOPS, pressure.at(position))
+        });
+        // A stop that changes nothing would only make the file longer.
+        let stops: Vec<(f64, f64)> = stops.collect();
+        let even = stops.iter().all(|&(_, value)| value == stops[0].1);
+        let stops = if even { vec![stops[0]] } else { stops };
+        let pressure = Pressure::new(stops).ok_or(".circles: too many along one line")?;
+        Ok((path, pressure))
+    }
+}
+
+/// The direction from the middle of a circle after so many quarter turns.
+fn turned(quarter: usize) -> Vec2 {
+    [
+        Vec2::new(0.0, -1.0),
+        Vec2::new(1.0, 0.0),
+        Vec2::new(0.0, 1.0),
+        Vec2::new(-1.0, 0.0),
+    ][quarter % 4]
 }
 
 /// A smooth curve through every point: a centripetal Catmull-Rom spline, which
@@ -440,7 +560,6 @@ pub fn names<T>(of: &BTreeMap<String, T>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kurbo::ParamCurve;
 
     #[test]
     fn a_line_through_points_is_smooth_and_corners_are_sharp() {
@@ -460,5 +579,58 @@ mod tests {
         let corner = through(&[at(0.0, 0.0), at(1.0, 0.0), at(1.0, 0.0), at(1.0, 1.0)]);
         assert_eq!(corner[0].p2, at(1.0, 0.0));
         assert_eq!(corner[2].p1, at(1.0, 0.0));
+    }
+
+    #[test]
+    fn circles_go_along_a_line_and_stay_between_its_ends() {
+        let header = Header {
+            engine: String::new(),
+            support: String::new(),
+            medium: String::new(),
+            seed: 0,
+            constraints: true,
+            width: 0.4,
+            height: 0.3,
+            cell: 1e-3,
+        };
+        let circled = |points: Vec<[f64; 2]>, pressure: Touch, circles: f64| {
+            let stroke = Stroke {
+                points,
+                pressure,
+                circles: Some(circles),
+            };
+            stroke.line(&header, 0.018)
+        };
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-4;
+
+        let ends = Touch::PerPoint(vec![0.2, 1.0]);
+        let (path, pressure, _) = circled(vec![[20.0, 100.0], [110.0, 100.0]], ends, 14.0).unwrap();
+        let bounds = path.bounding_box();
+        assert!(
+            near(bounds.y0, 0.093) && near(bounds.y1, 0.107),
+            "{bounds:?}"
+        );
+        assert!(
+            (bounds.x0 - 0.02).abs() < 3e-4 && (bounds.x1 - 0.11).abs() < 3e-4,
+            "{bounds:?}"
+        );
+        // 4.5 mm apart or a little less.
+        assert_eq!(path.segments().count(), 4 * 19);
+        assert!(pressure.at(0.0) < 0.3 && pressure.at(1.0) > 0.9);
+
+        // A dab becomes one circle about its point, and so does a line too short
+        // for two.
+        for points in [vec![[50.0, 50.0]], vec![[48.0, 50.0], [52.0, 50.0]]] {
+            let (path, pressure, _) = circled(points, Touch::Even(0.8), 20.0).unwrap();
+            let bounds = path.bounding_box();
+            assert!(near(bounds.x0, 0.04) && near(bounds.x1, 0.06), "{bounds:?}");
+            assert!(near(bounds.y0, 0.04) && near(bounds.y1, 0.06), "{bounds:?}");
+            assert_eq!(pressure.at(0.5), 0.8);
+        }
+
+        for odd in [0.0, -5.0, 1000.0, f64::NAN] {
+            let refused = circled(vec![[50.0, 50.0]], Touch::Even(1.0), odd);
+            assert!(refused.unwrap_err().starts_with(".circles"));
+        }
     }
 }
