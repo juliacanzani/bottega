@@ -129,6 +129,8 @@ Last updated 2027-01-02.
 | 119 | A mark may say how far the handle leans and which way, for brushes and pencils alike. The way is measured on the canvas and not from the path, since a hand keeps its lean while it hatches back and forth. Neither may stand alone. | Julia agreed |
 | 120 | A flat brush may be held at an angle on the canvas, and then goes thick and thin along a curve. Otherwise its edge stays across the path, as before. | Julia agreed |
 | 121 | A pencil says what its lead is made of, and its blackness and shine follow from that. A matte black pencil joins the graphite ones. | Julia; how it is worked out from Claude |
+| 122 | A painter says how the brush is held for a whole group of strokes: `tilt` and `lean` together, and `angle` for a flat. Within a stroke the hold stays the same, though the file could change it. | Julia agreed that painters get them; one hold for a group from Claude |
+| 123 | A leaning pencil shades with the side of its lead. How much of it touches follows from the cone it is sharpened to and the tilt, and the same lead is spread over a broader track. | Julia asked for side shading; how it is worked out from Claude |
 
 ## Open
 

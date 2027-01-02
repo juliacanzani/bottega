@@ -14,7 +14,7 @@ use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
 pub enum Shape {
     #[default]
     Round,
-    /// A narrow rectangle, always held across the direction of travel.
+    /// A narrow rectangle, held across the direction of travel unless a mark says otherwise.
     Flat,
 }
 
@@ -368,6 +368,7 @@ impl Library {
                 let pencil: Pencil = read(&name, toml)?;
                 check(&name, "hardness", pencil.hardness > 0.0)?;
                 check(&name, "point", pencil.point > 0.0)?;
+                check(&name, "core", pencil.core > 0.0)?;
                 check(&name, "lead", pencil.lead.holds())?;
                 self.pencils.insert(name, pencil);
             }

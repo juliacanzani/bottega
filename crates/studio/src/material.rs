@@ -1,8 +1,8 @@
 //! Physical media, as the studio and the command line see them.
 
 use bottega_engine::{
-    Area, Brushes, Library, PerformError, Performance, Picture, Renderer, Shape, Shares, full_load,
-    to_bytes, track_width,
+    Area, Brushes, Hold, Library, PerformError, Performance, Picture, Renderer, Shape, Shares,
+    full_load, to_bytes, track_width,
 };
 use bottega_score::{Cleaning, Header, Mark};
 
@@ -55,11 +55,14 @@ impl<'a> Material<'a> {
         let pencils: Vec<String> = pencils
             .iter()
             .map(|(name, pencil)| {
-                let [light, full] = [0.25, 1.0].map(|pressure| 100.0 * pencil.covers(pressure));
+                let upright = pencil.touches(&Hold::default());
+                let [light, full] =
+                    [0.25, 1.0].map(|pressure| 100.0 * pencil.covers(pressure, &upright));
                 format!(
                     "{name} (a line {:.2} mm wide; one pass covers {light:.0}% of the paper at a \
-                     pressure of 0.25 and {full:.0}% at 1)",
-                    pencil.point * 1e3
+                     pressure of 0.25 and {full:.0}% at 1; the side of its lead is {:.0} mm long)",
+                    pencil.point * 1e3,
+                    pencil.side() * 1e3
                 )
             })
             .collect();

@@ -2,6 +2,8 @@
 # halfway from HB to 4B, by ratio, so that the grades stay in order. The point is by eye.
 hardness = 265e6
 point = 6.0e-4
+# From 2 mm for 9H to 4 mm for 8B, as Sousa and Buchanan have it.
+core = 3.3e-3
 
 # Parts by weight, as pencil makers told Sousa and Buchanan (2000).
 [lead]

@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use bottega_engine::{Canvas, Kind, Lead, Library, PerformError, perform};
+use bottega_engine::{Canvas, Hold, Kind, Lead, Library, PerformError, perform};
 use bottega_score::parse;
 
 fn library() -> Library {
@@ -75,7 +75,7 @@ fn a_pass_covers_what_was_measured_for_its_grade_and_force() {
         let canvas = sheet(&line(ALONG, grade, pressure, RULED)).unwrap();
         let all = mean(cells(0..100).map(|at| f64::from(canvas.covered(at)))) * 0.01;
         let pencil = &library.pencils[grade];
-        let wanted = pencil.covers(pressure) * pencil.point;
+        let wanted = pencil.covers(pressure, &pencil.touches(&Hold::default())) * pencil.point;
         // The cells at the rim of the point and its wear take a little off.
         assert!(
             (0.7..1.15).contains(&(all / wanted)),
@@ -269,13 +269,38 @@ fn a_pencil_takes_no_paint() {
 }
 
 #[test]
-fn a_pencil_that_leans_is_refused_and_not_drawn_upright() {
-    let problem = |more| {
-        sheet(&line(ALONG, "hb", 0.5, more))
-            .err()
-            .unwrap()
-            .to_string()
+fn the_side_of_a_lead_shades_broad_and_pale_and_skims_the_paper() {
+    let library = library();
+    let pencil = &library.pencils["4b"];
+    let held = |tilt: f64, toward: f64| Hold {
+        tilt: tilt.to_radians(),
+        toward: toward.to_radians(),
+        turned: 0.0,
     };
-    assert!(problem("b:tilt=\"0 60\" b:lean=\"0 90\"").contains("cannot lean yet"));
-    assert!(problem("b:angle=\"0 90\"").contains("no edge"));
+    let widths = [0.0, 30.0, 60.0, 70.0].map(|tilt| pencil.touches(&held(tilt, 90.0)).across);
+    assert!(widths.is_sorted_by(|a, b| a < b), "{widths:?}");
+    assert_eq!(widths[0], 0.5 * pencil.point);
+    // Lying down, all of the side touches, and no more.
+    let lying = pencil.touches(&held(80.0, 90.0));
+    assert!((2.0 * lying.across - pencil.side()).abs() < 1e-9);
+
+    let drawn = |more: &str| sheet(&line(ALONG, "4b", 1.0, &format!("{RULED} {more}"))).unwrap();
+    let covered = |canvas: &Canvas, rows| mean(cells(rows).map(|at| f64::from(canvas.covered(at))));
+    let upright = drawn("");
+    // Across the way it goes, and along it.
+    let broad = drawn("b:tilt=\"0 75\" b:lean=\"0 90\"");
+    let thin = drawn("b:tilt=\"0 75\" b:lean=\"0 0\"");
+    let [all, side, trailed] =
+        [&upright, &broad, &thin].map(|canvas| covered(canvas, 0..100) / covered(&upright, 0..100));
+    assert!((0.8..1.2).contains(&side), "as much lead: {all} {side}");
+    assert!(trailed < 1.2, "{trailed}");
+    let (dark, pale) = (covered(&upright, 49..51), covered(&broad, 30..70));
+    assert!(pale > 0.02 && pale < 0.35 * dark, "{pale} {dark}");
+    assert!(depth(&broad) < 0.3 * depth(&upright));
+    assert!(covered(&thin, 30..40) < 0.01);
+
+    let refused = sheet(&line(ALONG, "hb", 0.5, "b:angle=\"0 90\""))
+        .err()
+        .unwrap();
+    assert!(refused.to_string().contains("no edge"));
 }

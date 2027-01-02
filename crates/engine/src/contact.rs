@@ -6,9 +6,9 @@
 //! tip, and the hairs draw lines as it travels. The deformation table replaces it.
 
 use rayon::prelude::*;
-use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::{FRAC_PI_2, TAU};
 
-use bottega_score::Mark;
+use bottega_score::{Angle, Lean, Mark};
 use kurbo::Vec2;
 
 use crate::bundle::Bundles;
@@ -175,6 +175,9 @@ pub struct Footprint {
     pub ring: Vec<(i64, i64, f64)>,
 }
 
+/// Places that stand for the outline of a round contact.
+const ROUND: usize = 32;
+
 /// How a tool is held at one place of a mark, in radians against the direction of travel.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Hold {
@@ -187,14 +190,15 @@ pub struct Hold {
 }
 
 impl Hold {
-    /// At a position from 0 to 1 along a mark that heads some way there.
-    pub fn at(mark: &Mark, position: f64, heading: Vec2) -> Self {
+    /// At a position from 0 to 1 along a mark that heads some way there, where the handle
+    /// may lean and the edge of a flat tool may be held at an angle.
+    pub fn at(lean: Option<&Lean>, angle: Option<&Angle>, position: f64, heading: Vec2) -> Self {
         let way = heading.atan2();
-        let (tilt, toward) = mark.lean.as_ref().map_or((0.0, way), |lean| {
+        let (tilt, toward) = lean.map_or((0.0, way), |lean| {
             let (tilt, toward) = lean.at(position);
             (tilt.to_radians(), toward.to_radians())
         });
-        let turned = mark.angle.as_ref().map_or(0.0, |angle| {
+        let turned = angle.map_or(0.0, |angle| {
             angle.at(position).to_radians() - way - FRAC_PI_2
         });
         Self {
@@ -267,12 +271,90 @@ impl Outline {
         }
     }
 
+    /// An ellipse, by half its size the way it points and across that, in meters. It points
+    /// `toward`, in radians from the direction of travel.
+    pub(crate) fn ellipse([a, b]: [f64; 2], toward: f64) -> Self {
+        // A circle is the same from every side.
+        let (sin, cos) = if a == b { (0.0, 1.0) } else { toward.sin_cos() };
+        Self {
+            half: [a, b],
+            turned: (cos, sin),
+            along: (a * cos).hypot(b * sin),
+            across: (a * sin).hypot(b * cos),
+            shape: Shape::Round,
+        }
+    }
+
+    /// Half its size one way times half its size the other, in square meters.
+    pub(crate) fn product(&self) -> f64 {
+        self.half[0] * self.half[1]
+    }
+
+    /// The same ellipse with its rim farther out all around, in meters, or farther in.
+    pub(crate) fn grown(&self, by: f64) -> Self {
+        let half = self.half.map(|half| (half + by).max(0.1 * half));
+        Self { half, ..*self }
+    }
+
+    /// How far out a place lies in an ellipse, given from its middle along and across the
+    /// direction of travel: 0 there and 1 at the rim. Then how far it is inside the rim, in
+    /// meters.
+    pub(crate) fn within(&self, along: f64, aside: f64) -> (f64, f64) {
+        let ([a, b], (cos, sin)) = (self.half, self.turned);
+        let (u, v) = (along * cos + aside * sin, aside * cos - along * sin);
+        let out = (u / a).hypot(v / b);
+        if out <= 0.0 {
+            return (0.0, a.min(b));
+        }
+        let steep = (u / (a * a)).hypot(v / (b * b)) / out;
+        (out, (1.0 - out) / steep)
+    }
+
+    /// How far an ellipse reaches up and down the canvas from its middle, in meters, for a
+    /// tool that heads some way. Then where it lies at a place down from its middle: how far
+    /// right of that, and how far to either side.
+    pub(crate) fn rows(&self, heading: Vec2) -> (f64, impl Fn(f64) -> (f64, f64) + use<>) {
+        let ([a, b], (cos, sin)) = (self.half, self.turned);
+        // The way it points on the canvas.
+        let way = Vec2::new(
+            heading.x * cos - heading.y * sin,
+            heading.y * cos + heading.x * sin,
+        );
+        let tall = (way.x * b).hypot(way.y * a);
+        let slant = way.x * way.y * (a * a - b * b) / (tall * tall);
+        let at = move |down: f64| {
+            let share = (1.0 - (down / tall).powi(2)).max(0.0).sqrt();
+            (down * slant, a * b / tall * share)
+        };
+        (tall, at)
+    }
+
     /// Farthest it reaches from its middle, in meters.
     fn farthest(&self) -> f64 {
         match self.shape {
             Shape::Round => self.half[0].max(self.half[1]),
             Shape::Flat => self.half[1].hypot(self.half[0]),
         }
+    }
+
+    /// Places around it, in meters from its middle on the canvas, for a tool that heads
+    /// some way. Joined up, they enclose it closely.
+    pub fn places(&self, heading: Vec2) -> Vec<Vec2> {
+        let [a, b] = self.half;
+        let own: Vec<(f64, f64)> = match self.shape {
+            Shape::Round => (0..ROUND)
+                .map(|index| {
+                    let (sin, cos) = (TAU * index as f64 / ROUND as f64).sin_cos();
+                    (a * cos, b * sin)
+                })
+                .collect(),
+            Shape::Flat => vec![(a, b), (-a, b), (-a, -b), (a, -b)],
+        };
+        let (cos, sin) = self.turned;
+        let sideways = Vec2::new(-heading.y, heading.x);
+        own.into_iter()
+            .map(|(u, v)| heading * (u * cos - v * sin) + sideways * (u * sin + v * cos))
+            .collect()
     }
 
     /// Half the shorter way across it, in meters.

@@ -48,8 +48,6 @@ pub enum PerformError {
     Unknown { kind: &'static str, name: String },
     #[error("{0} is a pencil and takes no paint")]
     Loaded(String),
-    #[error("{0} cannot lean yet; leave out tilt and lean")]
-    Upright(String),
     #[error("{0} is round and has no edge to hold at an angle; leave out angle")]
     Edgeless(String),
     #[error("the canvas would need {0:.0} million cells; use a larger cell")]
@@ -107,9 +105,6 @@ impl<'a> Performance<'a> {
         if let Some(pencil) = self.library.pencils.get(&mark.tool) {
             if !mark.pigments.is_empty() {
                 return Err(PerformError::Loaded(mark.tool.clone()));
-            }
-            if mark.lean.is_some() {
-                return Err(PerformError::Upright(mark.tool.clone()));
             }
             if mark.angle.is_some() {
                 return Err(PerformError::Edgeless(mark.tool.clone()));
@@ -417,7 +412,12 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
     while let Some(traveled) = next {
         let position = if length > 0.0 { traveled / length } else { 0.0 };
         let pressure = mark.pressure.at(position);
-        let hold = Hold::at(mark, position, route.at(traveled).1);
+        let hold = Hold::at(
+            mark.lean.as_ref(),
+            mark.angle.as_ref(),
+            position,
+            route.at(traveled).1,
+        );
         let outline = Outline::new(tool, pressure, &hold);
         let spacing = if tool.stirs > 0.0 {
             STIR_SPACING
