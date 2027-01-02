@@ -3,11 +3,14 @@
 use std::fmt::Write;
 
 use bottega_engine::{
-    Canvas, Library, Picture, Shape, Tool, contact_length, to_bytes, track_width,
+    Canvas, Library, Picture, Shape, Shares, Tool, contact_length, laid_along, to_bytes,
+    track_width,
 };
 use bottega_score::{Mark, SEE_THROUGH};
 use kurbo::{ParamCurve, ParamCurveArclen, ParamCurveDeriv, Point, Vec2};
 use resvg::{tiny_skia, usvg};
+
+use crate::kit;
 
 /// Longest piece of a mark drawn at one width, in meters.
 const PIECE: f64 = 0.001;
@@ -19,31 +22,30 @@ const SPREAD: f64 = 2.0;
 /// Share of the blurred color a blur leaves at the middle of the brush.
 const SHARE: f32 = 0.3;
 
-/// The canvas in its flat colors, with marks drawn over it in the colors given:
-/// where each reaches, without performing it. The file's own preview gives a mark
+/// The canvas in its flat colors, with marks drawn over it in the paints given:
+/// where each reaches, without performing it. Paint is as thick as the brush will lay
+/// it, so a glaze shows what is beneath. The file's own preview gives a mark
 /// one width; this follows the pressure, so the edges are where the paint will
 /// land. A soft brush without paint blurs what is still wet beneath it, along its
 /// path. `now` is when the marks start, in seconds on the paint clock.
 pub fn flat(
     canvas: &Canvas,
     now: f64,
-    marks: &[(Mark, [u8; 3])],
+    marks: &[(Mark, Shares)],
     library: &Library,
     longest: u32,
 ) -> Result<Picture, String> {
     let mut sheet = Sheet::new(canvas, now, longest);
-    let mut shapes = String::new();
-    for (mark, color) in marks {
+    for (mark, paint) in marks {
         let tool = &library.tools[&mark.tool];
-        if tool.stirs > 0.0 && mark.pigments.is_empty() {
-            sheet.lay(&shapes)?;
-            shapes.clear();
+        if !mark.pigments.is_empty() {
+            sheet.glaze(mark, paint, library, canvas.cell)?;
+        } else if tool.stirs > 0.0 {
             sheet.blur(mark, tool);
         } else {
-            draw(&mut shapes, mark, *color, library);
+            sheet.ghost(mark, tool, kit::color(paint, library))?;
         }
     }
-    sheet.lay(&shapes)?;
     Ok(sheet.picture())
 }
 
@@ -102,9 +104,64 @@ impl Sheet {
         }
     }
 
-    /// Draws shapes over the picture, as wet paint.
-    fn lay(&mut self, shapes: &str) -> Result<(), String> {
-        if shapes.is_empty() {
+    /// Lays a mark's paint over the picture, as thick as the brush will lay it.
+    fn glaze(
+        &mut self,
+        mark: &Mark,
+        paint: &Shares,
+        library: &Library,
+        cell: f64,
+    ) -> Result<(), String> {
+        let tool = &library.tools[&mark.tool];
+        let film = library.film(paint);
+        let laid = laid_along(mark, tool, cell);
+        let thickest = laid.iter().map(|&(_, thick)| thick).fold(0.0, f64::max);
+        if thickest <= 0.0 {
+            return Ok(());
+        }
+        // Drawn in grays that stand for its thickness.
+        let gray = |position: f64| {
+            let next = laid.partition_point(|&(at, _)| at <= position);
+            let (_, thick) = laid[next.saturating_sub(1)];
+            [(thick / thickest * 255.0).round() as u8; 3]
+        };
+        let shapes = draw(mark, tool, gray);
+        self.each(mark, tool, &shapes, |covered, [gray, ..], color, wet| {
+            let thick = f32::from(gray) / 255.0 * thickest as f32;
+            let over = film.over(thick, *color);
+            blend(color, over, covered);
+            if covered >= 0.5 {
+                *wet = 1.0;
+            }
+        })
+    }
+
+    /// Draws a mark that lays no paint, see-through as a whole.
+    fn ghost(&mut self, mark: &Mark, tool: &Tool, shown: [u8; 3]) -> Result<(), String> {
+        let shapes = draw(mark, tool, |_| shown);
+        self.each(mark, tool, &shapes, |covered, drawn, color, _| {
+            blend(color, drawn.map(linear), covered * SEE_THROUGH as f32);
+        })
+    }
+
+    /// Calls `change` for each pixel that shapes of a mark cover, with how much of it
+    /// they cover, the color they have there, and the pixel's own color and wetness.
+    fn each(
+        &mut self,
+        mark: &Mark,
+        tool: &Tool,
+        shapes: &str,
+        mut change: impl FnMut(f32, [u8; 3], &mut [f32; 3], &mut f32),
+    ) -> Result<(), String> {
+        // Only the part of the picture that the mark can reach.
+        let reach = mark.path.control_box().inflate(tool.width, tool.width);
+        let span = |from: f64, to: f64, end: usize| {
+            let from = ((from * self.scale).floor().max(0.0) as usize).min(end);
+            from..((to * self.scale).ceil().max(0.0) as usize).min(end)
+        };
+        let columns = span(reach.x0, reach.x1, self.columns);
+        let rows = span(reach.y0, reach.y1, self.rows);
+        if shapes.is_empty() || columns.is_empty() || rows.is_empty() {
             return Ok(());
         }
         let [width, height] = self.size;
@@ -114,28 +171,25 @@ impl Sheet {
         let tree =
             usvg::Tree::from_str(&svg, &usvg::Options::default(), &usvg::Resolvers::default())
                 .map_err(|e| e.to_string())?;
-        let mut pixels = tiny_skia::Pixmap::new(self.columns as u32, self.rows as u32)
+        let mut pixels = tiny_skia::Pixmap::new(columns.len() as u32, rows.len() as u32)
             .ok_or("the picture has no size")?;
         let scale = self.scale as f32 * width as f32 / tree.size().width();
-        let transform = tiny_skia::Transform::from_scale(scale, scale);
+        let transform = tiny_skia::Transform::from_scale(scale, scale)
+            .post_translate(-(columns.start as f32), -(rows.start as f32));
         resvg::render(&tree, transform, &mut pixels.as_mut());
-        for ((over, color), wet) in pixels
-            .pixels()
-            .iter()
-            .zip(&mut self.colors)
-            .zip(&mut self.wet)
-        {
-            let covered = f32::from(over.alpha()) / 255.0;
-            if covered > 0.0 {
-                let over = over.demultiply();
-                let over = [over.red(), over.green(), over.blue()].map(linear);
-                for (color, over) in color.iter_mut().zip(over) {
-                    *color += (over - *color) * covered;
+        for (row, line) in rows.zip(pixels.pixels().chunks(columns.len())) {
+            for (column, over) in columns.clone().zip(line) {
+                if over.alpha() > 0 {
+                    let covered = f32::from(over.alpha()) / 255.0;
+                    let over = over.demultiply();
+                    let index = row * self.columns + column;
+                    change(
+                        covered,
+                        [over.red(), over.green(), over.blue()],
+                        &mut self.colors[index],
+                        &mut self.wet[index],
+                    );
                 }
-            }
-            // A see-through mark lays no paint.
-            if covered >= 0.5 {
-                *wet = 1.0;
             }
         }
         Ok(())
@@ -270,14 +324,16 @@ fn linear(byte: u8) -> f32 {
     }
 }
 
-/// Draws a mark as short pieces, each the outline the brush sweeps there.
-fn draw(svg: &mut String, mark: &Mark, [r, g, b]: [u8; 3], library: &Library) {
-    // See-through as a whole, or its pieces would darken one another.
-    let bare = mark.pigments.is_empty();
-    if bare {
-        write!(svg, "<g opacity=\"{SEE_THROUGH}\">").expect("writing to a string does not fail");
+fn blend(color: &mut [f32; 3], over: [f32; 3], share: f32) {
+    for (color, over) in color.iter_mut().zip(over) {
+        *color += (over - *color) * share;
     }
-    let tool = &library.tools[&mark.tool];
+}
+
+/// Draws a mark as short pieces, each the outline the brush sweeps there.
+/// `color` is given places from 0 to 1 along it.
+fn draw(mark: &Mark, tool: &Tool, color: impl Fn(f64) -> [u8; 3]) -> String {
+    let mut svg = String::new();
     let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
     let mut traveled = 0.0;
     for segment in mark.path.segments() {
@@ -295,6 +351,7 @@ fn draw(svg: &mut String, mark: &Mark, [r, g, b]: [u8; 3], library: &Library) {
             if pressure > 0.0 {
                 let (mut a, mut z) = (segment.eval(from), segment.eval(to));
                 let width = track_width(tool, pressure);
+                let [r, g, b] = color(position);
                 let cap = match tool.shape {
                     Shape::Round => "round",
                     Shape::Flat => {
@@ -318,7 +375,5 @@ fn draw(svg: &mut String, mark: &Mark, [r, g, b]: [u8; 3], library: &Library) {
         }
         traveled += long;
     }
-    if bare {
-        svg.push_str("</g>");
-    }
+    svg
 }

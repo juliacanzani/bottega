@@ -297,14 +297,46 @@ fn rides(tool: &Tool, pressure: f64) -> f64 {
 /// Share of its load that a tool still holds after a mark, near enough: how the
 /// brush is turned for it is not known here.
 pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
+    empty(mark, tool, &Route::new(mark, cell), cell, |_, _| ())
+}
+
+/// How thick a loaded brush lays its paint on average across its track: places along
+/// the mark from 0 to 1, in order, each with a thickness in meters.
+pub fn laid_along(mark: &Mark, tool: &Tool, cell: f64) -> Vec<(f64, f64)> {
     let route = Route::new(mark, cell);
+    let mut laid = Vec::new();
+    empty(mark, tool, &route, cell, |touch, given| {
+        let covered = track_width(tool, touch.pressure) * touch.distance;
+        let position = if route.length > 0.0 {
+            touch.traveled / route.length
+        } else {
+            0.0
+        };
+        laid.push((position, given * mark.load / covered));
+    });
+    laid
+}
+
+/// Empties a brush along a mark. Calls `gives` with each press and the share of the
+/// load it gives up, and returns the share left.
+fn empty(
+    mark: &Mark,
+    tool: &Tool,
+    route: &Route,
+    cell: f64,
+    mut gives: impl FnMut(&Touch, f64),
+) -> f64 {
     let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), 0, 0.0);
     let mut left = bundles.holds;
-    for touch in touches(&route, mark, tool, cell) {
+    for touch in touches(route, mark, tool, cell) {
+        let mut given = 0.0;
         for (bundle, held) in left.iter_mut().enumerate() {
             let released = 1.0 - (-touch.yielded * bundles.pace[bundle]).exp();
-            *held *= 1.0 - released * bundles.contact(bundle, 0.5, touch.pressure);
+            let gone = *held * released * bundles.contact(bundle, 0.5, touch.pressure);
+            *held -= gone;
+            given += gone;
         }
+        gives(&touch, given);
     }
     left.iter().sum()
 }

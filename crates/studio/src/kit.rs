@@ -118,27 +118,32 @@ pub fn numbered(tool: &str, count: u32) -> String {
     }
 }
 
-/// The color each mark really has, working forward from the brushes.
+/// What each mark is really made with, working forward from the brushes. Empty for
+/// one made with a clean brush and no paint.
 pub fn tinted(
     brushes: &mut Brushes,
     marks: &[Mark],
     cleanings: &[Cleaning],
     library: &Library,
     cell: f64,
-) -> Vec<[u8; 3]> {
+) -> Vec<Shares> {
     let mut cleanings = cleanings.iter().peekable();
-    let colors = marks.iter().enumerate().map(|(index, mark)| {
+    let paints = marks.iter().enumerate().map(|(index, mark)| {
         while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
             brushes.clean(cleaning);
         }
-        let paint = brushes.take(mark, &library.tools[&mark.tool], cell);
-        if paint.is_empty() {
-            NO_PAINT
-        } else {
-            library.mixture_color(&paint)
-        }
+        brushes.take(mark, &library.tools[&mark.tool], cell)
     });
-    colors.collect()
+    paints.collect()
+}
+
+/// The color of paint where it lies thick.
+pub fn color(paint: &Shares, library: &Library) -> [u8; 3] {
+    if paint.is_empty() {
+        NO_PAINT
+    } else {
+        library.mixture_color(paint)
+    }
 }
 
 /// One line on the brushes that are not clean.

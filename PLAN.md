@@ -867,8 +867,8 @@ As built in `configs/pigments/linseed-oil.toml` and `Canvas::can_move`.
   color of the oil.
 - **Left for the rest of setting:** paint with much oil should dry more slowly, and a solvent such as
   turpentine should evaporate. Neither exists yet.
-- **Known limit:** the preview and the color in the painting file show a mix as if it were thick, so a
-  glaze looks darker there than it will be.
+- **The preview** lays each stroke as thick as its brush will, over the canvas as it is, so glazes and
+  emptying brushes show what lies beneath (D107). The color in the painting file is still that of thick paint.
 
 After milestone 5, repeat the three prompts from milestone 3 and send Julia
 both sets side by side.
