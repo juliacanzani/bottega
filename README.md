@@ -36,7 +36,7 @@ and raking lights, the studio, a runner that lets an agent paint a prompt from
 start to finish, and a critic that lists what is wrong with the picture. Pigment
 colors are fitted to measured oil paints.
 
-Not built yet: thinning paint, and shine that changes as it dries. [PLAN.md](PLAN.md) has the
+Not built yet: shine that changes as it dries. [PLAN.md](PLAN.md) has the
 milestones and [DECISIONS.md](DECISIONS.md) records what was decided and why.
 
 ## Running it

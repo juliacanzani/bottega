@@ -113,6 +113,7 @@ Last updated 2027-01-01.
 | 103 | Changes to the physics are judged by whether real paint would do the same, not by whether earlier paintings still look as they did. | Julia |
 | 104 | After each mark, wet paint sinks level as far as it is too soft to hold its shape, and comes to rest at once. Each pigment has its own stiffness; a mixture lies between its pigments. From the tube, paint holds nearly all its brush marks, as real paint does. Mostly soft or very thick paint shows it. | Claude, from the research; most stiffnesses guessed |
 | 105 | How deep a brush sinks into wet paint follows from its pressure and the paint's stiffness, with each hair tip as a small flat plate. Painters give pressure from 0 to 1 for every brush, and the engine turns it into force from the hairs' width and length. A clean hog brush cuts furrows and leaves ridges at its sides. | Julia; amounts by eye |
+| 106 | Paint is thinned with linseed oil, an ingredient in a mix like any pigment. It is always at hand and is not one of the six tubes. It makes paint more transparent and softer, by a measured law. It came before `fill`. Slower drying of oily paint, and solvents that evaporate, wait for the rest of setting. | Julia, the order; Claude, the rest |
 
 ## Open
 
