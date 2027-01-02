@@ -65,10 +65,12 @@ No measurement was found of yield stress against time after shear for an
 artists' tube oil paint. The closest material with real recovery curves is
 carbon black in linseed oil varnish (a printing ink model).
 
-One lead is already in the existing note: Salvant Plisson et al. 2014 measured
-the elastic modulus of their oil paints after waits of 10, 100, 1000 and
-10,000 s following a fluidizing step, with the values only in a figure. That
-figure was not seen here: the open copy returned a bot-check page.
+Salvant Plisson et al. 2014 measured the elastic modulus of their oil paints
+after waits of 10, 100, 1000 and 10,000 s following a fluidizing step. That
+figure was not seen in this pass; it was read afterward from a supplied copy
+and its values (about 390 Pa rising to about 1,110 Pa) are in
+[yield-stress-and-leveling.md](yield-stress-and-leveling.md), section 1. It is
+a modulus, not a yield stress.
 
 ### 1.1 Amari & Watanabe 1981: creep after rest, carbon black in linseed oil
 
@@ -697,7 +699,8 @@ Values marked † were read by eye from a figure.
 ## Not found
 
 - Yield stress or viscosity against time after shear for artists' tube oil
-  paint. The Salvant Plisson figure noted under Gap 1 is the nearest lead.
+  paint. The Salvant Plisson modulus figure noted under Gap 1 is the nearest
+  measurement.
 - Recovery constants for an alkyd paint or plain linseed house paint.
 - A measured yield stress *during* recovery. The sources measure modulus,
   viscosity or overshoot instead.
@@ -722,7 +725,7 @@ No block was bypassed.
 
 | Work | What happened | What is known |
 |---|---|---|
-| Salvant Plisson et al. 2014, DOI 10.1016/j.colsurfa.2014.02.055 | open copy returned a bot-check page | already in the existing note; its waiting-time figure was not seen |
+| Salvant Plisson et al. 2014, DOI 10.1016/j.colsurfa.2014.02.055 | open copy returned a bot-check page | read afterward from a supplied copy; see the existing note |
 | Cohu & Magnin 1996, "The levelling of thixotropic coatings", *Prog. Org. Coat.* 28(2), 89–96, DOI 10.1016/0300-9440(95)00556-0 | blocked | a yield stress does not in itself prevent good leveling; the balance of recovery and leveling rates matters [secondary: search result text] |
 | Livescu, Roy & Schwartz 2011, "Leveling of thixotropic liquids", *J. Non-Newtonian Fluid Mech.* 166, 395–403, DOI 10.1016/j.jnnfm.2011.01.010 | paywalled | structure computed at every point in the film [secondary: search result text] |
 | Seeler et al. 2017, DOI 10.1007/s11998-017-9934-5 | paywalled | see 1.10 |

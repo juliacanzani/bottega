@@ -82,8 +82,9 @@ read, and a list of what was not found or not accessible.
   extraction. The brushmark yield-stress formula was checked against the
   paper's two worked examples (0.12 Pa and about 120 Pa) and reproduces both.
   The slump-shape formula was restored from its dimensions only.
-- No PDF figures or images were viewed for `agent-loop.md` or
-  `yield-stress-and-leveling.md`.
+- No PDF figures or images were viewed for `agent-loop.md`. For
+  `yield-stress-and-leveling.md`, three figures of one paper were viewed later
+  and read by eye; the file says which.
 
 ## Gaps remaining across all files
 
@@ -98,14 +99,16 @@ Fluid
   canvas height field.
 - Van Laerhoven and Van Reeth 2005: not accessible; secondary only.
 - Measured rheology of artists' oil paint: Salvant Plisson et al. 2014 (white
-  paints only, figures not viewed) and Ranquet's work on ultramarine and lead
+  paints only, three figures read by eye) and Ranquet's work on ultramarine and lead
   white (values mostly read from figures).
 - Weidner 2020 (leveling of a drying film): manuscript read in part; its
   yield stresses stop at about 0.04 Pa, far below the 4–540 Pa measured for
   artists' white oil paints.
 - Recovery of yield stress over time after shear in artists' oil paint: not
-  found. Nearest data are for carbon black in linseed varnish and for printing
-  inks; see `leveling-recovery-colors-and-methods.md`.
+  found. Nearest data are an elastic modulus against waiting time for white
+  oil paint (Salvant Plisson et al., read from a figure), and curves for
+  carbon black in linseed varnish and for printing inks; see
+  `leveling-recovery-colors-and-methods.md`.
 - Measured rheology of earth, cadmium, cobalt or phthalocyanine oil paints,
   and of pigmented oil paint thinned with solvent: not found.
 - A published solver joining a 2D height field, surface tension, a yield
