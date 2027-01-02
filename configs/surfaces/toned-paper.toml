@@ -1,0 +1,16 @@
+# The same laid paper in a gray buff, for a drawing with a white crayon as well as dark ones.
+color = "#b9ab92"
+tooth = 1.8e-5
+grain = 7.0e-4
+# As for drawing paper, but softer and thicker, by eye.
+gives = 0.8e-12
+yields = 6.0e6
+springs = 5.0e-5
+stiff = 4.5e6
+# Paper scatters light and does not mirror it.
+matte = true
+
+[laid]
+ribs = 900
+high = 3.0e-5
+chains = 2.54e-2 # watermarks "about an inch apart" (Cross, 1901)

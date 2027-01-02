@@ -77,8 +77,13 @@ impl Kit {
             return Err("a kit to draw with needs at least one pencil".to_owned());
         }
         let missing = |name: &&String| !library.pencils.contains_key(*name);
-        match self.pencils.iter().find(missing) {
-            Some(name) => Err(format!("there is no pencil named {name}")),
+        if let Some(name) = self.pencils.iter().find(missing) {
+            return Err(format!("there is no pencil named {name}"));
+        }
+        let mut pigments =
+            (self.pencils.iter()).flat_map(|name| library.pencils[name].lead.pigments.keys());
+        match pigments.find(|name| !library.pigments.contains_key(*name)) {
+            Some(name) => Err(format!("there is no pigment named {name}")),
             None => Ok(self),
         }
     }

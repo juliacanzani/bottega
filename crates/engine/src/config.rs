@@ -175,6 +175,8 @@ pub struct Surface {
     /// Size of its broadest bumps, in meters.
     #[serde(default)]
     pub grain: f64,
+    /// The ribs of laid paper, if it is that.
+    pub laid: Option<Laid>,
     /// How deep a pressure squeezes it, in meters for each pascal. 0 if it does not
     /// give.
     #[serde(default)]
@@ -192,6 +194,19 @@ pub struct Surface {
     /// does.
     #[serde(default)]
     pub matte: bool,
+}
+
+/// The ribs that the wires of the mold leave in laid paper: many fine ones across the sheet,
+/// and a few down it, where the wires were tied.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Laid {
+    /// Ribs to a meter down the sheet.
+    pub ribs: f64,
+    /// Their height from valley to crown, in meters.
+    pub high: f64,
+    /// Distance between the ribs that go down the sheet, in meters.
+    pub chains: f64,
 }
 
 impl Surface {
@@ -375,7 +390,10 @@ impl Library {
                 let pencil: Pencil = read(&name, toml)?;
                 check(&name, "hardness", pencil.hardness > 0.0)?;
                 check(&name, "point", pencil.point > 0.0)?;
-                check(&name, "core", pencil.core > 0.0)?;
+                check(&name, "core", pencil.core >= 0.0)?;
+                // A pencil or a crayon, and not both.
+                check(&name, "edge", pencil.edge >= 0.0)?;
+                check(&name, "edge", (pencil.core > 0.0) != (pencil.edge > 0.0))?;
                 check(&name, "lead", pencil.lead.holds())?;
                 self.pencils.insert(name, pencil);
             }
@@ -404,6 +422,11 @@ impl Library {
                 check(&name, "weft", surface.weft > 0.0 || !woven)?;
                 check(&name, "tooth", surface.tooth >= 0.0)?;
                 check(&name, "grain", surface.grain > 0.0 || surface.tooth == 0.0)?;
+                if let Some(laid) = &surface.laid {
+                    check(&name, "laid.ribs", laid.ribs > 0.0)?;
+                    check(&name, "laid.high", laid.high >= 0.0)?;
+                    check(&name, "laid.chains", laid.chains > 0.0)?;
+                }
                 check(&name, "gives", surface.gives >= 0.0)?;
                 check(&name, "springs", surface.springs >= 0.0)?;
                 check(

@@ -22,7 +22,7 @@ mod support;
 pub use brush::{Brushes, Held, Shares, full_load, same};
 pub use canvas::{Canvas, WORKED};
 pub use config::{
-    ConfigError, Film, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
+    ConfigError, Film, Kind, Laid, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
 };
 pub use contact::{Hold, Outline, contact_length, fade, farthest, track_width};
 pub use graphite::{Lead, Pencil};

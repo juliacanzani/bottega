@@ -136,6 +136,7 @@ Last updated 2027-01-02.
 | 126 | An eleventh tube: quinacridone purple (PV55), fitted like the others. Alizarin and ultramarine with white turn gray, and two painters missed a clear violet. | Julia agreed and supplied the measurements; the pigment from Claude |
 | 127 | A large flat brush, 25 mm wide, one in the kit. The instructions say that a flat is broadest across its edge and thinnest along it. | Julia agreed; the width from Claude |
 | 128 | A `fill` can have a curved outline, smooth through its points and sharp where one is given twice, as in a stroke. | Julia agreed; asked for by a painter |
+| 130 | Conté comes after the graphite pencils, as square crayons whose recipes name pigments from the shared list, on a rough laid paper. A painter's paper or canvas can be chosen with `--surface`. | Julia; the crayons' shape, the paper's ribs and `--surface` from Claude |
 
 ## Open
 
@@ -154,7 +155,7 @@ build are numbered in PLAN.md and move here once answered.
 - A quick wipe of a brush that leaves a trace of the old color, beside full cleaning
 - A public gallery
 - Media and supports beyond oil, graphite and watercolor
-- Several drawing papers to choose from, each with its own tooth, thickness and color (Julia)
+- More drawing papers to choose from than the three there are, each with its own tooth, thickness and color (Julia)
 - A scratch canvas with its own clock, for trying real paint
 - A rag that lifts wet paint, and a palette whose mixes drift into one another
 - Picking up a run whose harness died

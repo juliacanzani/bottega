@@ -1071,6 +1071,27 @@ give them for a group of strokes.
 Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to
 match, since nobody gives the angle at which a mark turns from dark to bright.
 
+**Conté and laid paper, as built (D130).** `--medium conte` gives a painter six square crayons, from
+`kits/conte.toml`, and a rough laid paper. `--surface` picks another paper, for any medium.
+
+- A crayon is a pencil whose lead is a square stick. It has a long `edge` in place of a sharpened `core`:
+  upright it draws with a worn corner, and leaned as far as it goes it lies on that edge.
+- Its recipe names pigments from `configs/pigments`, beside clay and gum (Julia agreed). Their color is the
+  paint's own, scaled so that ivory black is about as strong as soot is in a pencil.
+- Laid paper has fine ribs across the sheet and a broader one about every inch down it, where the wires of
+  the mold were tied. Ribs and tooth add to the height of the sheet, and the crayon catches on them as it
+  does on any tooth. Nothing else was needed for the broken strokes of Seurat's drawings.
+- The crayon is as soft as it takes for a firm stroke to fill the tooth as far as in the maker's charts, where a
+  broad band covers nearly nine tenths of the paper (Julia).
+- By eye: its recipes, its corner and edge, and how high the ribs are. Nobody seems
+  to have measured any of them. Found: the sticks are pigment, clay and a cellulose gum, the lines down the
+  sheet are about an inch apart, and Seurat cut his sheets in four.
+- The colors are by eye against the maker's charts that Julia found. Those differ among themselves, and
+  sanguine Medicis is a purple in one and an orange in the other, so it is left out. So are the grades
+  HB, B and 2B of black and white, since nothing says how they differ.
+- What touches is a bar with small round ends, so a broad band has crisp sides, as in the charts.
+- Not in it: crayons do not blunt, smudge or come off yet.
+
 **Embossing.** A firm pencil stroke presses a groove into the paper, with its graphite in it. How deep
 depends on pressure, so this is part of every stroke and not a technique of its own. A light stroke
 only skims the tops of the tooth and springs back; a heavy one leaves a groove for good, and hard

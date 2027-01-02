@@ -1,5 +1,6 @@
 //! What pencils leave on paper, and on paint.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -28,12 +29,16 @@ fn library() -> Library {
 
 /// A sheet 40 mm wide and 10 mm high.
 fn sheet(marks: &str) -> Result<Canvas, PerformError> {
+    sheet_of("drawing-paper", marks, &library())
+}
+
+fn sheet_of(paper: &str, marks: &str, library: &Library) -> Result<Canvas, PerformError> {
     let text = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:b=\"urn:bottega:painting:1\" \
-         viewBox=\"0 0 0.04 0.01\" b:engine=\"0\" b:support=\"drawing-paper\" b:medium=\"oil\" \
+         viewBox=\"0 0 0.04 0.01\" b:engine=\"0\" b:support=\"{paper}\" b:medium=\"oil\" \
          b:seed=\"3\" b:constraints=\"on\" b:cell=\"0.0001\">{marks}</svg>"
     );
-    perform(&parse(&text).unwrap(), &library())
+    perform(&parse(&text).unwrap(), library)
 }
 
 fn line(path: &str, pencil: &str, pressure: f64, more: &str) -> String {
@@ -92,8 +97,10 @@ fn leads_are_as_black_as_their_recipes_measured() {
             clay,
             carbon_black,
             wax,
+            pigments: BTreeMap::new(),
         };
-        (-lead.color()[1].log10(), lead.mirrors())
+        let none = BTreeMap::new();
+        (-lead.color(&none)[1].log10(), lead.mirrors(&none))
     };
     let plain = solid(0.88, 0.07, 0.0, 0.05);
     let matte = [
@@ -302,4 +309,106 @@ fn the_side_of_a_lead_lays_much_more_of_it_and_hardly_dents_the_paper() {
         .err()
         .unwrap();
     assert!(refused.to_string().contains("no edge"));
+}
+
+#[test]
+fn crayons_have_the_colors_of_their_pigments() {
+    let library = library();
+    let color = |name: &str| library.pencils[name].lead.color(&library.pigments);
+    let [black, white, sanguine, bistre] =
+        ["black", "white", "sanguine", "bistre"].map(|name| color(&format!("conte-{name}")));
+    assert!(black[1] < 0.05 && white[1] > 0.75, "{black:?} {white:?}");
+    for [r, g, b] in [sanguine, bistre] {
+        assert!(r > g && g > b, "{r} {g} {b}");
+    }
+    assert!(sanguine[0] > 2.0 * sanguine[1] && sanguine[0] > 1.5 * bistre[0]);
+
+    // A pigment that is not there, and a stick that is both or neither.
+    let mut library = library;
+    library.pigments.remove("burnt-sienna");
+    let refused = sheet_of(
+        "laid-paper",
+        &line(ALONG, "conte-sanguine", 0.5, ""),
+        &library,
+    );
+    let said = refused.err().unwrap().to_string();
+    assert!(said.contains("burnt-sienna"), "{said}");
+    for ends in ["", "core = 2e-3\nedge = 2e-2"] {
+        let odd = format!(
+            "hardness = 1e7\npoint = 1e-3\n{ends}\n[lead]\nclay = 1\nwax = 1\ngraphite = 1"
+        );
+        assert!(library.add(Kind::Pencil, "odd", &odd).is_err(), "{ends}");
+    }
+}
+
+#[test]
+fn a_crayon_lies_down_on_its_long_edge() {
+    let library = library();
+    let crayon = &library.pencils["conte-black"];
+    let broad = |tilt: f64| {
+        let hold = Hold {
+            tilt: tilt.to_radians(),
+            toward: 90_f64.to_radians(),
+            turned: 0.0,
+        };
+        2.0 * crayon.touches(&hold).across
+    };
+    let widths = [0.0, 60.0, 70.0, 80.0].map(broad);
+    assert!(widths.is_sorted_by(|a, b| a < b), "{widths:?}");
+    assert!((widths[0] - crayon.point).abs() < 1e-9);
+    assert!((widths[3] - crayon.edge).abs() < 1e-9, "{widths:?}");
+}
+
+#[test]
+fn a_light_crayon_catches_on_the_ribs_of_laid_paper() {
+    let library = library();
+    let drawn = |paper: &str, pressure: f64| {
+        let side = format!("{RULED} b:tilt=\"0 80\" b:lean=\"0 90\"");
+        sheet_of(
+            paper,
+            &line(ALONG, "conte-black", pressure, &side),
+            &library,
+        )
+        .unwrap()
+    };
+    // How much more the rows of a stroke differ than the columns do.
+    let striped = |canvas: &Canvas| {
+        let covered = |row: usize, column: usize| f64::from(canvas.covered(row * 400 + column));
+        let spread = |values: Vec<f64>| {
+            let middle = mean(values.iter().copied());
+            mean(values.iter().map(|v| (v - middle).powi(2))).sqrt()
+        };
+        let rows = (35..65).map(|row| mean((60..100).map(|column| covered(row, column))));
+        let columns = (60..100).map(|column| mean((35..65).map(|row| covered(row, column))));
+        spread(rows.collect()) / spread(columns.collect())
+    };
+    let (laid, plain) = (
+        striped(&drawn("laid-paper", 0.22)),
+        striped(&drawn("drawing-paper", 0.22)),
+    );
+    assert!(laid > 1.5 * plain, "{laid} {plain}");
+    let middle = |canvas: &Canvas| mean(cells(40..60).map(|at| f64::from(canvas.covered(at))));
+    let (light, firm) = (
+        middle(&drawn("laid-paper", 0.2)),
+        middle(&drawn("laid-paper", 1.0)),
+    );
+    assert!(light < 0.6 && firm > light + 0.2, "{light} {firm}");
+}
+
+#[test]
+fn a_band_of_crayon_is_as_dark_at_its_sides_as_in_the_middle() {
+    let library = library();
+    // The stick goes down the sheet and lies across it.
+    let down = "M 0.02 0.001 V 0.009";
+    let side = format!("{RULED} b:tilt=\"0 80\" b:lean=\"0 0\"");
+    let mark = line(down, "conte-black", 0.6, &side);
+    let canvas = sheet_of("drawing-paper", &mark, &library).unwrap();
+    let covered = |columns: std::ops::Range<usize>| {
+        let cells = (30..70).flat_map(|row| columns.clone().map(move |c| row * 400 + c));
+        mean(cells.map(|at| f64::from(canvas.covered(at))))
+    };
+    // The edge ends at 75, and its corner is round for 0.75 mm.
+    let (middle, rim, outside) = (covered(150..250), covered(90..100), covered(60..70));
+    assert!(rim > 0.8 * middle && middle > 0.2, "{rim} {middle}");
+    assert!(outside < 0.01, "{outside}");
 }

@@ -49,7 +49,7 @@ pub fn flat(
     let mut carried: BTreeMap<(String, u32), Loose> = carried.collect();
     for (mark, paint) in marks {
         if let Some(pencil) = library.pencils.get(&mark.tool) {
-            sheet.pencil(mark, pencil)?;
+            sheet.pencil(mark, pencil, pencil.lead.color(&library.pigments))?;
             continue;
         }
         let tool = &library.tools[&mark.tool];
@@ -201,7 +201,7 @@ impl Sheet {
     }
 
     /// Draws a line of a pencil, as dark as it will be without the tooth of the paper.
-    fn pencil(&mut self, mark: &Mark, pencil: &Pencil) -> Result<(), String> {
+    fn pencil(&mut self, mark: &Mark, pencil: &Pencil, lead: [f32; 3]) -> Result<(), String> {
         let touches =
             |position, along| pencil.touches(&Hold::at(mark.lean.as_ref(), None, position, along));
         let tip = |position, along| match mark.lean {
@@ -220,7 +220,7 @@ impl Sheet {
             &shapes,
             |covered, [gray, ..], color, _, _| {
                 let covers = f64::from(gray) / 255.0;
-                blend(color, pencil.shade(covers, *color), covered);
+                blend(color, Pencil::shade(covers, lead, *color), covered);
             },
         )
     }
