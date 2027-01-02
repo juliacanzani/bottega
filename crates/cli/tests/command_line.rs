@@ -81,6 +81,51 @@ fn a_light_changes_the_picture_and_not_the_painting() {
 }
 
 #[test]
+fn marbling_can_replay_a_brush_score_without_editing_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("score.svg");
+    let file = path.to_str().unwrap();
+    let source = fs::read_to_string(repository().join("examples/one-stroke.svg")).unwrap();
+    // Keep the test small but use a real pressure curve and cubic path.
+    let source = source.replace("0.0001\"", "0.0005\"");
+    fs::write(file, &source).unwrap();
+    let render = |options: &[&str]| {
+        let mut args = vec![
+            "render",
+            file,
+            "--region",
+            "10,10,140,80",
+            "--longest",
+            "140",
+        ];
+        args.extend(options);
+        let result = bottega(&args);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(String::from_utf8_lossy(&result.stdout).contains("140 x 80 pixels"));
+        fs::read(path.with_extension("png")).unwrap()
+    };
+    let first = render(&["--medium", "marbling"]);
+    assert_eq!(fs::read_to_string(file).unwrap(), source);
+    let refused = bottega(&["render", file, "--medium", "marbling", "--out", file]);
+    assert!(!refused.status.success());
+    assert_eq!(fs::read_to_string(file).unwrap(), source);
+
+    let explicit = source.replace(r#"b:medium="oil""#, r#"b:medium="marbling""#);
+    fs::write(file, explicit).unwrap();
+    assert!(first == render(&[]));
+    assert!(first != render(&["--light", "raking"]));
+    assert!(
+        bottega(&["validate", "examples/nonpareil.svg"])
+            .status
+            .success()
+    );
+}
+
+#[test]
 fn a_performer_that_does_not_exist_is_refused() {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("odd.svg");

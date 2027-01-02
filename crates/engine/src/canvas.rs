@@ -3,7 +3,7 @@
 use kurbo::Rect;
 use rayon::prelude::*;
 
-use crate::config::{Medium, Pigment, Surface};
+use crate::config::{Layers, Pigment, Surface};
 use crate::graphite::{Layer, seen};
 use crate::optics::{Band, Optics};
 use crate::support::support;
@@ -65,7 +65,7 @@ pub struct Canvas {
     /// When each film was laid, in seconds on the paint clock, in that order.
     laid_at: Vec<f32>,
     /// What decides how paint dries, if it does.
-    drying: Option<Medium>,
+    drying: Option<Layers>,
     /// K and S of each pigment, per meter.
     optics: Vec<Optics>,
     /// Natural logarithm of each pigment's yield stress in pascals. None for a liquid.
@@ -90,7 +90,7 @@ impl Canvas {
         (columns, rows): (usize, usize),
         cell: f64,
         surface: &Surface,
-        medium: &Medium,
+        medium: &Layers,
         dries: bool,
         seed: u64,
     ) -> Self {
@@ -643,7 +643,10 @@ mod tests {
         add(&mut library, Kind::Surface, "smooth", smooth);
         let red = "masstone = \"#c02020\"\nscattering = [1e4, 1e4, 1e4]\nyield_stress = 50";
         add(&mut library, Kind::Pigment, "red", red);
-        let (surface, medium) = (&library.surfaces["smooth"], &library.media["oil"]);
+        let surface = &library.surfaces["smooth"];
+        let crate::Model::Layers(medium) = &library.media["oil"].model else {
+            unreachable!()
+        };
         let weeks = 2.0e6;
         // Too thin to be kept as a film of its own, just thick enough, and plain.
         for trace in [0.5 * SPLIT, 2.0 * SPLIT, 5.0e-5] {

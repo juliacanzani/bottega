@@ -486,7 +486,9 @@ mod tests {
         library.add(Kind::Medium, "oil", oil).unwrap();
         let smooth = "color = \"#ffffff\"\nwarp = 1000\nweft = 1000\nrelief = 0\nirregularity = 0";
         library.add(Kind::Surface, "smooth", smooth).unwrap();
-        let mut medium = library.media["oil"].clone();
+        let crate::Model::Layers(mut medium) = library.media["oil"].model.clone() else {
+            unreachable!()
+        };
         // What the source of the numbers took.
         medium.surface_tension = 0.025;
         let surface = &library.surfaces["smooth"];

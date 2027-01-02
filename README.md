@@ -46,11 +46,21 @@ Needs [Rust](https://rustup.rs); `rust-toolchain.toml` picks the version.
 ```sh
 cargo run --release -- render examples/one-stroke.svg --out one-stroke.png
 cargo run --release -- render examples/pencils.svg --out pencils.png
+cargo run --release -- render examples/nonpareil.svg --out nonpareil.png
 cargo run --release -- validate examples/one-stroke.svg
 cargo test --workspace
 ```
 
 Add `--light raking` to see the relief under a low light.
+
+For [paper marbling](docs/painting-file.md#marbling), a loaded brush drops
+ink onto a bath. An empty one can pull a tip, rake or comb through it.
+Try the same brush marks in a different medium without editing the SVG.
+
+```sh
+cargo run --release -- render examples/one-stroke.svg --medium marbling --out ink.png
+cargo run --release -- run "A bookbinder's endpaper" --turns 30 --medium marbling
+```
 
 To have an agent paint:
 

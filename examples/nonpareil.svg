@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:b="urn:bottega:painting:1" viewBox="0 0 0.1344 0.0896"
+  b:engine="0.19.2" b:support="drawing-paper" b:medium="marbling" b:seed="1893" b:constraints="on" b:cell="0.000064"
+  fill="none" stroke-linecap="round">
+  <rect width="0.1344" height="0.0896" fill="#f3e8cf"/>
+  <!-- Float a red ground, then twenty groups of seven drops. -->
+  <path d="M0.0672 0.0448h0" stroke="#882930" stroke-width="0.178" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="7.1206e-06" b:pressure="0 1" b:start="0"/>
+  <path d="M0.05028 0.054889h0" stroke="#c44732" stroke-width="0.015752" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="5.5761e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.048937 0.054531h0" stroke="#51222d" stroke-width="0.014373" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="4.643e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.049304 0.052631h0" stroke="#d26a41" stroke-width="0.012421" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="3.4673e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.050954 0.052963h0" stroke="#eaac37" stroke-width="0.010911" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="2.6756e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.052647 0.053493h0" stroke="#c44732" stroke-width="0.016913" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="6.4288e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.052531 0.053768h0" stroke="#476062" stroke-width="0.0129" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="3.7398e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.052713 0.055028h0" stroke="#b8472d" stroke-width="0.010734" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="2.5895e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014323 0.059482h0" stroke="#97322f" stroke-width="0.012126" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="3.3044e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.015511 0.057805h0" stroke="#476062" stroke-width="0.01859" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="7.767e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014289 0.057047h0" stroke="#d26a41" stroke-width="0.012047" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="3.2617e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.0154 0.056531h0" stroke="#882930" stroke-width="0.019781" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="8.7935e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.015815 0.058529h0" stroke="#f2ce7a" stroke-width="0.015383" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="5.3184e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.015362 0.058659h0" stroke="#b37229" stroke-width="0.015853" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="5.648e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.017688 0.056925h0" stroke="#ad4829" stroke-width="0.011616" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="3.0322e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.10011 0.03927h0" stroke="#97322f" stroke-width="0.016926" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="6.4382e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.100132 0.040961h0" stroke="#476062" stroke-width="0.021099" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="1.0005e-07" b:pressure="0 1" b:start="0"/>
+  <path d="M0.098272 0.040234h0" stroke="#d26a41" stroke-width="0.019818" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="8.827e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.100123 0.040601h0" stroke="#882930" stroke-width="0.020477" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="9.4231e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.102469 0.039649h0" stroke="#f2ce7a" stroke-width="0.010619" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="2.534e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.102074 0.04158h0" stroke="#b37229" stroke-width="0.010402" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="2.4319e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.100534 0.040017h0" stroke="#ad4829" stroke-width="0.009608" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="2.0747e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014503 0.078281h0" stroke="#49293a" stroke-width="0.0134" b:tool="round-hog" b:pigments="alizarin-crimson 2, ultramarine 1, ivory-black 1" b:load="4.0356e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.012662 0.078349h0" stroke="#d89029" stroke-width="0.019539" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="8.5801e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.011015 0.080086h0" stroke="#882930" stroke-width="0.013922" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="4.356e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.01171 0.081503h0" stroke="#476062" stroke-width="0.012341" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="3.4228e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.013852 0.083063h0" stroke="#b8472d" stroke-width="0.013248" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="3.9445e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.013368 0.084257h0" stroke="#f2ce7a" stroke-width="0.013661" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="4.1944e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.012928 0.081937h0" stroke="#97322f" stroke-width="0.01177" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="3.1132e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.049863 0.030288h0" stroke="#49293a" stroke-width="0.018319" b:tool="round-hog" b:pigments="alizarin-crimson 2, ultramarine 1, ivory-black 1" b:load="7.5418e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.050985 0.031958h0" stroke="#d89029" stroke-width="0.02191" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="1.0789e-07" b:pressure="0 1" b:start="0"/>
+  <path d="M0.052381 0.033121h0" stroke="#882930" stroke-width="0.020863" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="9.7824e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.054719 0.032461h0" stroke="#476062" stroke-width="0.013463" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="4.0735e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.056978 0.034218h0" stroke="#b8472d" stroke-width="0.012866" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="3.7201e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.055311 0.035807h0" stroke="#f2ce7a" stroke-width="0.011811" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="3.1353e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.05732 0.03414h0" stroke="#97322f" stroke-width="0.012482" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="3.5012e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.063554 0.082059h0" stroke="#49293a" stroke-width="0.016095" b:tool="round-hog" b:pigments="alizarin-crimson 2, ultramarine 1, ivory-black 1" b:load="5.8222e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.06583 0.080461h0" stroke="#d89029" stroke-width="0.013274" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="3.9597e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.064009 0.080855h0" stroke="#882930" stroke-width="0.016795" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="6.3394e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.063726 0.080866h0" stroke="#476062" stroke-width="0.012235" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="3.3643e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.062637 0.080549h0" stroke="#b8472d" stroke-width="0.017622" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="6.9788e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.061029 0.078453h0" stroke="#f2ce7a" stroke-width="0.017412" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="6.8136e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.06027 0.07718h0" stroke="#97322f" stroke-width="0.014702" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="4.8575e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.123512 0.058966h0" stroke="#51222d" stroke-width="0.020592" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="9.5292e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124279 0.057778h0" stroke="#eaac37" stroke-width="0.018889" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="8.0185e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.123444 0.0569h0" stroke="#ad4829" stroke-width="0.020593" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="9.5306e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124842 0.05518h0" stroke="#6f847e" stroke-width="0.018823" b:tool="round-hog" b:pigments="phthalo-blue 1, ultramarine 1, titanium-white 3, burnt-umber 1" b:load="7.9623e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.126262 0.053557h0" stroke="#97322f" stroke-width="0.015163" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="5.167e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.125545 0.053501h0" stroke="#d89029" stroke-width="0.012373" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="3.4405e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.127023 0.051708h0" stroke="#d26a41" stroke-width="0.012014" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="3.2436e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.087687 0.061937h0" stroke="#49293a" stroke-width="0.015755" b:tool="round-hog" b:pigments="alizarin-crimson 2, ultramarine 1, ivory-black 1" b:load="5.5785e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.08671 0.061019h0" stroke="#d89029" stroke-width="0.014245" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="4.5604e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.086937 0.060364h0" stroke="#882930" stroke-width="0.0196" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="8.6333e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.085848 0.060267h0" stroke="#476062" stroke-width="0.010914" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="2.677e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.084254 0.059359h0" stroke="#b8472d" stroke-width="0.019095" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="8.1946e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.084722 0.058316h0" stroke="#f2ce7a" stroke-width="0.011145" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="2.7915e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.083432 0.057892h0" stroke="#97322f" stroke-width="0.010029" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="2.2603e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.089305 0.0765h0" stroke="#97322f" stroke-width="0.013476" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="4.0815e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.090638 0.074464h0" stroke="#476062" stroke-width="0.019363" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="8.4256e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.0883 0.074892h0" stroke="#d26a41" stroke-width="0.017237" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="6.6776e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.089258 0.076282h0" stroke="#882930" stroke-width="0.019068" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="8.1713e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.086878 0.076233h0" stroke="#f2ce7a" stroke-width="0.019072" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="8.1745e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.087411 0.073925h0" stroke="#b37229" stroke-width="0.017379" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="6.7877e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.086986 0.075066h0" stroke="#ad4829" stroke-width="0.016552" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="6.1569e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.094454 0.012664h0" stroke="#d89029" stroke-width="0.022086" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="1.0962e-07" b:pressure="0 1" b:start="0"/>
+  <path d="M0.09553 0.01332h0" stroke="#c44732" stroke-width="0.01371" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="4.2243e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.096514 0.015635h0" stroke="#6f847e" stroke-width="0.018025" b:tool="round-hog" b:pigments="phthalo-blue 1, ultramarine 1, titanium-white 3, burnt-umber 1" b:load="7.3016e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.098355 0.01445h0" stroke="#c44732" stroke-width="0.017815" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="7.133e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.100591 0.012507h0" stroke="#b37229" stroke-width="0.018787" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="7.9319e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.100358 0.010888h0" stroke="#eaac37" stroke-width="0.015562" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="5.4427e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.099079 0.009623h0" stroke="#51222d" stroke-width="0.014226" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="4.5484e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.046474 0.014999h0" stroke="#97322f" stroke-width="0.018403" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="7.6116e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.048276 0.017139h0" stroke="#476062" stroke-width="0.016116" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="5.8374e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.046086 0.018521h0" stroke="#d26a41" stroke-width="0.020489" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="9.4349e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.047609 0.018501h0" stroke="#882930" stroke-width="0.013924" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="4.3573e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.04752 0.016704h0" stroke="#f2ce7a" stroke-width="0.012687" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="3.6172e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.046436 0.017938h0" stroke="#b37229" stroke-width="0.016459" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="6.0882e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.045182 0.016853h0" stroke="#ad4829" stroke-width="0.013328" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="3.9924e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.01497 0.018916h0" stroke="#51222d" stroke-width="0.015722" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="5.5549e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.012958 0.017934h0" stroke="#eaac37" stroke-width="0.017162" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="6.6193e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014533 0.018858h0" stroke="#ad4829" stroke-width="0.013767" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="4.2597e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.016927 0.019661h0" stroke="#6f847e" stroke-width="0.013871" b:tool="round-hog" b:pigments="phthalo-blue 1, ultramarine 1, titanium-white 3, burnt-umber 1" b:load="4.3238e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.018032 0.020153h0" stroke="#97322f" stroke-width="0.016226" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="5.9172e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.0196 0.020981h0" stroke="#d89029" stroke-width="0.01735" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="6.7653e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.021547 0.0199h0" stroke="#d26a41" stroke-width="0.017146" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="6.6067e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.1212 0.005133h0" stroke="#97322f" stroke-width="0.019239" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="8.3183e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.120448 0.006427h0" stroke="#476062" stroke-width="0.017562" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="6.9315e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.122321 0.006975h0" stroke="#d26a41" stroke-width="0.015248" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="5.225e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.12281 0.005168h0" stroke="#882930" stroke-width="0.018507" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="7.6978e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.120458 0.00485h0" stroke="#f2ce7a" stroke-width="0.019794" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="8.8052e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.121409 0.006614h0" stroke="#b37229" stroke-width="0.016989" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="6.4864e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.119908 0.008739h0" stroke="#ad4829" stroke-width="0.010548" b:tool="round-hog" b:pigments="burnt-sienna 1" b:load="2.5005e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124046 0.077255h0" stroke="#476062" stroke-width="0.013644" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="4.184e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.121673 0.07729h0" stroke="#d26a41" stroke-width="0.021767" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="1.0648e-07" b:pressure="0 1" b:start="0"/>
+  <path d="M0.122072 0.078017h0" stroke="#882930" stroke-width="0.020818" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="9.7403e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.123119 0.076016h0" stroke="#eaac37" stroke-width="0.013654" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="4.1897e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124079 0.077217h0" stroke="#97322f" stroke-width="0.018158" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="7.4102e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.125085 0.079487h0" stroke="#22212a" stroke-width="0.014811" b:tool="round-hog" b:pigments="ivory-black 1" b:load="4.9298e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.126039 0.08054h0" stroke="#d89029" stroke-width="0.013069" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="3.8386e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.070838 0.057254h0" stroke="#c44732" stroke-width="0.02074" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="9.667e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069462 0.0593h0" stroke="#51222d" stroke-width="0.017942" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="7.2347e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069619 0.05945h0" stroke="#d26a41" stroke-width="0.016131" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="5.8482e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.067827 0.060132h0" stroke="#eaac37" stroke-width="0.014814" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="4.9317e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.067296 0.061498h0" stroke="#c44732" stroke-width="0.013743" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="4.2443e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.067848 0.06159h0" stroke="#476062" stroke-width="0.016538" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="6.1467e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069195 0.062705h0" stroke="#b8472d" stroke-width="0.0123" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="3.3999e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.066633 0.03434h0" stroke="#d89029" stroke-width="0.02139" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="1.0283e-07" b:pressure="0 1" b:start="0"/>
+  <path d="M0.06834 0.036726h0" stroke="#c44732" stroke-width="0.016519" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="6.1323e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.068428 0.038787h0" stroke="#6f847e" stroke-width="0.017494" b:tool="round-hog" b:pigments="phthalo-blue 1, ultramarine 1, titanium-white 3, burnt-umber 1" b:load="6.8776e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.070003 0.040953h0" stroke="#c44732" stroke-width="0.016229" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="5.919e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069044 0.041707h0" stroke="#b37229" stroke-width="0.011842" b:tool="round-hog" b:pigments="yellow-ochre 3, burnt-umber 1" b:load="3.1513e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.070925 0.041113h0" stroke="#eaac37" stroke-width="0.015791" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="5.6042e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069336 0.041525h0" stroke="#51222d" stroke-width="0.017732" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="7.0659e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014558 0.030612h0" stroke="#49293a" stroke-width="0.013949" b:tool="round-hog" b:pigments="alizarin-crimson 2, ultramarine 1, ivory-black 1" b:load="4.3727e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.013536 0.031h0" stroke="#d89029" stroke-width="0.016489" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="6.1106e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.012933 0.031004h0" stroke="#882930" stroke-width="0.020353" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="9.3093e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014857 0.032317h0" stroke="#476062" stroke-width="0.014036" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="4.4277e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.014024 0.032941h0" stroke="#b8472d" stroke-width="0.013792" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="4.2748e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.015503 0.032513h0" stroke="#f2ce7a" stroke-width="0.013318" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="3.9865e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.017126 0.032779h0" stroke="#97322f" stroke-width="0.009586" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="2.0653e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.036044 0.075173h0" stroke="#c44732" stroke-width="0.016438" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="6.0728e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.037355 0.076374h0" stroke="#51222d" stroke-width="0.011673" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="3.0621e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.035505 0.074268h0" stroke="#d26a41" stroke-width="0.016764" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="6.3158e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.034655 0.074698h0" stroke="#eaac37" stroke-width="0.017233" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="6.6739e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.03694 0.074553h0" stroke="#c44732" stroke-width="0.013668" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="4.1982e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.035034 0.074063h0" stroke="#476062" stroke-width="0.015266" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="5.2376e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.035506 0.073711h0" stroke="#b8472d" stroke-width="0.010081" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="2.2839e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.070482 0.008487h0" stroke="#49293a" stroke-width="0.019227" b:tool="round-hog" b:pigments="alizarin-crimson 2, ultramarine 1, ivory-black 1" b:load="8.3078e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069143 0.006863h0" stroke="#d89029" stroke-width="0.015886" b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="5.6718e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.067227 0.005946h0" stroke="#882930" stroke-width="0.02081" b:tool="round-hog" b:pigments="alizarin-crimson 3, cadmium-red 1" b:load="9.7325e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069378 0.006008h0" stroke="#476062" stroke-width="0.013656" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="4.191e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.070901 0.004761h0" stroke="#b8472d" stroke-width="0.015929" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="5.7022e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.070379 0.005738h0" stroke="#f2ce7a" stroke-width="0.011177" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 1, titanium-white 3" b:load="2.8074e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.069093 0.007659h0" stroke="#97322f" stroke-width="0.012921" b:tool="round-hog" b:pigments="cadmium-red 2, alizarin-crimson 3, burnt-sienna 1" b:load="3.7522e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.120739 0.036737h0" stroke="#c44732" stroke-width="0.014225" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="4.5474e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.122663 0.038412h0" stroke="#51222d" stroke-width="0.019548" b:tool="round-hog" b:pigments="alizarin-crimson 2, ivory-black 1" b:load="8.5876e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124008 0.038111h0" stroke="#d26a41" stroke-width="0.019574" b:tool="round-hog" b:pigments="cadmium-red 3, yellow-ochre 1, titanium-white 1" b:load="8.6106e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124209 0.036687h0" stroke="#eaac37" stroke-width="0.016896" b:tool="round-hog" b:pigments="yellow-ochre 1, cadmium-yellow 2" b:load="6.4158e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.124587 0.034566h0" stroke="#c44732" stroke-width="0.015252" b:tool="round-hog" b:pigments="cadmium-red 1" b:load="5.2282e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.123961 0.035757h0" stroke="#476062" stroke-width="0.013881" b:tool="round-hog" b:pigments="ultramarine 1, burnt-umber 1, phthalo-blue 1, titanium-white 1" b:load="4.33e-08" b:pressure="0 1" b:start="0"/>
+  <path d="M0.122675 0.034221h0" stroke="#b8472d" stroke-width="0.014958" b:tool="round-hog" b:pigments="cadmium-red 1, burnt-sienna 1" b:load="5.0284e-08" b:pressure="0 1" b:start="0"/>
+
+  <!-- Four passes of the peg rake, alternating directions. -->
+  <path d="M0.007 0.0 C0.01267 0.016128 0.0117 0.03136 0.01666 0.048384 S0.02382 0.074368 0.026 0.0896" stroke="#45332f" stroke-width="0.0005" stroke-opacity=".3" b:tool="large-soft-blender" b:load="0" b:pressure="0 0.49" b:start="0"/>
+  <path d="M0.0119 0.0896 C0.01865 0.073472 0.01617 0.05824 0.02186 0.041216 S0.02997 0.015232 0.0319 0.0" stroke="#45332f" stroke-width="0.0005" stroke-opacity=".3" b:tool="large-soft-blender" b:load="0" b:pressure="0 0.53" b:start="0"/>
+  <path d="M0.021 0.0 C0.02367 0.016128 0.01818 0.03136 0.0197 0.048384 S0.0215 0.074368 0.02 0.0896" stroke="#45332f" stroke-width="0.0005" stroke-opacity=".3" b:tool="large-soft-blender" b:load="0" b:pressure="0 0.32" b:start="0"/>
+  <path d="M0.0455 0.0896 C0.04775 0.073472 0.04355 0.05824 0.0449 0.041216 S0.04655 0.015232 0.0455 0.0" stroke="#45332f" stroke-width="0.0005" stroke-opacity=".3" b:tool="large-soft-blender" b:load="0" b:pressure="0 0.36" b:start="0"/>
+
+  <!-- A fine comb across the bands draws the scallops. -->
+  <path d="M0.0 0.013 C0.024192 0.00928 0.04704 0.002056 0.072576 -0.002472 S0.111552 -0.009624 0.1344 -0.015" stroke="#45332f" stroke-width="0.0005" stroke-opacity=".3" b:tool="flat-hog" b:load="0" b:pressure="0 0.041" b:start="0"/>
+</svg>

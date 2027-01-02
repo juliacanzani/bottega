@@ -7,6 +7,9 @@ plan and no recommendations.
 A separate [brushstroke reference study](stroke-reference/README.md) compares
 filmed marks with Bottega renders and recommends changes to the simulator.
 
+The [paper marbling study](paper-marbling.md) connects published models
+of fluid motion to bookbinding practice and the Nonpareil score.
+
 ## Files
 
 | File | Covers | Words |

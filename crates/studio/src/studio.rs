@@ -281,7 +281,7 @@ impl Studio {
         if self.draws() { "drawing" } else { "painting" }
     }
 
-    /// The canvas in flat colors with a passage drawn over it, which is not kept.
+    /// A preview of a passage without committing it.
     pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
         // Kept first, so that one bad stroke does not mean writing it all again.
@@ -290,31 +290,22 @@ impl Studio {
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
         let picture = self.performer.draft(&draft.marks, self.clock, LONGEST)?;
-        if self.draws() {
-            let caption = format!(
-                "Flat preview: the sheet as it is now, without light or relief, with the draft on \
-                 top. Lines are where they will land and about as dark. The tooth of the paper, \
-                 which breaks up light lines, is not shown. Nothing was drawn. {}\nIts groups, 0 to \
-                 {last}, can be used again by number, as in {{\"previewed\": [0]}}.{tidied}",
-                self.scale(&picture, self.header.width * 1e3)
-            );
-            return Ok((picture, caption));
-        }
         let caption = format!(
-            "Flat preview: the canvas as it is now, without light or relief, with the draft on \
-             top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
-             beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
-             is still wet, about as much as it will blend, and drags it onto what is dry. Other strokes without paint are \
-             see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
-             again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
+            "{} {}\nIts groups, 0 to {last}, can be used again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
+            self.performer.draft_description(),
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,
             match self.kit {
-                Some(_) => format!(
+                Some(_) if !self.draws() => format!(
                     "\nIf you paint this: {}",
-                    kit::state(&draft.brushes, &draft.mixes, self.library)
+                    kit::state(
+                        &draft.brushes,
+                        &draft.mixes,
+                        self.library,
+                        &self.library.media[&self.header.medium]
+                    )
                 ),
-                None => String::new(),
+                _ => String::new(),
             },
         );
         Ok((picture, caption))
@@ -338,7 +329,7 @@ impl Studio {
                 .collect();
             let swatch = self.performer.swatch(&pigments);
             list.push_str(&format!(
-                "\n{}. {name}: {} thick; thin, {} over the bare canvas and {} over black",
+                "\n{}. {name}: {} at full strength, {} over the bare ground and {} over black",
                 index + 1,
                 kit::hex(swatch.thick),
                 kit::hex(swatch.over_light),
@@ -347,9 +338,9 @@ impl Studio {
             swatches.push(swatch);
         }
         let caption = format!(
-            "Your mixes, numbered in rows of {} from the top left. In each, the upper part is thick paint. \
-             The lower part is a very thin film, as a nearly empty brush leaves: on the left over the \
-             bare canvas, on the right over black. Nothing was painted or kept.{list}{}",
+            "Your mixes, numbered in rows of {} from the top left. The top of each swatch shows \
+             the mix at full strength. Below it you can see a lighter application over the bare \
+             ground on the left and over black on the right. Nothing was painted or kept.{list}{}",
             view::ACROSS,
             if empty > 0 { LEFT_OUT } else { "" }
         );
@@ -505,8 +496,10 @@ impl Studio {
         let colors = paints.iter().zip(&marks).map(|(paint, (mark, preview))| {
             if library.pencils.contains_key(&mark.tool) {
                 preview.color
+            } else if paint.is_empty() {
+                crate::passage::NO_PAINT
             } else {
-                kit::color(paint, library)
+                library.media[&header.medium].mixture_color(paint, library)
             }
         });
         let colors: Vec<_> = colors.collect();
@@ -555,7 +548,15 @@ impl Studio {
     /// A line on the brushes, if they are ever dirty.
     fn state(&self, brushes: &Brushes) -> String {
         match self.kit {
-            Some(_) => format!("\n{}", kit::state(brushes, &self.mixes, self.library)),
+            Some(_) => format!(
+                "\n{}",
+                kit::state(
+                    brushes,
+                    &self.mixes,
+                    self.library,
+                    &self.library.media[&self.header.medium]
+                )
+            ),
             None => String::new(),
         }
     }

@@ -209,6 +209,7 @@ pub fn run(order: &Order) -> Result<()> {
         crate::render(
             &painting,
             &picture,
+            None,
             STANDARD_LIGHT,
             None,
             None,

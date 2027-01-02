@@ -48,13 +48,14 @@ echo '{{"type":"system","subtype":"init","apiKeySource":"none","model":"scripted
 while [ $# -gt 0 ]; do [ "$1" = --mcp-config ] && config=$2; shift; done
 painting=$(grep -o '"[^"]*painting.svg"' "$config" | tr -d '"')
 program=$(grep '"command"' "$config" | cut -d'"' -f4)
+medium=$(grep -A1 -e '"--medium"' "$config" | tail -1 | cut -d'"' -f2)
 kit=$(grep -A1 -e '"--kit"' "$config" | tail -1 | cut -d'"' -f2)
 configs=$(grep -A1 -e '"--configs"' "$config" | tail -1 | cut -d'"' -f2)
 if [ -n "$kit" ]; then set -- --kit "$kit"; else set -- --no-constraints; fi
 log="${{painting%.svg}}.calls.jsonl"
 {{ cat '{requests}'
   until [ "$(cat "$log" 2>/dev/null | wc -l)" -ge {count} ]; do sleep 0.1; done
-}} | "$program" studio "$painting" --turns 3 --configs "$configs" "$@" > /dev/null
+}} | "$program" studio "$painting" --turns 3 --medium "$medium" --configs "$configs" "$@" > /dev/null
 {ending}
 "#,
         requests = runs.path().join("requests").display(),
@@ -209,6 +210,24 @@ exec sleep 50"#;
     let problem = paid.record["problem"].as_str().unwrap();
     assert!(problem.contains("cost money"), "{problem}");
     assert!(paid.record["seconds"].as_float().unwrap() < 40.0);
+}
+
+#[test]
+fn marbling_runs_use_the_bath_instructions_and_the_standard_kit() {
+    let run = run_with(
+        &[choose(&["cadmium-red"]), paint(), finish()],
+        "exit 0",
+        &["--medium", "marbling"],
+    );
+    let instructions = fs::read_to_string(run.folder.join("instructions.md")).unwrap();
+    assert_eq!(
+        instructions,
+        include_str!("../../../instructions/marbling.md")
+    );
+    assert!(run.record["kit"]["brushes"]["flat-hog"].is_integer());
+    let file = fs::read_to_string(run.folder.join("painting.svg")).unwrap();
+    assert!(file.contains(r#"b:medium="marbling""#));
+    assert!(run.folder.join("painting.png").exists());
 }
 
 #[test]

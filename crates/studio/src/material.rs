@@ -223,6 +223,20 @@ impl Performer for Material<'_> {
         flat(self.performance.canvas(), now, marks, self.library, longest)
     }
 
+    fn draft_description(&self) -> &'static str {
+        if self.draws() {
+            "Flat preview: the sheet as it is now, without light or relief, with the draft on \
+                 top. Lines are where they will land and about as dark. The tooth of the paper, \
+                 which breaks up light lines, is not shown. Nothing was drawn."
+        } else {
+            "Flat preview: the canvas as it is now, without light or relief, with the draft on \
+             top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
+             beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
+             is still wet, about as much as it will blend, and drags it onto what is dry. Other strokes without paint are \
+             see-through. Nothing was painted."
+        }
+    }
+
     fn probe(&self, area: Area, now: f64) -> String {
         if self.draws() {
             return self.probe_drawing(area);
@@ -368,25 +382,7 @@ impl Performer for Material<'_> {
                     without,
                 });
             }
-            CHOOSE => {
-                let kit = kit?;
-                format!(
-                    "Choose the tubes of paint you will work with, before you preview or paint. \
-                     There are {}. You may have {} in all, white included, and mix every color \
-                     from them; they do not run out. While you have room, calling this again \
-                     adds more. A tube cannot be given back. To thin paint you always have {}, \
-                     which is not a tube.",
-                    kit.tubes.join(", "),
-                    kit.most_tubes?,
-                    liquids(self.library)
-                )
-            }
-            "clean" => {
-                kit?;
-                "Clean brushes, as many as you name in one call, so that the next color on them \
-                 is pure."
-                    .to_owned()
-            }
+            CHOOSE | "clean" => return supplies(self.library, tool, kit),
             _ => return None,
         };
         let without = match tool {
@@ -397,8 +393,35 @@ impl Performer for Material<'_> {
     }
 }
 
+/// Tubes and cleaning are shared by the media that use brushes.
+pub(crate) fn supplies(library: &Library, tool: &str, kit: Option<&Kit>) -> Option<Described> {
+    let text = match tool {
+        CHOOSE => {
+            let kit = kit?;
+            format!(
+                "Choose the tubes of paint you will work with, before you preview or paint. \
+                     There are {}. You may have {} in all, white included, and mix every color \
+                     from them; they do not run out. While you have room, calling this again \
+                     adds more. A tube cannot be given back. To thin paint you always have {}, \
+                     which is not a tube.",
+                kit.tubes.join(", "),
+                kit.most_tubes?,
+                liquids(library)
+            )
+        }
+        "clean" => {
+            kit?;
+            "Clean brushes, as many as you name in one call, so that the next color on them \
+                 is pure."
+                .to_owned()
+        }
+        _ => return None,
+    };
+    Some(text.into())
+}
+
 /// What thins paint, which every painter has.
-fn liquids(library: &Library) -> String {
+pub(crate) fn liquids(library: &Library) -> String {
     let all = library.pigments.iter().filter(|(_, p)| p.is_liquid());
     all.map(|(name, _)| name.as_str())
         .collect::<Vec<_>>()
