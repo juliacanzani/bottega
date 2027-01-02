@@ -1433,12 +1433,62 @@ fn a_drawing_is_made_with_pencils_and_no_paint() {
         "probe",
         json!({ "region": { "left": 20, "top": 19, "width": 50, "height": 2 } }),
     );
-    assert!(dark.text.contains("Covered with graphite"), "{}", dark.text);
+    assert!(dark.text.contains("Covered: "), "{}", dark.text);
     let bare = painter.call(
         "probe",
         json!({ "region": { "left": 20, "top": 60, "width": 50, "height": 2 } }),
     );
     assert!(bare.text.contains(": 0.0% on average"), "{}", bare.text);
+}
+
+#[test]
+fn a_drawing_in_crayon_is_made_on_the_paper_that_was_asked_for() {
+    let mut options = vec!["--medium", "conte", "--size", "100x80"];
+    let mut painter = Painter::start_with(8, &options);
+    let passage = json!({ "passage": [lines("conte-sanguine", 40, json!(0.8))] });
+    let drawn = painter.call("paint", passage.clone());
+    assert!(!drawn.failed, "{}", drawn.text);
+    assert!(painter.painting().contains("b:support=\"laid-paper\""));
+
+    options.extend(["--surface", "toned-paper"]);
+    let mut painter = Painter::start_with(8, &options);
+    let tools = painter.request("tools/list", json!({}));
+    let paint = tools["tools"][0].to_string();
+    assert!(
+        paint.contains("Crayons: ") && paint.contains("its long edge is 25 mm long"),
+        "{paint}"
+    );
+    let white = json!({ "tool": "conte-white", "tilt": 80, "lean": 90, "strokes": [
+        { "points": [[20, 40], [80, 40]], "pressure": 1 },
+    ] });
+    let drawn = painter.call("paint", json!({ "passage": [white] }));
+    assert!(!drawn.failed, "{}", drawn.text);
+    assert!(painter.painting().contains("b:support=\"toned-paper\""));
+    let picture = painter.call("look", json!({})).picture.unwrap();
+    let bright = |y| (300..700).map(|x| pixel(&picture, x, y)[2]).sum::<i32>() / 400;
+    assert!(
+        bright(400) > bright(100) + 15,
+        "{} {}",
+        bright(400),
+        bright(100)
+    );
+}
+
+#[test]
+fn a_surface_that_is_not_there_is_refused() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("painting.svg");
+    let output = bottega(&["studio", file.to_str().unwrap()])
+        .args(["--turns", "3", "--surface", "slate"])
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(
+        said.contains("no surface named slate") && said.contains("laid-paper"),
+        "{said}"
+    );
+    assert!(!file.exists());
 }
 
 #[test]

@@ -1,0 +1,14 @@
+# A square stick of the Conté kind. No hardness was found for it, so it is set for a firm stroke to
+# fill the tooth of paper as far as in the maker's charts (Julia). The worn corner and
+# the length that lies down are by eye, as for a stick broken in two.
+hardness = 11e6
+point = 1.5e-3
+edge = 2.5e-2
+
+# Parts by weight, by eye, for the color of such sticks in the maker's charts, which differ
+# among themselves. They are pigment, clay and a cellulose gum, and some have a little oil
+# (research/other-media.md).
+[lead]
+carbon_black = 35
+clay = 55
+wax = 10

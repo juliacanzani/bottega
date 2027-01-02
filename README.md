@@ -77,6 +77,9 @@ To have it draw in pencil instead, on a sheet of any size:
 cargo run --release -- run "An old pair of boots by a door" --turns 30 --medium graphite --size 210x297
 ```
 
+`--medium conte` gives it square Conté crayons and a rough laid paper. `--surface` names another
+paper from `configs/surfaces`, such as `toned-paper`, on which the white crayon shows.
+
 To have a critic look at the picture:
 
 ```sh

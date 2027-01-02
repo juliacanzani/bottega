@@ -1,19 +1,20 @@
-//! Graphite pencils, on paper or any other dry surface. Nothing flows or dries: a stroke rubs lead off on the
+//! Pencils and crayons, on paper or any other dry surface. Nothing flows or dries: a stroke rubs lead off on the
 //! tooth of the paper and presses the paper down.
 //!
 //! Numbers come from `research/other-media.md` and
 //! `research/graphite-saturation-sheen-and-grooves.md`.
 
-use bottega_score::Mark;
+use bottega_score::{MOST_TILT, Mark};
 use kurbo::{Point, Vec2};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::f64::consts::FRAC_PI_2;
 
 use crate::canvas::Canvas;
-use crate::config::Surface;
+use crate::config::{Pigment, Surface};
 use crate::contact::{Hold, Outline};
 use crate::noise::{DEVIATION, mix, smooth};
-use crate::optics::Band;
+use crate::optics::{Band, Optics};
 use crate::perform::Route;
 
 /// Force at full pressure, in newtons. People writing and drawing on a screen pressed
@@ -22,7 +23,8 @@ const FULL_FORCE: f64 = 3.2;
 /// Share of the track covered, for each part of it that the lead would touch if only
 /// the lead gave way. Measured on printer paper; above 1 because the crumbs spread.
 const SPREADS: f64 = 6.6;
-/// What a lead may be made of.
+/// What a lead may be made of, besides the pigments of paint.
+#[derive(Clone, Copy)]
 struct Part {
     /// In kilograms per cubic meter.
     density: f64,
@@ -30,7 +32,7 @@ struct Part {
     /// Fitted to the three leads whose blackness was measured: ordinary 8B gives back
     /// 4.8%, and matte 8B and 14B, with soot in them, 3.5% and 2.3%.
     absorbs: Band,
-    scatters: f32,
+    scatters: Band,
     /// Share of light that it mirrors head on, from its optical constants.
     mirrors: f32,
 }
@@ -39,29 +41,35 @@ struct Part {
 const GRAPHITE: Part = Part {
     density: 2200.0,
     absorbs: [9.6, 9.6, 9.2],
-    scatters: 1.0,
+    scatters: [1.0; 3],
     mirrors: 0.32,
 };
 const CLAY: Part = Part {
     density: 2600.0,
     absorbs: [0.0; 3],
-    scatters: 0.25,
+    scatters: [0.25; 3],
     mirrors: 0.05,
 };
 /// Its optical constants are general knowledge, and not from our research notes.
 const CARBON_BLACK: Part = Part {
     density: 1800.0,
     absorbs: [13.3; 3],
-    scatters: 0.0,
+    scatters: [0.0; 3],
     mirrors: 0.16,
 };
 /// Wax, oil and any gum.
 const WAX: Part = Part {
     density: 900.0,
     absorbs: [0.0; 3],
-    scatters: 0.0,
+    scatters: [0.0; 3],
     mirrors: 0.04,
 };
+/// What paint absorbs and scatters per meter, where graphite would scatter 1. By eye, so that
+/// ivory black is about as strong as the soot above.
+const PAINT: f32 = 1.0e5;
+/// A pigment of paint. Earths and white are heavier than clay and mirror about as it does.
+/// General knowledge, and not from our research notes.
+const MINERAL: (f64, f32) = (4000.0, 0.05);
 /// How far flakes tilt where graphite covers all of the paper, as a root mean square
 /// slope times the square root of 2. Fitted to what was measured of 8B strokes: 16 to 23
 /// units of gloss at 60 degrees, and no more than 4.8% of the light from 45 degrees.
@@ -94,7 +102,11 @@ const FIRM: (f64, f64) = (5.0e-6, 4.5e6);
 /// Most of a cell that one pass covers.
 const MOST: f64 = 0.995;
 
-/// A pencil, by its lead.
+/// How far a crayon is leaned when it lies on its long edge, in radians. A hand can lean it
+/// no further than this, and a real one would lie down flat.
+const LAID: f64 = MOST_TILT * std::f64::consts::PI / 180.0;
+
+/// A pencil, by its lead, or a crayon.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pencil {
@@ -103,8 +115,13 @@ pub struct Pencil {
     /// Width of the worn point where it touches, in meters. Soft leads wear broader.
     pub point: f64,
     /// Thickness of the lead before it is sharpened, in meters. The cone that it is
-    /// sharpened to can lie on the paper along its whole side.
+    /// sharpened to can lie on the paper along its whole side. 0 for a crayon.
+    #[serde(default)]
     pub core: f64,
+    /// Length of the long edge of a crayon, in meters, which can lie on the paper. It is a
+    /// square stick that is not sharpened. 0 for a pencil.
+    #[serde(default)]
+    pub edge: f64,
     /// What the lead is made of, which sets how black it is and how much it shines.
     pub lead: Lead,
 }
@@ -113,38 +130,60 @@ pub struct Pencil {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lead {
+    #[serde(default)]
     pub graphite: f64,
     pub clay: f64,
     #[serde(default)]
     pub carbon_black: f64,
     /// Wax, oil and any gum.
     pub wax: f64,
+    /// Pigments of paint, by name.
+    #[serde(default)]
+    pub pigments: BTreeMap<String, f64>,
 }
 
 impl Lead {
     /// Whether there can be such a lead.
     pub(crate) fn holds(&self) -> bool {
-        self.parts().iter().all(|(weight, _)| *weight >= 0.0)
-            && self.graphite + self.carbon_black > 0.0
+        let own = [self.graphite, self.clay, self.carbon_black, self.wax];
+        let colored = self.graphite + self.carbon_black + self.pigments.values().sum::<f64>();
+        own.iter()
+            .chain(self.pigments.values())
+            .all(|&weight| weight >= 0.0)
+            && colored > 0.0
     }
 
-    fn parts(&self) -> [(f64, Part); 4] {
-        [
+    /// Each part with its weight. Pigments that there are not are left out.
+    fn parts(&self, pigments: &BTreeMap<String, Pigment>) -> Vec<(f64, Part)> {
+        let own = [
             (self.graphite, GRAPHITE),
             (self.clay, CLAY),
             (self.carbon_black, CARBON_BLACK),
             (self.wax, WAX),
-        ]
+        ];
+        let paints = self.pigments.iter().filter_map(|(name, &weight)| {
+            let Optics { k, s } = pigments.get(name)?.optics();
+            let (density, mirrors) = MINERAL;
+            let part = Part {
+                density,
+                absorbs: k.map(|k| k / PAINT),
+                scatters: s.map(|s| s / PAINT),
+                mirrors,
+            };
+            Some((weight, part))
+        });
+        own.into_iter().chain(paints).collect()
     }
 
     /// Light that it gives back where it covers all of the paper (Kubelka and Munk).
-    pub fn color(&self) -> Band {
+    pub fn color(&self, pigments: &BTreeMap<String, Pigment>) -> Band {
+        let parts = self.parts(pigments);
         std::array::from_fn(|band| {
             let (mut absorbs, mut scatters) = (0.0, 0.0);
-            for (weight, part) in self.parts() {
+            for (weight, part) in &parts {
                 let volume = (weight / part.density) as f32;
                 absorbs += volume * part.absorbs[band];
-                scatters += volume * part.scatters;
+                scatters += volume * part.scatters[band];
             }
             let ratio = absorbs / scatters.max(f32::MIN_POSITIVE);
             // The same as `1 + ratio - sqrt(ratio² + 2 ratio)`, and exact for high ratios.
@@ -154,9 +193,9 @@ impl Lead {
 
     /// Share of light that it mirrors head on: each part shows at the surface by its
     /// volume.
-    pub fn mirrors(&self) -> f32 {
+    pub fn mirrors(&self, pigments: &BTreeMap<String, Pigment>) -> f32 {
         let (mut mirrors, mut all) = (0.0, 0.0);
-        for (weight, part) in self.parts() {
+        for (weight, part) in self.parts(pigments) {
             let volume = weight / part.density;
             mirrors += volume * f64::from(part.mirrors);
             all += volume;
@@ -165,9 +204,9 @@ impl Lead {
     }
 
     /// Its color, and what it mirrors last.
-    fn look(&self) -> [f32; 4] {
-        let [r, g, b] = self.color();
-        [r, g, b, self.mirrors()]
+    pub(crate) fn look(&self, pigments: &BTreeMap<String, Pigment>) -> [f32; 4] {
+        let [r, g, b] = self.color(pigments);
+        [r, g, b, self.mirrors(pigments)]
     }
 }
 
@@ -177,24 +216,40 @@ impl Pencil {
     /// that makes the worn point of an upright one.
     pub fn touches(&self, hold: &Hold) -> Outline {
         let radius = 0.5 * self.point;
-        // The side of the cone lies on the paper from here on.
-        let lies = FRAC_PI_2 - CONE;
-        let tilt = hold.tilt.min(lies - 1.0e-3);
+        // The side of the cone lies on the paper from here on. A crayon is straight, and as
+        // good as a cone without an angle.
+        let (cone, tilt) = if self.is_crayon() {
+            (0.0_f64, hold.tilt * FRAC_PI_2 / LAID)
+        } else {
+            (CONE, hold.tilt)
+        };
+        let tilt = tilt.min(FRAC_PI_2 - cone - 1.0e-3);
         if tilt <= 0.0 {
             return Outline::ellipse([radius; 2], 0.0);
         }
         let long =
-            0.5 * radius * CONE.cos() * (1.0 / (tilt + CONE).cos() + 1.0 / (tilt - CONE).cos());
+            0.5 * radius * cone.cos() * (1.0 / (tilt + cone).cos() + 1.0 / (tilt - cone).cos());
         let side = 0.5 * self.side();
         let long = long.min(side.max(radius));
-        let narrow = (1.0 - (tilt.sin() / CONE.cos()).powi(2)).max(0.0).sqrt();
+        let narrow = (1.0 - (tilt.sin() / cone.cos()).powi(2)).max(0.0).sqrt();
         // A worn lead is flat along its side too, at least as wide as its point.
         let across = (long * narrow).max(radius);
+        if self.is_crayon() {
+            return Outline::bar([long, across], hold.toward);
+        }
         Outline::ellipse([long, across], hold.toward)
     }
 
-    /// Length of the side of its cone, in meters.
+    /// Whether it is a crayon, and not a pencil.
+    pub fn is_crayon(&self) -> bool {
+        self.edge > 0.0
+    }
+
+    /// Length of the side that it can lie on, in meters: that of its cone, or an edge.
     pub fn side(&self) -> f64 {
+        if self.is_crayon() {
+            return self.edge;
+        }
         0.5 * self.core / CONE.sin()
     }
 
@@ -206,7 +261,7 @@ impl Pencil {
         let radius = 0.5 * self.point;
         let upright = SPREADS * self.bears(pressure) / self.hardness;
         // A spot is rubbed for as long as the lead is the way it goes.
-        let rubbed = touches.product() / (touches.across * radius);
+        let rubbed = touches.area() / (touches.across * radius);
         (upright * rubbed * self.eased(touches)).min(MOST)
     }
 
@@ -224,9 +279,9 @@ impl Pencil {
         1.0 - LIGHTER * lies.clamp(0.0, 1.0)
     }
 
-    /// How the middle of a fresh track looks over a color, where a share of it is covered.
-    pub fn shade(&self, covers: f64, beneath: Band) -> Band {
-        seen(covers as f32, self.lead.color(), beneath)
+    /// How a track looks over a color, where a share of it is covered by lead of a color.
+    pub fn shade(covers: f64, lead: Band, beneath: Band) -> Band {
+        seen(covers as f32, lead, beneath)
     }
 }
 
@@ -260,9 +315,9 @@ impl Layer {
 }
 
 impl Canvas {
-    /// Draws a mark, by hand or along a ruler. Only its path and its pressure matter to
-    /// a pencil.
-    pub(crate) fn draw(&mut self, mark: &Mark, pencil: &Pencil, seed: u64) {
+    /// Draws a mark, by hand or along a ruler, with lead of a color that mirrors a share of
+    /// light.
+    pub(crate) fn draw(&mut self, mark: &Mark, pencil: &Pencil, look: [f32; 4], seed: u64) {
         // Smooth noise along the way, a different one for each `of`.
         let strays = |of: i64, (far, length): (f64, f64), at: f64| {
             (smooth(mix(seed, of), at / length, 0.5) - 0.5) * far / DEVIATION
@@ -273,8 +328,9 @@ impl Canvas {
         };
         let free = if mark.ruled { 0.0 } else { 1.0 };
         let route = Route::new(mark, self.cell);
-        let look = pencil.lead.look();
-        let steps = (route.length / (0.5 * self.cell)).ceil().max(1.0);
+        // A broad point needs no finer steps than a small part of it.
+        let step = (0.5 * self.cell).max(0.05 * pencil.point);
+        let steps = (route.length / step).ceil().max(1.0);
         let step = route.length / steps;
         let mut touched = Vec::new();
         let now = mark.start as f32;
@@ -364,12 +420,12 @@ impl Canvas {
         // Each part of a leaning lead meets the paper as hard as an upright point does, but
         // for the lighter hand. Only the whole force dents it, and that is spread out.
         let radius = 0.5 * pencil.point;
-        let spread = touches.product() / (radius * radius);
+        let spread = touches.area() / (radius * radius);
         let mean = pencil.eased(touches) * pencil.bears(pressure);
         rest(touched, mean, &self.graphite().gives);
         // The part of a pass that this is, by the mean length of the contact along the way
         // it goes. A dot is one pass.
-        let along = 0.5 * std::f64::consts::PI * touches.product() / touches.across;
+        let along = 0.5 * std::f64::consts::PI * touches.area() / touches.across;
         let part = if step > 0.0 { step / along } else { 1.0 };
         let pass = 3.0 * touches.along;
         // Lead comes off by how hard each spot is pressed.

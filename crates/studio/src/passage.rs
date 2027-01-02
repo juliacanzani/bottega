@@ -608,6 +608,7 @@ impl Group {
         }
         let held = self.held(None)?;
         let paper = library.surfaces[&header.support].color.linear;
+        let lead = pencil.lead.color(&library.pigments);
         let strokes = self.strokes.iter().enumerate();
         strokes
             .map(|(index, stroke)| {
@@ -629,7 +630,7 @@ impl Group {
                 };
                 let (covers, width) = mean_track(&mark, pencil, mean);
                 let preview = Preview {
-                    color: to_bytes(pencil.shade(covers, paper)),
+                    color: to_bytes(Pencil::shade(covers, lead, paper)),
                     width,
                     round: true,
                     bare: false,
