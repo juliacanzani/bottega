@@ -779,6 +779,45 @@ Spread: boxwood is about seven times harder than basswood on this test (13,080 N
 
 **Nothing found** (numbers): Japanese mountain cherry (yamazakura, *Prunus jamasakura*); shina plywood; MDF; hardboard; Brinell values for any of these. One MDF brochure snippet lists "Hardness/MOH 1,200 lbs 5,338 N" with an unclear test method [SUP32] [secondary]; it is not recorded as a Janka value.
 
+### F1b. Indentation hardness of wood by tool shape (Doyle & Walker 1985)
+
+Added 2027-01-02 from a supplied copy. Text read in full; Tables 2 and 3 read from the page images [DOYLE-1985] [read].
+
+- **Two definitions.** Brinell hardness is force over the curved contact area; Meyer hardness is force over the projected contact area. For a ball pressed in to half its diameter, Meyer is twice Brinell. Janka's ball (11.28 mm) pressed to half its diameter has a projected area of 100 mm²; "Today, Janka hardness is simply the applied load".
+- **Converting the F1 table.** By that definition a Janka load in newtons divided by 100 mm² is a Meyer hardness in N/mm² (MPa).
+- **Recovery.** Wood's ratio of elastic modulus to yield stress across the grain is 20–60, against 100–1,000 for metals, so "recovery is greater in timber". Green timber "has a smaller permanent indentation and so appears harder than in the dry state" if the permanent dent is what is measured.
+- **Sinking in.** Around the tool edge the adjacent wood "becomes densified and is carried down with the tool"; "the surrounding densified tissue acts as an enlarged indenter". The effect "is particularly noticeable in the fiber direction".
+- **Janka correlates** "well with the compressive strength perpendicular to the grain" (citing Lavers 1972). Dense timbers "often split before the ball is fully embedded".
+- **Hardness against depth and tool shape.** *Podocarpus dacrydioides* ("a medium-density, uniform-textured New Zealand softwood"), 20 °C, 50% relative humidity, indenting at 0.5 mm/min. Meyer hardness F/A in N/mm² (Table 2a; cone values adjusted for dulling, cylinder and wedge for slightly eccentric contact):
+
+  | Depth (mm) | Janka ball 11.28 mm | Cylinder 30 mm | 136° cone | 136° wedge | 60° cone | 60° wedge |
+  |---|---|---|---|---|---|---|
+  | 0.05 | 10.6 | – | 24.9 | 16.4 | – | 50.2 |
+  | 0.1 | 11.4 | 4.5 | 19.2 | 16.4 | 63.2 | 50.2 |
+  | 0.15 | 12.4 | 6.9 | 18.2 | 16.2 | 59.9 | 49.3 |
+  | 0.2 | 12.2 | 8.1 | 17.7 | 16.1 | 52.6 | 48.3 |
+  | 0.4 | 13.6 | 11.1 | 16.9 | 16.0 | 42.5 | 45.6 |
+  | 0.8 | 15.2 | 13.2 | 16.2 | 15.8 | 35.9 | 42.5 |
+  | 1.2 | 16.5 | 14.6 | 16.3 | 15.5 | 34.0 | 41.1 |
+  | 1.6 | 17.5 | 15.3 | 15.5 | 15.3 | 32.1 | 39.2 |
+  | 2.0 | 17.9 | 16.0 | 15.3 | 15.3 | 30.3 | 37.7 |
+  | 2.4 | 18.4 | 16.6 | 14.9 | 15.2 | 30.6 | 36.6 |
+  | 2.8 | 19.4 | 16.9 | 14.5 | – | 30.7 | 35.9 |
+
+- **Round tools harden with depth; pointed tools soften.** With ball and cylinder, hardness "goes on increasing as the deformed wood becomes increasingly confined and densified". With cones and wedges it "initially decreases with penetration".
+- **Sharp tools cut.** With the 60° wedge there is "no visual evidence for cutting of fibers or of wood failure during the first 0.1 mm or so penetration"; beyond that "severing of the fibers is observed and hardness declines", sometimes with "local failure and splitting behind the cutting edge". With the 136° wedge "there is never any cutting at the tool edge" and "the principal mode of deformation is that of radial compression and crushing".
+- **Faster is harder.** Wedges, first-order derivative dF/dA at 1 kN, N/mm² (Table 3b; the species for this table is not restated):
+
+  | Loading rate | 60° | 90° | 105° | 120° | 136° | 150° | 160° | 170° |
+  |---|---|---|---|---|---|---|---|---|
+  | 5 mm/min | 33.8 | 28.2 | 22.2 | 18.5 | 14.8 | 13.9 | 11.4 | 11.4 |
+  | 1 mm/min | 29.8 | 25.8 | 21.3 | 17.4 | 15.2 | 13.5 | 11.3 | 9.7 |
+  | 0.5 mm/min | 27.8 | 21.5 | 16.6 | 13.5 | 13.2 | 10.0 | 9.4 | 7.4 |
+
+  "Wood is harder and more resistant to penetration under higher loading rates: there is less time for stress relaxation." High temperature, high stress and high moisture content "all enhance the rate of visco-elastic deformation".
+- **Grain.** The authors indent "on the radial face only", tool edge along the radial direction. On the tangential face "the indenter penetrates alternate layers of earlywood and latewood".
+- **Order of mechanisms** as the tool gets sharper: "elastic, radial compression, failure, shear and fiber cutting become in turn significant".
+
 ### F2. Shrinkage and swelling
 
 | # | Claim | Verbatim quote / table row | Source | Tag |
@@ -1795,6 +1834,7 @@ Only values a source states as measured, tabulated or specified. "Where" points 
 | SUP30 | USDA Forest Products Laboratory (2021). *Wood Handbook*, FPL-GTR-282, ch. 5 "Mechanical Properties of Wood." | Original: https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr282/chapter_05_fpl_gtr282.pdf (502 error; read from web.archive.org copy) | Full text (tables read) |
 | SUP31 | The Wood Database (wood-database.com), species pages. | https://www.wood-database.com/boxwood/ (and /basswood/, /pear/, /european-lime/, /black-poplar/, /english-oak/) | Pages via fetch tool |
 | SUP32 | Roseburg "Medite" MDF brochure. | https://res.cloudinary.com/hdi/image/upload/v1624561730/Suppliers/Roseburg_Forest_Products/Documents/Brochures/Roseburg_Medite_Rugby.pdf | Snippet only |
+| DOYLE-1985 | Doyle & Walker, "Indentation hardness of wood", *Wood and Fiber Science* 17(3), 369–376, 1985. | Supplied copy | Full text; Tables 2 and 3 from page images |
 | SUP33 | USDA Forest Products Laboratory (2021). *Wood Handbook*, FPL-GTR-282, ch. 4 "Moisture Relations and Physical Properties of Wood." | Original: https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr282/chapter_04_fpl_gtr282.pdf (read from web.archive.org copy) | Full text (tables read) |
 | SUP34 | Hoadley R. B. (1998). Chemical and physical properties of wood. In *The Structural Conservation of Panel Paintings*, Getty Conservation Institute, pp. 2–20. | Original: https://www.getty.edu/publications/resources/virtuallibrary/0892363843.pdf (read from web.archive.org copy) | Full text |
 | SUP35 | Richard M., Mecklenburg M., Tumosa C. S. (1998). Technical considerations for the transport of panel paintings. Same volume, from p. 525. | as S34 | Partial |
