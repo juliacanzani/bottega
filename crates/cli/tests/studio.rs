@@ -179,6 +179,69 @@ fn a_preview_shows_where_the_paint_will_land() {
     }
 }
 
+/// Color of a pixel in a picture.
+fn pixel(file: &[u8], column: usize, row: usize) -> [i32; 3] {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(file))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let width = reader.next_frame(&mut pixels).unwrap().width as usize;
+    std::array::from_fn(|band| i32::from(pixels[3 * (row * width + column) + band]))
+}
+
+#[test]
+fn a_soft_brush_blurs_wet_paint_in_the_preview_and_leaves_dry_paint() {
+    // Yellow above blue, meeting at 100 mm. At 3 pixels to a millimeter.
+    let band = |brush: &str, pigment: &str, y: f64| {
+        json!({
+            "tool": brush,
+            "pigments": { pigment: 1, "titanium-white": 4 },
+            "load": 5000,
+            "strokes": [{ "points": [[60, y], [200, y]], "pressure": 1 }],
+        })
+    };
+    let soft = |points: Value| {
+        json!({ "passage": [{
+            "tool": "soft-blender 1",
+            "strokes": [{ "points": points, "pressure": 0.8 }],
+        }] })
+    };
+    let across = || soft(json!([[130, 88], [130, 112]]));
+    let mut painter = Painter::start(6);
+    let bands = json!({ "passage": [
+        band("large-round-hog 1", "cadmium-yellow", 82.0),
+        band("large-round-hog 2", "ultramarine", 118.0),
+    ] });
+    assert!(!painter.call("paint", bands).failed);
+
+    let mut moved = |draft: Value| {
+        let plain = painter.call("preview", soft(json!([[300, 200], [320, 200]])));
+        let (plain, blurred) = (plain.picture.unwrap(), {
+            let preview = painter.call("preview", draft);
+            assert!(!preview.failed, "{}", preview.text);
+            preview.picture.unwrap()
+        });
+        let [before, after] = [plain, blurred].map(|picture| pixel(&picture, 390, 294));
+        (before, after)
+    };
+    let (yellow, blended) = moved(across());
+    let [red, green, blue] = blended;
+    assert!(yellow[0] - red > 30, "{yellow:?} stayed {blended:?}");
+    assert!(green > red && green > blue, "{blended:?} is not green");
+
+    // Along the middle of one color there is nothing to blend.
+    let (before, after) = moved(soft(json!([[110, 90], [150, 90]])));
+    assert_eq!(before, after);
+
+    painter.call("wait", json!({ "minutes": 40000 }));
+    let plain = painter.call("preview", soft(json!([[300, 200], [320, 200]])));
+    let dry = painter.call("preview", across());
+    assert!(
+        plain.picture.unwrap() == dry.picture.unwrap(),
+        "dry paint was blurred"
+    );
+}
+
 fn stroke(points: Value) -> Value {
     json!({ "passage": [{
         "tool": "round-hog 1",

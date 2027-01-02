@@ -103,6 +103,7 @@ Last updated 2027-01-01.
 | 93 | A wide soft brush, 40 mm, joins the kit, one of them, after a painter could not blend a sky with the 18 mm one. Adds to decision 89. | Julia agreed |
 | 94 | A dab has no lines across it. They come from travel, as the hairs begin to drag. | Julia |
 | 95 | A round brush's width follows the square root of pressure, as measured on real brushes, so that strokes can end in thin tails. Painters get this before their next run, so that they learn the new brushes once. | Julia agreed |
+| 96 | In the preview a soft brush blurs the wet paint beneath it, along its path, in place of a see-through gray shape. The strength is fitted to performed strokes, and dry paint stays as it is, so the preview does not promise blending the brush cannot do. | Julia suggested the blur |
 
 ## Open
 

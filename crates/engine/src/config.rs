@@ -89,7 +89,7 @@ pub struct Medium {
 impl Medium {
     /// How wet paint still is, from 1 to 0, by its age in seconds and its
     /// thickness in meters.
-    pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
+    pub fn wetness(&self, age: f32, thickness: f32) -> f32 {
         let dry = self.touch_dry * (thickness / 1.0e-4).powf(self.drying_power);
         ((self.set - age / dry) / (self.set - self.open)).clamp(0.0, 1.0)
     }
