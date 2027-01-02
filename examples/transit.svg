@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:b="urn:bottega:painting:1" viewBox="0 0 0.32 0.2"
+  b:engine="0.15.3" b:support="primed-canvas" b:medium="diffraction" b:seed="154" b:constraints="on" b:cell="0.000125">
+  <rect width="0.32" height="0.2" fill="#02030c"/>
+  <path d="M 0.02 0.1 C 0.13 0.1 0.112 0.054 0.16 0.054 S 0.19 0.1 0.3 0.1"
+    fill="none" stroke="#00f1ee" stroke-width="0.00884" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="phthalo-blue 1" b:load="3.42e-7" b:pressure="0 .02, .35 .81, .65 .8, 1 .02" b:start="0"/>
+  <path d="M 0.02 0.1 C 0.13 0.1 0.112 0.146 0.16 0.146 S 0.19 0.1 0.3 0.1"
+    fill="none" stroke="#4839ff" stroke-width="0.00884" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="ultramarine 1" b:load="3.6e-7" b:pressure="0 .02, .35 .81, .65 .8, 1 .02" b:start="35"/>
+  <path d="M 0.16 0.1 h 0"
+    fill="none" stroke="#ff9f1c" stroke-width="0.01077" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="yellow-ochre 1" b:load="5.04e-7" b:pressure="0 0.8" b:start="85"/>
+</svg>

@@ -243,13 +243,21 @@ impl ServerHandler for Server {
 
 fn instructions(studio: &Studio, turns: u32) -> String {
     let header = studio.header();
-    if studio.is_plasma() {
+    if studio.is_animated() {
+        let (name, guide) = if studio.is_diffraction() {
+            (
+                "diffraction",
+                "The edges of every loaded stroke emit waves. Pressure sets how far apart the edges are. A dab emits concentric rings. Waves can reinforce or cancel. An empty brush delays earlier sources where it crosses them. Wait two minutes before repeating a stroke to oppose it.",
+            )
+        } else {
+            (
+                "plasma",
+                "Each stroke drives a current in its direction. A dab makes a vortex. Loaded brushes emit particles, and clean empty ones steer them. More pressure gives stronger, wider streams. Light adds at crossings. Later marks can bend earlier streams.",
+            )
+        };
         return format!(
-            "A plasma field {:.0} x {:.0} mm. Places are in millimeters from the top left. \
-             Each stroke drives a current in its direction. A dab makes a vortex. Loaded brushes \
-             emit particles, and clean empty ones steer them. More pressure gives stronger, wider \
-             streams. Light adds at crossings. Nothing dries or covers, and later marks can bend \
-             earlier streams. There is no undo. You have {turns} turns. Every call costs one \
+            "A {name} field {:.0} x {:.0} mm. Places are in millimeters from the top left. \
+             {guide} Nothing dries or covers. There is no undo. You have {turns} turns. Every call costs one \
              except preview, mix and note, which are free. You may finish at any time.{}",
             header.width * 1e3,
             header.height * 1e3,
@@ -281,7 +289,8 @@ fn instructions(studio: &Studio, turns: u32) -> String {
 
 fn tools(studio: &Studio) -> Vec<Tool> {
     let (header, library, kit) = (studio.header(), studio.library(), studio.kit());
-    let plasma = studio.is_plasma();
+    let animated = studio.is_animated();
+    let diffraction = studio.is_diffraction();
     let brushes: Vec<String> = library
         .tools
         .iter()
@@ -290,7 +299,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                 Some(kit) => numbered(name, *kit.brushes.get(name)?),
                 None => name.clone(),
             };
-            if plasma {
+            if animated {
                 return Some(format!(
                     "{name} ({:.1} mm, {:.0} microliters per full load)",
                     tool.width * 1e3,
@@ -319,7 +328,9 @@ fn tools(studio: &Studio) -> Vec<Tool> {
     } else {
         ""
     };
-    let behavior = if plasma {
+    let behavior = if diffraction {
+        "Load sets the strength of the wave. Leave out blend."
+    } else if animated {
         "Load determines how many particles a stroke emits. Leave out blend."
     } else {
         "The paint thins as the brush empties."
@@ -335,8 +346,9 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         },
     );
     let mut sent = schema::<Sent>();
-    if plasma {
-        RecursiveTransform(plasma_fields).transform(&mut sent);
+    if animated {
+        RecursiveTransform(|schema: &mut Schema| animation_fields(schema, diffraction))
+            .transform(&mut sent);
     }
     let sent = std::mem::take(sent.ensure_object());
     let mut tools = vec![
@@ -350,7 +362,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         Tool::new(
             PREVIEW,
-            if plasma {
+            if animated {
                 "See the field with the draft added at phase 0. Takes the same passage as paint. Free."
             } else {
                 "See the canvas in flat colors with a draft passage on top, without painting \
@@ -361,7 +373,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         tool::<Try>(
             MIX,
-            if plasma {
+            if animated {
                 "See the mean light of each mix at three intensities. Free."
             } else {
                 "See mixes before you paint with them: each thick, and as a thin film over the bare \
@@ -370,7 +382,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         tool::<Look>(
             "look",
-            if plasma {
+            if animated {
                 "See the field at a phase from 0 to 1, or a part of it up close. Grays and squint work here too.".to_owned()
             } else { format!(
                 "See the painting as it stands, with the relief of its paint, or a part of it \
@@ -380,7 +392,9 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         tool::<Probe>(
             "probe",
-            if plasma {
+            if diffraction {
+                "Measure coverage by bright fringes and mean color at phase 0."
+            } else if animated {
                 "Measure coverage by bright trails and mean color at phase 0."
             } else {
                 "Measure the paint in a region: thickness, cover, color and how wet it is."
@@ -388,7 +402,9 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         tool::<Wait>(
             "wait",
-            if plasma {
+            if diffraction {
+                "Delay future sources by one quarter turn per minute. Two minutes gives an opposite phase."
+            } else if animated {
                 "Offset the timing of future emissions. One minute shifts them by a quarter cycle."
             } else if header.constraints {
                 "Let time pass on the paint clock, so that paint dries. Painting itself takes no \
@@ -444,7 +460,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
     for tool in &mut tools {
         let omit = match tool.name.as_ref() {
             "wait" if kit.is_none() => "clean",
-            "look" if plasma => "light",
+            "look" if animated => "light",
             "look" => "phase",
             _ => continue,
         };
@@ -457,9 +473,9 @@ fn tools(studio: &Studio) -> Vec<Tool> {
     tools
 }
 
-/// Paint and preview take the same groups in both media. Only the guidance
+/// Paint and preview take the same groups in all media. Only the guidance
 /// for the paths and the availability of oil blending change.
-fn plasma_fields(schema: &mut Schema) {
+fn animation_fields(schema: &mut Schema, diffraction: bool) {
     let Some(serde_json::Value::Object(fields)) = schema.get_mut("properties") else {
         return;
     };
@@ -467,11 +483,19 @@ fn plasma_fields(schema: &mut Schema) {
     for (name, description) in [
         (
             "passage",
-            "Groups of strokes. All of them drive the same current.",
+            if diffraction {
+                "Groups of strokes. Their waves interfere on one screen."
+            } else {
+                "Groups of strokes. All of them drive the same current."
+            },
         ),
         (
             "pigments",
-            "Pigments or named mixes and their parts. Leave out both pigments and load to use the brush as it is. An empty brush steers nearby particles.",
+            if diffraction {
+                "Pigments or named mixes and their parts. Leave out pigments and load to use the brush as it is. A clean, empty brush delays waves along the path."
+            } else {
+                "Pigments or named mixes and their parts. Leave out both pigments and load to use the brush as it is. An empty brush steers nearby particles."
+            },
         ),
         ("load", "Charge added before each stroke, in microliters."),
         (
@@ -484,7 +508,11 @@ fn plasma_fields(schema: &mut Schema) {
         ),
         (
             "points",
-            "Ordered [x, y] points in millimeters from the top left. The current follows this smooth path. Repeat a point for a corner. A single point makes a vortex.",
+            if diffraction {
+                "Ordered [x, y] points in millimeters from the top left. Both edges of the smooth path emit light. Repeat a point for a corner. One point makes a pinhole."
+            } else {
+                "Ordered [x, y] points in millimeters from the top left. The current follows this smooth path. Repeat a point for a corner. A single point makes a vortex."
+            },
         ),
         (
             "circles",

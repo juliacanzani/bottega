@@ -1,0 +1,21 @@
+# A pair of luminous slits along each stroke. All distances are in meters.
+# Wavelengths are enlarged to be visible at the scale of the score.
+default_surface = "primed-canvas"
+background = "#02030c"
+wavelengths = [0.00460, 0.00453, 0.00448]
+distance = 0.012
+reach = 0.121
+exposure = 5.8
+
+[emission]
+linseed-oil = "#000000" # Dilutes a mixture without emitting.
+titanium-white = "#fff9ed"
+ivory-black = "#452487"
+ultramarine = "#4839ff"
+phthalo-blue = "#00f1ee"
+cadmium-red = "#ff182c"
+alizarin-crimson = "#ef077b"
+cadmium-yellow = "#faff38"
+yellow-ochre = "#ff9f1c"
+burnt-sienna = "#ff470d"
+burnt-umber = "#ae3cec"

@@ -91,6 +91,7 @@ pub struct Medium {
 pub enum Model {
     Oil(Oil),
     Plasma(Plasma),
+    Diffraction(Diffraction),
 }
 
 impl Model {
@@ -99,6 +100,7 @@ impl Model {
         match self {
             Self::Oil(_) => library.mixture_color(pigments),
             Self::Plasma(plasma) => to_bytes(plasma.mixture(pigments, library)),
+            Self::Diffraction(waves) => to_bytes(waves.mixture(pigments, library)),
         }
     }
 }
@@ -115,6 +117,21 @@ pub struct Plasma {
     /// Light gathered from the trails.
     pub exposure: f32,
     /// Light emitted by each pigment. Others use their masstone.
+    pub emission: BTreeMap<String, Color>,
+}
+
+/// Three coherent bands of light, with distances scaled to the score.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Diffraction {
+    pub background: Color,
+    /// Wavelengths of the red, green and blue bands, in meters.
+    pub wavelengths: [f64; 3],
+    /// From the aperture to the viewing plane, in meters.
+    pub distance: f64,
+    /// Waves fade to zero this far from a source, in meters on the score.
+    pub reach: f64,
+    pub exposure: f32,
     pub emission: BTreeMap<String, Color>,
 }
 
@@ -342,6 +359,17 @@ impl Library {
                             "exposure",
                             plasma.exposure.is_finite() && plasma.exposure > 0.0,
                         )?;
+                    }
+                    Model::Diffraction(waves) => {
+                        let positive = |v: f64| v.is_finite() && v > 0.0;
+                        check(
+                            &name,
+                            "wavelengths",
+                            waves.wavelengths.into_iter().all(positive),
+                        )?;
+                        check(&name, "distance", positive(waves.distance))?;
+                        check(&name, "reach", positive(waves.reach))?;
+                        check(&name, "exposure", positive(f64::from(waves.exposure)))?;
                     }
                 }
                 self.media.insert(name, medium);

@@ -73,6 +73,41 @@ PNG. One cycle takes four seconds of playback. Phase 1 is phase 0 again, so
 the last frame stops one interval short of it. A smaller `--longest` keeps
 animated files manageable.
 
+## Diffraction
+
+Set `b:medium="diffraction"` or use `bottega render file.svg --medium diffraction`.
+The [Transit score](../examples/transit.svg) needs only three ordinary marks.
+Each loaded stroke opens two narrow slits along its edges. The light from
+every slit spreads over the same screen. Where two waves arrive in step,
+the screen gets brighter. Where they arrive half a turn apart, they can
+leave a dark gap.
+
+| Score | What Diffraction does with it |
+|---|---|
+| Path and tool | The two edges follow the width of the brush in contact. A single point opens one pinhole. |
+| Pressure | Higher pressure increases brightness and separates the slits. Zero lifts the brush. A clean empty brush delays the waves from earlier marks by up to half a turn where it touches them. |
+| Pigments | Their proportions set the energy in three bands of light. Each has a slightly different wavelength. Linseed oil emits nothing. A pigment absent from the emission table uses its masstone. |
+| Load and brush number | More charge gives more light, up to four full brush loads. A numbered brush retains some charge until cleaned. |
+| Start | Each minute on the paint clock delays the mark by a quarter turn, repeating after four minutes. |
+| Seed | Sets the direction and phase of the incoming light. |
+| Support and cell | The support must exist. Dimensions and cell size set the output grid. The medium supplies the background. |
+
+Try making the same dab twice with the same charge. At the same time the
+two dabs reinforce each other. Wait two minutes between them and they
+cancel. Changing `--phase` moves the crests of the whole field, so that
+cancellation holds for the entire four-second loop. In the studio, `preview`
+shows the full draft at phase zero and `look` accepts any phase from 0 to 1.
+As in Plasma, `--frames N` samples a complete loop without duplicating the
+first frame. Oil blending, drying and gallery lights have no effect.
+
+The [medium config](../configs/media/diffraction.toml) sets wavelengths,
+screen distance and the reach of a wave in meters. These are artistic
+scales. The engine adds complex amplitudes before measuring intensity.
+It uses a padded two-dimensional convolution so waves from just outside
+the view can enter without reappearing at the opposite edge. Each score
+needs one such calculation per band. A frame then emphasizes the passing
+crests against a little steady light. Exposure stays fixed through the loop.
+
 ## Brushes that stay dirty
 
 Two optional additions, since engine 0.5.1. Files without them stay valid and look

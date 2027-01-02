@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use bottega_engine::{
-    Brushes, Library, Medium, Model, Particles, PerformError, Performance, Picture, RenderError,
+    Animation, Brushes, Library, Medium, Model, PerformError, Performance, Picture, RenderError,
     Renderer, STANDARD_LIGHT, Shares, grid, to_bytes,
 };
 use bottega_score::{
@@ -76,21 +77,37 @@ pub struct Studio {
     clock: f64,
 }
 
-/// Oil can be laid incrementally. In plasma even the last stroke can bend
-/// the first stream, so keep the brushes and trace the whole score on demand.
+/// Oil can be laid incrementally. For animation, even the last stroke can
+/// change the first one. Keep the brushes and perform the whole score on demand.
 enum Work {
     Oil {
         performance: Box<Performance<'static>>,
         renderer: Renderer,
     },
-    Plasma(Brushes),
+    Animated(Field),
+}
+
+/// Reuse the paths or waves for every look and probe until a mark is added.
+#[derive(Default)]
+struct Field {
+    brushes: Brushes,
+    prepared: OnceLock<Result<Animation, String>>,
+}
+
+impl Field {
+    fn current(&self, studio: &Studio) -> Result<&Animation, String> {
+        self.prepared
+            .get_or_init(|| studio.animation(&studio.text))
+            .as_ref()
+            .map_err(Clone::clone)
+    }
 }
 
 impl Work {
     fn brushes(&self) -> &Brushes {
         match self {
             Self::Oil { performance, .. } => performance.brushes(),
-            Self::Plasma(brushes) => brushes,
+            Self::Animated(field) => &field.brushes,
         }
     }
 }
@@ -100,7 +117,7 @@ impl Work {
 pub struct Look {
     /// Name of a light. Leave out for the standard one.
     pub light: Option<String>,
-    /// Position in the plasma loop from 0 to 1. Leave out for the initial frame.
+    /// Position in the animation loop from 0 to 1. Leave out for the initial frame.
     pub phase: Option<f64>,
     /// Part of the canvas to look at closely. Leave out for all of it.
     pub region: Option<Region>,
@@ -209,7 +226,11 @@ impl Studio {
             ),
             Model::Plasma(plasma) => {
                 grid(&header)?;
-                (Work::Plasma(Brushes::default()), plasma.background.srgb)
+                (Work::Animated(Field::default()), plasma.background.srgb)
+            }
+            Model::Diffraction(waves) => {
+                grid(&header)?;
+                (Work::Animated(Field::default()), waves.background.srgb)
             }
         };
         let text = new_file(&header, ground);
@@ -273,13 +294,17 @@ impl Studio {
         self.library
     }
 
-    pub(crate) fn is_plasma(&self) -> bool {
-        matches!(self.performance, Work::Plasma(_))
+    pub(crate) fn is_animated(&self) -> bool {
+        matches!(self.performance, Work::Animated(_))
     }
 
-    fn particles(&self, text: &str) -> Result<Particles, String> {
+    pub(crate) fn is_diffraction(&self) -> bool {
+        matches!(self.medium.model, Model::Diffraction(_))
+    }
+
+    fn animation(&self, text: &str) -> Result<Animation, String> {
         let painting = parse(text).map_err(|e| e.to_string())?;
-        Particles::perform(&painting, self.library).map_err(|e| e.to_string())
+        Animation::perform(&painting, self.library).map_err(|e| e.to_string())
     }
 
     /// Appends a passage to the painting, all of it or none.
@@ -304,8 +329,11 @@ impl Studio {
                 Work::Oil { performance, .. } => {
                     performance.add(mark).map_err(|e| e.to_string())?
                 }
-                Work::Plasma(brushes) => {
-                    brushes.take(mark, &self.library.tools[&mark.tool], self.header.cell);
+                Work::Animated(field) => {
+                    field.prepared.take();
+                    field
+                        .brushes
+                        .take(mark, &self.library.tools[&mark.tool], self.header.cell);
                 }
             }
         }
@@ -323,8 +351,8 @@ impl Studio {
         ))
     }
 
-    /// Try a draft without committing it. Oil uses a flat preview and plasma
-    /// retraces the currents of the full score.
+    /// Try a draft without committing it. Oil uses a flat preview and
+    /// animated media show the full score at phase zero.
     pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
         // Kept first, so that one bad stroke does not mean writing it all again.
@@ -347,9 +375,13 @@ impl Studio {
                  is still wet, about as much as it will blend. Other strokes without paint are \
                  see-through.",
             ),
-            Work::Plasma(_) => (
-                self.particles(&draft.text)?.frame(0.0).fit(LONGEST),
-                "Plasma preview at phase 0 with the draft's currents included.",
+            Work::Animated(_) => (
+                self.animation(&draft.text)?.frame(0.0).fit(LONGEST),
+                if self.is_diffraction() {
+                    "Diffraction preview at phase 0 with the draft's interference included."
+                } else {
+                    "Plasma preview at phase 0 with the draft's currents included."
+                },
             ),
         };
         let caption = format!(
@@ -390,23 +422,22 @@ impl Studio {
                 .pigments(&paint, self.library, tubes)?
                 .into_iter()
                 .collect();
+            let light = |color: [f32; 3]| Swatch {
+                thick: to_bytes(color),
+                over_light: to_bytes(color.map(|v| v * 0.2)),
+                over_dark: to_bytes(color.map(|v| v * 3.0)),
+            };
             let swatch = match &self.medium.model {
                 Model::Oil(_) => Swatch {
                     thick: self.library.mixture_color(&pigments),
                     over_light: self.library.film_color(&pigments, THIN, ground),
                     over_dark: self.library.film_color(&pigments, THIN, DARK),
                 },
-                Model::Plasma(plasma) => {
-                    let color = plasma.mixture(&pigments, self.library);
-                    Swatch {
-                        thick: to_bytes(color),
-                        over_light: to_bytes(color.map(|v| v * 0.2)),
-                        over_dark: to_bytes(color.map(|v| v * 3.0)),
-                    }
-                }
+                Model::Plasma(plasma) => light(plasma.mixture(&pigments, self.library)),
+                Model::Diffraction(waves) => light(waves.mixture(&pigments, self.library)),
             };
             let [a, b, c] = [swatch.thick, swatch.over_light, swatch.over_dark].map(kit::hex);
-            let colors = if self.is_plasma() {
+            let colors = if self.is_animated() {
                 format!("{a} mean emission, {b} dim, {c} bright")
             } else {
                 format!("{a} thick; thin, {b} over the bare canvas and {c} over black")
@@ -414,7 +445,9 @@ impl Studio {
             list.push_str(&format!("\n{}. {name}: {colors}", index + 1));
             swatches.push(swatch);
         }
-        let description = if self.is_plasma() {
+        let description = if self.is_diffraction() {
+            "The aperture colors before interference, with dim and bright versions below."
+        } else if self.is_animated() {
             "Mean emitted light above, dim and bright below. Individual particles keep their own colors."
         } else {
             "In each, the upper part is thick paint. The lower part is a very thin film, as a nearly \
@@ -436,7 +469,7 @@ impl Studio {
                 renderer,
             } => {
                 if look.phase.is_some() {
-                    return Err("phase is only for plasma".to_owned());
+                    return Err("phase is only for animated media".to_owned());
                 }
                 let name = look.light.as_deref().unwrap_or(STANDARD_LIGHT);
                 let lights = &self.library.lights;
@@ -457,19 +490,21 @@ impl Studio {
                 .map_err(|e| e.to_string())?;
                 (picture, format!("The painting under the {name} light"))
             }
-            Work::Plasma(_) => {
+            Work::Animated(field) => {
                 if look.light.is_some() {
-                    return Err("particles emit their own light, so leave out light".to_owned());
+                    return Err("this medium emits its own light, so leave out light".to_owned());
                 }
                 let phase = look.phase.unwrap_or_default();
                 if !(0.0..=1.0).contains(&phase) {
                     return Err("phase must be between 0 and 1".to_owned());
                 }
-                let picture = self
-                    .particles(&self.text)?
-                    .frame(phase)
-                    .view(Some(area), Some(LONGEST));
-                (picture, format!("Plasma at phase {phase}"))
+                let picture = field.current(self)?.view(phase, Some(area), Some(LONGEST));
+                let name = if self.is_diffraction() {
+                    "Diffraction"
+                } else {
+                    "Plasma"
+                };
+                (picture, format!("{name} at phase {phase}"))
             }
         };
         let (picture, manner) = match look.manner {
@@ -495,25 +530,32 @@ impl Studio {
 
     pub fn probe(&self, probe: &Probe) -> Result<String, String> {
         let area = self.area(probe.region)?;
-        let Work::Oil { performance, .. } = &self.performance else {
-            let picture = self.particles(&self.text)?.frame(0.0).crop(area);
-            let pixels = picture.rgba.as_chunks::<4>().0;
-            let bright = pixels
-                .iter()
-                .filter(|p| p[..3].iter().any(|&v| v >= 128))
-                .count();
-            let percent = 100.0 * bright as f64 / pixels.len() as f64;
-            let mean = picture.fit(1);
-            return Ok(format!(
-                "Plasma at phase 0. Bright trails (any channel at least 128) cover {percent:.1}%. \
-                 Average color: #{:02x}{:02x}{:02x}. Paint clock: {}.",
-                mean.rgba[0],
-                mean.rgba[1],
-                mean.rgba[2],
-                time(self.clock),
-            ));
+        let canvas = match &self.performance {
+            Work::Oil { performance, .. } => performance.canvas(),
+            Work::Animated(field) => {
+                let picture = field.current(self)?.view(0.0, Some(area), None);
+                let pixels = picture.rgba.as_chunks::<4>().0;
+                let bright = pixels
+                    .iter()
+                    .filter(|p| p[..3].iter().any(|&v| v >= 128))
+                    .count();
+                let percent = 100.0 * bright as f64 / pixels.len() as f64;
+                let mean = picture.fit(1);
+                let (medium, feature) = if self.is_diffraction() {
+                    ("Diffraction", "fringes")
+                } else {
+                    ("Plasma", "trails")
+                };
+                return Ok(format!(
+                    "{medium} at phase 0. Bright {feature} (any channel at least 128) cover {percent:.1}%. \
+                     Average color: #{:02x}{:02x}{:02x}. Paint clock: {}.",
+                    mean.rgba[0],
+                    mean.rgba[1],
+                    mean.rgba[2],
+                    time(self.clock),
+                ));
+            }
         };
-        let canvas = performance.canvas();
         let (mut total, mut most, mut painted) = (0.0, 0.0_f64, 0_usize);
         let (mut wet, mut set) = (0_usize, 0_usize);
         let mut light = [0.0_f64; 3];
@@ -615,7 +657,7 @@ impl Studio {
             Work::Oil { performance, .. } => {
                 performance.clean(&cleaning).map_err(|e| e.to_string())?
             }
-            Work::Plasma(brushes) => brushes.clean(&cleaning),
+            Work::Animated(field) => field.brushes.clean(&cleaning),
         }
         let count = cleaning.brushes.len();
         let brushes = if count == 1 { "brush" } else { "brushes" };

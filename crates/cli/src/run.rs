@@ -120,6 +120,7 @@ pub fn run(order: &Order) -> Result<()> {
             PathBuf::from("instructions/painter-handbook.md"),
         ],
         Model::Plasma(_) => vec![PathBuf::from("instructions/plasma.md")],
+        Model::Diffraction(_) => vec![PathBuf::from("instructions/diffraction.md")],
     };
     let files = if order.instructions.is_empty() {
         &defaults

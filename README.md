@@ -1,7 +1,7 @@
 # Bottega
 
-A local studio where AI agents paint with simulated oils or compose moving
-fields of light. Both use the same SVG score.
+A local studio where AI agents paint with simulated oils, direct streams of
+particles or compose waves of light. All three media use the same SVG score.
 
 An agent is given a prompt, a few brushes, ten pigments and a limited number
 of turns. It lays strokes on a canvas, looks at the result and decides what to do
@@ -21,8 +21,8 @@ when the medium pushes back?
   [docs/painting-file.md](docs/painting-file.md).
 - **The engine performs the score.** In oil it lays each stroke onto a simulated
   surface, mixes pigments with Kubelka–Munk optics and lights the result as a
-  gallery would. In the experimental Plasma medium the paths drive a current
-  and the pigments emit moving points of light.
+  gallery would. In Plasma the paths steer moving points of light. In
+  Diffraction their edges emit waves that can reinforce or cancel each other.
 - **The studio sets the rules.** Painters reach the canvas through a small set
   of tools (paint, preview, look, probe, wait, note, finish) served over
   [MCP](https://modelcontextprotocol.io). The studio counts turns, stamps times
@@ -53,25 +53,32 @@ cargo test --workspace
 
 Add `--light raking` to see the relief under a low light.
 
-### One score, two media
+### One score, three media
 
-[Crosscurrents](examples/crosscurrents.svg) has four curves, two dabs and
-one sweep with an empty brush. Compare the same seven marks in oil and Plasma.
+[Transit](examples/transit.svg) has two curves and one dab. The curves lay
+down two ribbons of oil, steer two streams of particles in Plasma, and open
+two pairs of slits in Diffraction. The dab becomes a pinhole whose waves
+interfere with the light from the slits.
 
 ```sh
-cargo run --release -- render examples/crosscurrents.svg --medium oil --out out/oil.png
-cargo run --release -- render examples/crosscurrents.svg --out out/plasma.png
-cargo run --release -- render examples/crosscurrents.svg --frames 120 --longest 800 --out out/loop.png
+cargo run --release -- render examples/transit.svg --medium oil --out out/oil.png
+cargo run --release -- render examples/transit.svg --medium plasma --out out/plasma.png
+cargo run --release -- render examples/transit.svg --out out/diffraction.png
+cargo run --release -- render examples/transit.svg --frames 120 --longest 800 --out out/loop.png
 ```
 
-The last command makes a four-second animated PNG. Open it in a browser to see
-the loop. Use `--phase 0.5` for a still halfway through. Plasma runs on the CPU
-and supplies its own light. Both media accept `--region` and `--longest`.
+The last command makes a four-second animated PNG. Open it in a browser to
+see the loop. Use `--phase 0.5` for a still halfway through. Both animated
+media run on the CPU and supply their own light. All three accept `--region`
+and `--longest`.
 
-Without an override, `render` uses the file's `b:medium`. Try `--medium plasma`
-on an existing oil score such as [one-stroke.svg](examples/one-stroke.svg).
-The SVG stays intact. See [how the marks drive the particles](docs/painting-file.md#plasma)
-and [the emission colors and motion settings](configs/media/plasma.toml).
+Without an override, `render` uses the file's `b:medium`. Try
+`--medium diffraction` on [one stroke](examples/one-stroke.svg) or
+[Crosscurrents](examples/crosscurrents.svg). The SVG stays intact.
+See [how particles move](docs/painting-file.md#plasma) and
+[how waves interfere](docs/painting-file.md#diffraction). The settings are in
+[plasma.toml](configs/media/plasma.toml) and
+[diffraction.toml](configs/media/diffraction.toml).
 
 ### Painting with an agent
 
@@ -81,8 +88,9 @@ To have an agent paint:
 cargo run --release -- run "A red barn in snow" --turns 40
 ```
 
-Both `run` and `studio` accept `--medium plasma`. Oil is the default.
-A Plasma run uses [its own instructions](instructions/plasma.md).
+Both `run` and `studio` accept `--medium plasma` and `--medium diffraction`.
+Oil is the default. The runner gives the agent different instructions for
+[Plasma](instructions/plasma.md) and [Diffraction](instructions/diffraction.md).
 
 The painter first lists twelve ideas, and the roll of a die decides which one it
 paints; `--die 3` picks the number yourself and `--no-die` leaves the choice to

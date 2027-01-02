@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use bottega_engine::{Model, Particles, Picture, Renderer, STANDARD_LIGHT, VERSION, grid, perform};
+use bottega_engine::{Animation, Model, Picture, Renderer, STANDARD_LIGHT, VERSION, grid, perform};
 use bottega_score::parse;
 use bottega_studio::{Region, look, png};
 
@@ -14,16 +14,16 @@ use crate::{library, make_folder, read, region};
 
 #[derive(clap::Args, Default)]
 pub struct View {
-    /// Perform the same marks in another medium, such as plasma or oil
+    /// Perform the same marks in another medium, such as diffraction, plasma or oil
     #[arg(long)]
     medium: Option<String>,
     /// Name of the light to see oil under [default: standard]
     #[arg(long)]
     light: Option<String>,
-    /// Position in the plasma loop, from 0 to 1 [default: 0]
+    /// Position in the animation loop, from 0 to 1 [default: 0]
     #[arg(long, value_parser = phase)]
     phase: Option<f64>,
-    /// Render one four-second plasma loop as an animated PNG with this many frames
+    /// Render one four-second animation loop as an animated PNG with this many frames
     #[arg(long, value_parser = clap::value_parser!(u16).range(2..))]
     frames: Option<u16>,
     /// Part of the canvas: left,top,width,height in millimeters
@@ -74,7 +74,7 @@ pub fn render(file: &Path, out: &Path, view: &View, configs: &Path) -> Result<()
     let (picture, device) = match &medium.model {
         Model::Oil(_) => {
             if view.phase.is_some() || view.frames.is_some() {
-                bail!("--phase and --frames require a particle medium such as --medium plasma");
+                bail!("--phase and --frames require --medium plasma or --medium diffraction");
             }
             let name = view.light.as_deref().unwrap_or(STANDARD_LIGHT);
             let Some(light) = library.lights.get(name) else {
@@ -93,13 +93,13 @@ pub fn render(file: &Path, out: &Path, view: &View, configs: &Path) -> Result<()
             );
             (picture, timing)
         }
-        Model::Plasma(_) => {
+        Model::Plasma(_) | Model::Diffraction(_) => {
             if view.light.is_some() {
-                bail!("particles emit their own light, so leave out --light");
+                bail!("this medium emits its own light, so leave out --light");
             }
-            let particles = Particles::perform(&painting, &library)?;
+            let animation = Animation::perform(&painting, &library)?;
             let phase = view.phase.unwrap_or_default();
-            let frame = |at| particles.frame(at).view(area, view.longest);
+            let frame = |at| animation.view(at, area, view.longest);
             let picture = frame(phase);
             if let Some(count) = view.frames {
                 animated(out, &picture, count, |i| {

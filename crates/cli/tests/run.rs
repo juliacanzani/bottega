@@ -109,18 +109,27 @@ fn finish() -> Value {
 
 #[test]
 fn a_plasma_run_keeps_its_own_score_and_instructions() {
+    check_run("plasma", include_str!("../../../instructions/plasma.md"));
+}
+
+#[test]
+fn a_diffraction_run_keeps_its_own_score_and_instructions() {
+    check_run(
+        "diffraction",
+        include_str!("../../../instructions/diffraction.md"),
+    );
+}
+
+fn check_run(medium: &str, guide: &str) {
     let run = run_with(
         &[choose(&["cadmium-red"]), paint(), finish()],
         "exit 0",
-        &["--medium", "plasma"],
+        &["--medium", medium],
     );
     let score = fs::read_to_string(run.folder.join("painting.svg")).unwrap();
-    assert!(score.contains("b:medium=\"plasma\""));
+    assert!(score.contains(&format!("b:medium=\"{medium}\"")));
     let instructions = fs::read_to_string(run.folder.join("instructions.md")).unwrap();
-    assert_eq!(
-        instructions,
-        include_str!("../../../instructions/plasma.md")
-    );
+    assert_eq!(instructions, guide);
     assert!(run.folder.join("painting.png").exists());
 }
 

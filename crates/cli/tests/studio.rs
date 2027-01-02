@@ -372,7 +372,16 @@ fn plasma_describes_currents_and_excludes_oil_blending() {
 
 #[test]
 fn plasma_previews_and_looks_match_the_saved_score() {
-    let mut painter = Painter::start_with(12, &["--medium", "plasma"]);
+    check_preview("plasma", "Bright trails");
+}
+
+#[test]
+fn diffraction_previews_and_looks_match_the_saved_score() {
+    check_preview("diffraction", "Bright fringes");
+}
+
+fn check_preview(medium: &str, bright: &str) {
+    let mut painter = Painter::start_with(12, &["--medium", medium]);
     let tools = painter.request("tools/list", json!({}));
     let look = tools["tools"]
         .as_array()
@@ -384,7 +393,7 @@ fn plasma_previews_and_looks_match_the_saved_score() {
     assert!(fields.get("phase").is_some() && fields.get("light").is_none());
     assert!(!painter.call("choose_tubes", tubes()).failed);
     let empty = painter.painting();
-    assert!(empty.contains("b:medium=\"plasma\""));
+    assert!(empty.contains(&format!("b:medium=\"{medium}\"")));
     let swatch = painter.call("mix", json!({"mixes": {"sky": {"ultramarine": 1}}}));
     assert!(swatch.text.contains("emission") && swatch.picture.is_some());
     let mut passage = stroke(json!([[70, 170], [230, 100], [300, 140]]));
@@ -414,12 +423,7 @@ fn plasma_previews_and_looks_match_the_saved_score() {
     assert!(moving != still);
     assert!(painter.call("look", json!({"light": "raking"})).failed);
     assert!(painter.call("look", json!({"phase": 1.5})).failed);
-    assert!(
-        painter
-            .call("probe", json!({}))
-            .text
-            .contains("Bright trails")
-    );
+    assert!(painter.call("probe", json!({})).text.contains(bright));
     assert_eq!(saved, painter.painting());
     let out = painter.file.with_extension("png");
     let rendered = run(&[
@@ -436,6 +440,33 @@ fn plasma_previews_and_looks_match_the_saved_score() {
         String::from_utf8_lossy(&rendered.stderr)
     );
     assert!(fs::read(out).unwrap() == moving);
+}
+
+#[test]
+fn a_wait_lets_a_second_aperture_extinguish_the_first() {
+    let mut painter = Painter::start_with(10, &["--medium", "diffraction"]);
+    let tools = painter.request("tools/list", json!({}));
+    let paint = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "paint")
+        .unwrap();
+    let fields = paint["inputSchema"].to_string();
+    assert!(fields.contains("pinhole") && fields.contains("delays waves"));
+    assert!(!fields.contains("\"blend\"") && !fields.contains("vortex"));
+    assert!(!painter.call("choose_tubes", tubes()).failed);
+    let dark = painter.call("look", json!({})).picture.unwrap();
+    let pinhole = stroke(json!([[240, 150]]));
+    let mut invalid = pinhole.clone();
+    invalid["passage"][0]["blend"] = json!(true);
+    let reply = painter.call("preview", invalid);
+    assert!(reply.failed && reply.text.contains("waves interfere"));
+    assert!(!painter.call("paint", pinhole.clone()).failed);
+    assert!(painter.call("look", json!({})).picture.unwrap() != dark);
+    assert!(!painter.call("wait", json!({"minutes": 2})).failed);
+    assert!(!painter.call("paint", pinhole).failed);
+    assert!(painter.call("look", json!({})).picture.unwrap() == dark);
 }
 
 #[test]
