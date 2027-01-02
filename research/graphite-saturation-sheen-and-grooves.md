@@ -124,6 +124,8 @@ These are single spread-out lines, not filled areas, so they are not comparable 
   | 34 nm | 100 | 10% |
   | 150 nm | 450 | 0.003% |
 
+  Measured, for comparison: graphite on paper lies as "discrete fragments", not "a uniform coating", and the gray level follows the fraction of paper covered [ARCHAMBAULT-2026], in [other-media.md](other-media.md).
+
   The 8 nm and 150 nm rows match the per-pass thicknesses read from [MAILIAN-2014] in Gap 1 (30th and 1st pass). Those thicknesses were computed from bar wear, not measured on the paper, and assume an even film.
 
 **How museums and examiners light graphite**
@@ -317,6 +319,7 @@ These are bending tests on bare lead, not tip breakage while drawing.
 | 8H | 0.92 ± 0.16 | 832.7 ± 125.6 | 875.8 ± 23.0 |
 
 - The table also prints "calculated hardness" upper / lower bounds (MPa): F 335.8 / 333.1; 2H 2301.6 / 308.1; 4H 2345.5 / 114.6; 6H 2430.9 / 59.2; 8H 2448.6 / 38.0. How they were calculated is not known here.
+- Softer grades, and a second set of values for 2H and 4H, are in [other-media.md](other-media.md): BIC leads 6B 50, 4B 117, 2B 332, B 262, HB 600, 2H 884, 4H 1,100 MPa [ARCHAMBAULT-2026]. The two sources differ at 2H (503.7 against 884) and 4H (619.1 against 1,100).
 - No grade softer than F is in the table. Test loads, lead brand and whether leads were wood-case or mechanical are not known here.
 - A search summary says the paper links hardness to clay content and also measures friction [search summary only].
 - Related, not opened: Knoop hardness against pencil grade, reported as linear [WALKER-1985]; friction of 2B, HB and 2H mechanical leads on paper [BLAU-1996] [search summaries only].
