@@ -12,6 +12,7 @@ bytemuck = { version = "1.25.2", features = ["derive"] }
 futures-channel = "0.3.34"
 kurbo.workspace = true
 rayon = "1.12.0"
+rustfft = "6.4.1"
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror.workspace = true
 toml = "1.2.3"

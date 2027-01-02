@@ -323,6 +323,9 @@ impl Group {
         let bare = self.pigments.is_empty() && self.load == 0.0;
         let model = &library.media[&header.medium].model;
         let blends = match self.blend {
+            Some(_) if matches!(model, Model::Diffraction(_)) => {
+                return Err(".blend: leave it out for diffraction. The waves interfere.".to_owned());
+            }
             Some(_) if matches!(model, Model::Plasma(_)) => {
                 return Err(".blend: leave it out for plasma. Light always adds.".to_owned());
             }

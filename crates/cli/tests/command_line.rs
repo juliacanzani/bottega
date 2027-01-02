@@ -112,12 +112,21 @@ fn the_same_svg_can_be_performed_in_either_medium() {
 }
 
 #[test]
-fn an_animated_png_contains_each_sampled_phase_once() {
+fn plasma_encodes_each_sampled_phase_once() {
+    check_animation("plasma");
+}
+
+#[test]
+fn diffraction_encodes_each_sampled_phase_once() {
+    check_animation("diffraction");
+}
+
+fn check_animation(medium: &str) {
     let folder = tempfile::tempdir().unwrap();
     let frame = |name: &str, extra: &[&str]| {
         let mut args = vec![
             "--medium",
-            "plasma",
+            medium,
             "--region",
             "20,20,80,50",
             "--longest",
@@ -164,6 +173,7 @@ fn rendering_refuses_incompatible_controls_and_preserves_the_source() {
     let file = score.to_str().unwrap();
     for extra in [
         &["--light", "raking"][..],
+        &["--medium", "diffraction", "--light", "raking"],
         &["--medium", "oil", "--frames", "2"],
         &["--medium", "no-such-medium"],
         &["--phase", "NaN"],

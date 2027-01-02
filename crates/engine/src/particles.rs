@@ -7,16 +7,14 @@ mod light;
 
 use std::f64::consts::TAU;
 
-use bottega_score::{Mark, Painting};
+use bottega_score::Painting;
 use kurbo::Vec2;
 use rayon::prelude::*;
 
+use crate::animation::{Source, sources};
 use crate::noise::{mix, smooth, unit};
 use crate::optics::Band;
-use crate::perform::{Route, left_on_tool};
-use crate::{
-    Brushes, Library, Model, PerformError, Picture, Plasma, Tool, full_load, grid, track_width,
-};
+use crate::{Library, Model, PerformError, Picture, grid, track_width};
 use field::Field;
 use light::Exposure;
 
@@ -34,17 +32,6 @@ pub struct Particles {
     flights: Vec<Flight>,
 }
 
-struct Source<'a> {
-    mark: &'a Mark,
-    tool: &'a Tool,
-    route: Route,
-    seed: u64,
-    /// In brushfuls.
-    load: f64,
-    /// Each pigment's share of the particles and the light one gives off.
-    colors: Vec<(f64, Band)>,
-}
-
 struct Flight {
     /// Positions in cells, at equal intervals of time.
     track: [[f32; 2]; STEPS + 1],
@@ -54,28 +41,6 @@ struct Flight {
     spark: f32,
 }
 
-impl Plasma {
-    fn color(&self, pigment: &str, library: &Library) -> Band {
-        self.emission
-            .get(pigment)
-            .or_else(|| library.pigments.get(pigment).map(|p| &p.masstone))
-            .map_or([0.0; 3], |color| color.linear)
-    }
-
-    /// Mean emitted light of a mixture of known pigments, for swatches.
-    pub fn mixture(&self, pigments: &[(String, f64)], library: &Library) -> Band {
-        let total: f64 = pigments.iter().map(|(_, part)| part).sum();
-        let mut color = [0.0; 3];
-        for (name, part) in pigments {
-            let light = self.color(name, library);
-            for band in 0..3 {
-                color[band] += light[band] * (part / total) as f32;
-            }
-        }
-        color
-    }
-}
-
 impl Particles {
     /// Build a common field from the paths themselves, without an oil canvas.
     pub fn perform(painting: &Painting, library: &Library) -> Result<Self, PerformError> {
@@ -83,45 +48,8 @@ impl Particles {
         let Model::Plasma(plasma) = &library.medium(header)?.model else {
             return Err(PerformError::WrongModel(header.medium.clone(), "particles"));
         };
-        library.surface(header)?;
         let size = grid(header)?;
-        let mut brushes = Brushes::default();
-        let mut cleanings = painting.cleanings.iter().peekable();
-        let mut sources = Vec::new();
-        for (i, mark) in painting.marks.iter().enumerate() {
-            while let Some(cleaning) = cleanings.next_if(|c| c.after <= i) {
-                library.check_cleaning(cleaning)?;
-                brushes.clean(cleaning);
-            }
-            let tool = library.tool_for(mark)?;
-            let mut paint = brushes.load(mark, tool);
-            // A lifted brush can still be loaded for its next mark, but
-            // must not take particles away from the strokes that do touch.
-            if mark.pressure.is_zero() {
-                brushes.keep(mark, paint);
-                continue;
-            }
-            let colors = paint
-                .shares
-                .iter()
-                .map(|(name, share)| (*share, plasma.color(name, library)))
-                .collect();
-            sources.push(Source {
-                mark,
-                tool,
-                route: Route::new(mark, header.cell),
-                seed: mix(header.seed, i as i64 + 1),
-                load: paint.volume / full_load(tool),
-                colors,
-            });
-            if mark.brush.is_some() {
-                paint.volume *= left_on_tool(mark, tool, header.cell);
-                brushes.keep(mark, paint);
-            }
-        }
-        for cleaning in cleanings {
-            library.check_cleaning(cleaning)?;
-        }
+        let sources = sources(painting, library, &plasma.emission)?;
 
         // Distribute a fixed upper budget proportionally, even when there
         // are thousands of strokes. A dab emits from a ring around its center.
