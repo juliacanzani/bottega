@@ -23,7 +23,7 @@ const WORKED: f32 = 4.0e-5;
 /// volume; other pigments measured lie between about 3 and 7.
 const SOFTENS: f32 = 5.3;
 
-/// Least worth keeping as a film of its own, in meters.
+/// Least of the paint that a mark goes on with worth setting apart as a film, in meters.
 const SPLIT: f32 = 1.0e-6;
 
 /// How a mark meets the wet paint of a cell.
@@ -149,7 +149,8 @@ impl Canvas {
             Opens::Stirring => thickness.min(WORKED),
         };
         self.dragged[index] = how == Opens::Dragging;
-        if thickness - top > SPLIT {
+        // However thin, paint that the mark does not go on with keeps its own age.
+        if thickness > 0.0 && (top <= 0.0 || thickness - top > SPLIT) {
             // What lies deeper stays as it is, in a film of its own.
             let laid = self.laid_at[index * FILMS];
             self.cover(index, now);
@@ -555,5 +556,38 @@ impl Canvas {
             .map(|index| f64::from(self.thickness(index)))
             .sum();
         thickness * self.cell * self.cell
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Kind, Library};
+
+    #[test]
+    fn paint_laid_on_a_dry_trace_is_fresh() {
+        let mut library = Library::default();
+        let add = |library: &mut Library, kind, name, text| library.add(kind, name, text).unwrap();
+        let oil = include_str!("../../../configs/media/oil.toml");
+        add(&mut library, Kind::Medium, "oil", oil);
+        let smooth = "color = \"#ffffff\"\nwarp = 1000\nweft = 1000\nrelief = 0\nirregularity = 0";
+        add(&mut library, Kind::Surface, "smooth", smooth);
+        let red = "masstone = \"#c02020\"\nscattering = [1e4, 1e4, 1e4]\nyield_stress = 50";
+        add(&mut library, Kind::Pigment, "red", red);
+        let (surface, medium) = (&library.surfaces["smooth"], &library.media["oil"]);
+        let weeks = 2.0e6;
+        // Too thin to be kept as a film of its own, just thick enough, and plain.
+        for trace in [0.5 * SPLIT, 2.0 * SPLIT, 5.0e-5] {
+            let mut canvas = Canvas::new((1, 1), 1.5e-4, surface, medium, true, 1);
+            canvas.add_pigment(&library.pigments["red"]);
+            canvas.open(0, 1, 0.0, Opens::Covering);
+            canvas.lay(0, 0, trace);
+            assert_eq!(canvas.wetness(0, f64::from(weeks)), Some(0.0));
+            canvas.open(0, 2, weeks, Opens::Covering);
+            canvas.lay(0, 0, 5.0e-5);
+            assert_eq!(canvas.wetness(0, f64::from(weeks)), Some(1.0), "{trace}");
+            let (wet, _) = canvas.can_move(0, weeks);
+            assert!(wet >= 5.0e-5, "{trace}: {wet}");
+        }
     }
 }
