@@ -179,6 +179,31 @@ fn a_preview_shows_where_the_paint_will_land() {
     }
 }
 
+#[test]
+fn circles_along_a_line_are_drawn_by_the_studio() {
+    let mut painter = Painter::start(4);
+    let circled = |wide: f64| {
+        json!({ "passage": [{
+            "tool": "soft-blender 1",
+            "strokes": [{ "points": [[60, 100], [200, 100]], "circles": wide, "pressure": 0.8 }],
+        }] })
+    };
+    let refused = painter.call("preview", circled(0.0));
+    assert!(refused.failed);
+    assert!(
+        refused.text.contains("passage[0].strokes[0].circles"),
+        "{}",
+        refused.text
+    );
+    assert!(!painter.call("paint", circled(13.0)).failed);
+    // The file holds the circles like any other path.
+    let painting = painter.painting();
+    let path = painting.split("<path d=\"").nth(1).unwrap();
+    let path = path.split('"').next().unwrap();
+    assert!(path.matches('C').count() > 40, "{path}");
+    assert!(!painting.contains("circles"));
+}
+
 /// Color of a pixel in a picture.
 fn pixel(file: &[u8], column: usize, row: usize) -> [i32; 3] {
     let mut reader = png::Decoder::new(std::io::Cursor::new(file))
