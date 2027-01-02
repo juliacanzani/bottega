@@ -355,6 +355,11 @@ fn over_blue(tool: Option<&str>, bears: Option<f32>) -> Canvas {
 /// A thick thin line of red over blue paint, and some time later a clean brush
 /// drawn down across it, or none.
 fn over_a_ridge(tool: Option<&str>, later: f64) -> (Canvas, f64) {
+    over_a_line("cadmium-red 1", tool, later)
+}
+
+/// The same with a line of any paint.
+fn over_a_line(line: &str, tool: Option<&str>, later: f64) -> (Canvas, f64) {
     let blue = "ultramarine 1, titanium-white 4";
     let mut strokes = vec![
         ("M 0 0.005 H 0.06", blue, 1.2e-7, 2, 0.0),
@@ -362,7 +367,7 @@ fn over_a_ridge(tool: Option<&str>, later: f64) -> (Canvas, f64) {
         ("M 0 0.021 H 0.06", blue, 1.2e-7, 2, 0.0),
         ("M 0 0.029 H 0.06", blue, 1.2e-7, 2, 0.0),
         ("M 0 0.037 H 0.06", blue, 1.2e-7, 2, 0.0),
-        ("M 0.01 0.016 H 0.05", "cadmium-red 1", 6e-8, 3, 0.0),
+        ("M 0.01 0.016 H 0.05", line, 6e-8, 3, 0.0),
     ];
     if tool.is_some() {
         strokes.push((DOWN, "", 0.0, 1, later));
@@ -399,9 +404,9 @@ fn a_clean_brush_pulls_a_wet_ridge_down_and_onward_but_never_back() {
     };
     let (was, is) = (red(&before, 0.022), red(&after, 0.022));
     assert!(is > 2.0 * was, "{is} against {was}");
-    // The hairs thin the blue there, so it is held against blue with no red near it.
-    let plain = over_blue(Some("round-hog"), None);
-    let (was, is) = (red(&plain, 0.011), red(&after, 0.011));
+    // The hairs thin the blue there, so it is held against a line of blue in its place.
+    let (plain, _) = over_a_line("ultramarine 1, titanium-white 4", Some("round-hog"), 0.0);
+    let (was, is) = (red(&plain, 0.01), red(&after, 0.01));
     assert!((is / was - 1.0).abs() < 0.05, "{is} against {was}");
 }
 
@@ -578,4 +583,30 @@ fn a_dab_keeps_its_color_on_wet_paint() {
     ));
     let [red, _, blue] = color(&canvas, 0.03, 0.02);
     assert!(red > 0.5 * blue, "{red} {blue}");
+}
+
+#[test]
+fn a_loaded_brush_raises_the_edges_of_its_stroke() {
+    let white = "titanium-white 1";
+    let across = |stroke: (&str, &str, f64, u32, f64)| {
+        let (canvas, _) = run(&painting("flat-hog", 2e-4, &[stroke]));
+        // Thickest place of the outer millimeter and a half on each side, and the mean
+        // between them, along the middle of the stroke.
+        let at = |y: f64| {
+            let row = (y / canvas.cell) as usize;
+            let sum: f32 = (125..175)
+                .map(|column| canvas.thickness(row * canvas.columns + column))
+                .sum();
+            f64::from(sum) / 50.0
+        };
+        let rows = |from: f64, to: f64| {
+            let count = ((to - from) / canvas.cell).round() as usize;
+            (0..count).map(move |k| from + (k as f64 + 0.5) * canvas.cell)
+        };
+        let most = |from: f64, to: f64| rows(from, to).map(at).fold(0.0, f64::max);
+        let middle = rows(0.017, 0.023).map(at).sum::<f64>() / rows(0.017, 0.023).count() as f64;
+        (most(0.0135, 0.0155), most(0.0245, 0.0265), middle)
+    };
+    let (left, right, middle) = across(("M 0.01 0.02 H 0.05", white, 4e-7, 1, 0.0));
+    assert!(left > middle && right > middle, "{left} {right} {middle}");
 }

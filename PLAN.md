@@ -879,8 +879,15 @@ As built in `force.rs` and `perform.rs`. The source is `research/furrows-and-sid
   beneath alike, apart from what rises between the hairs. As it lifts, the brush pulls up small peaks,
   which stiff paint keeps and soft paint loses as it levels. **Guessed:** that half of a brush is hair.
   **By eye:** the share that rises between the hairs, the shape of the rim, and the peaks.
-- **Known limits:** a loaded stroke does not raise its own edges, however short it is, so a dab that
-  slips a little looks flatter than one that does not.
+- **A loaded stroke raises its own edges** (D124). A brush that moves already shears the paint beneath it, so the
+  least pressure moves it aside too, and not only what is thicker than the limit for a dab. It goes aside by as much
+  of its way as the pull to the side is of the whole pull. A round brush so loses about thickness ÷ (4 × what would
+  stay beneath a dab) of its paint to its sides, apart from what rises between the hairs. What is squeezed out at the
+  ends goes around them. The fuller the brush, the more: an empty one scrapes instead.
+- **A dab that slips** keeps its rim and its peaks, and loses them gradually as it goes as far as the contact is long.
+- **Guessed:** that flowing adds 300 Pa to what the paint bears, as 0.3 Pa s would at 10 cm a second. Without it, oily
+  paint would all run out to the sides. **By eye:** the width of the ridges, 0.7 mm and less for narrow strokes.
+- **Known limits:** every stroke goes at the same speed, and the ridges at the ends of a long one are faint.
 
 #### How wet paint levels
 
