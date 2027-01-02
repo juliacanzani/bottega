@@ -23,7 +23,9 @@ gospel, and the engine is written from scratch (D4): do not copy its code.
 Oil paint on primed canvas, five brushes (D55, D59, D65), a handful of pigments (D17). Studio
 mode only (append-only, D10). One painter harness. One critic.
 
-Not in this plan: Factory mode, other media and supports, failure modes
+Graphite and then watercolor come after oil (D109, milestone 6).
+
+Not in this plan: Factory mode, media and supports beyond those, failure modes
 beyond what milestone 5 names, pairwise comparison (D23), the browser viewer
 (see Q4), and everything under "Maybe later" in DECISIONS.md. Build nothing
 for them, but do not make choices that rule them out: the model in D34 to D36
@@ -881,6 +883,70 @@ As built in `configs/pigments/linseed-oil.toml` and `Canvas::can_move`.
 After milestone 5, repeat the three prompts from milestone 3 and send Julia
 both sets side by side.
 
+### 6. Graphite, then watercolor
+
+Not built. Starts once the score can be performed by more than one engine (pull request 50), since
+neither shares much physics with oil. What follows is a proposal, and the questions it raises are 36
+to 40 below.
+
+**Graphite first,** because nothing in it flows, soaks or dries. What the sources give, from
+`research/other-media.md` unless another file is named:
+
+- **How much comes off:** the volume worn from a lead goes with force times distance, divided by how
+  hard the lead is. Measured on printer paper.
+- **How hard leads are,** in megapascals: 6B 50, 4B 117, HB 600, 2H 884, 4H 1,100. So at one force a 6B
+  touches the paper over twelve times the area an HB does.
+- **How dark it looks** is how much of the paper the graphite covers. Coverage is about 6.6 × force ÷
+  (hardness × area of the tip). Hard pencils stray from this. The flecks are far smaller than one of
+  our cells, so a cell can hold a share covered and need not draw each fleck.
+- **Where it lands:** on the tops of the paper's tooth first. Blending pushes it into the hollows, which
+  looks smoother and darker.
+- **How hard people press:** about 0.8 to 3.2 newtons when writing and drawing on a screen (a search
+  summary of an IBM study, not yet read).
+
+| Step | Build |
+|---|---|
+| 1. Pencil on paper | A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
+| 2. Sheen | See below. Early, because graphite without it reads as gray paint (D110). |
+| 3. Layers | Tooth fills and flattens, so each pass adds less, and soft over hard skates. |
+| 4. Tip | Held upright or on its side, and blunting as it wears. |
+| 5. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
+
+**Sheen.** Graphite is made of flat flakes that mirror light, where paper scatters it. Our guess is that
+the more of the paper is covered, and the flatter the graphite is pressed, the stronger the sheen. It
+should then be strongest in heavy, soft, burnished darks and nearly absent in a light hard line. The
+renderer already mirrors light, but with one roughness for the whole picture, so each cell needs its
+own. The tooth under the graphite tilts the flakes, which should give the glitter.
+
+The catch is that sheen depends on where you stand. We look from straight above under a light set off
+to the side, so most of it is mirrored away from us. So a drawing also gets a second view, with the
+light placed to catch the sheen (D111). Julia will photograph a real pencil patch with the lamp in a
+few places, later, and that is the thing to match, since no measurements were found.
+
+**Embossing.** A firm pencil stroke presses a groove into the paper, with its graphite in it. How deep
+depends on pressure, so this is part of every stroke and not a technique of its own. A light stroke
+only skims the tops of the tooth and springs back; a heavy one leaves a groove for good, and hard
+grades flatten the tooth. The groove catches a low light, stays after erasing, and a later light stroke
+skips over it. So the sheet's height has to be something a stroke changes, as D7 allows, and not a
+fixed texture. A line pressed with an empty stylus, which stays white when shaded over, is the same
+thing without lead.
+
+What the sources give (`research/other-media.md` and `research/deformation-and-failure.md`, A1 to A3):
+loads above about 2.5 newtons dented printer paper for good in the pencil wear tests. Pens leave grooves
+14 to 37 micrometers deep in office paper, whose own roughness is about 2, and its surface tears beyond
+about 150. One simulation lowers the paper under a stroke by an amount that grows with pressure and
+with the hardness of the lead, but never gives its curve. So depth by force and grade starts as a guess
+fitted to those.
+
+`fill` already hatches and should carry over unchanged.
+
+**What nobody seems to have measured:** the sheen of graphite on paper, how much graphite a paper can
+hold, and the roughness of artists' papers. Those would be by eye.
+
+**Watercolor second.** Water spreads, soaks in, carries pigment and leaves dark edges as it dries. The
+best known model is Curtis and others, 1997 (`research/fluid.md`, section 4). It needs its own round of
+research first.
+
 ## Open questions
 
 Numbered. Each has a default the build may proceed on. An answered question
@@ -961,6 +1027,14 @@ keeps its number and points at its decision.
 35. **How stiff is each paint from the tube?** Only ultramarine has a measured value near
     tube strength. Default: the guesses in `configs/pigments`, white stiffest and
     ultramarine softest.
+36. **How big is a sheet, and how fine?** A pencil line is about 0.5 mm wide, and oil's cells are 0.15 mm.
+    Default: A4 at 0.1 mm, about as many cells as the oil canvas has.
+37. **Which pencils?** Default: 2H, HB, 2B, 4B and 6B, of which 2B is the odd one, since it was
+    measured harder than B.
+38. **Can a drawing be erased, when nothing in oil can be undone?** Default: yes, with a kneaded eraser
+    as a tool like any other. It lifts some and leaves a trace, and the file stays append-only.
+39. **Does a blunting tip come with the first pencils?** Default: no, in step 4.
+40. **How does a still picture show sheen?** Answered: D111.
 
 ## Maybe later
 

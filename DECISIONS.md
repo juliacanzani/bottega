@@ -2,7 +2,7 @@
 
 A record of what has been decided for Bottega and what is still open. This is not a plan; the plan is in [PLAN.md](PLAN.md).
 
-Last updated 2027-01-01.
+Last updated 2027-01-02.
 
 ## Decided
 
@@ -116,6 +116,10 @@ Last updated 2027-01-01.
 | 106 | Paint is thinned with linseed oil, an ingredient in a mix like any pigment. It is always at hand and is not one of the six tubes. It makes paint more transparent and softer, by a measured law. It came before `fill`. Slower drying of oily paint, and solvents that evaporate, wait for the rest of setting. | Julia, the order; Claude, the rest |
 | 107 | The preview shows paint as thick as the brush will lay it, so a glaze looks as light as it will be and a stroke pales as its brush empties. Adds to decision 100. | Julia agreed |
 | 108 | A group of strokes may be a `fill`: an area, one or more directions, a spacing and a length, from which the studio writes the strokes. The same group always gives the same strokes, so the preview holds. At most 400 for each fill. Carries out decision 80. | Claude, from Julia's decision 80 |
+| 109 | Graphite comes after oil, and watercolor after graphite. Both leave "Maybe later". | Julia; the order from Claude |
+| 110 | Graphite gets its sheen early, right after the first pencil marks: the shimmer of graphite on a page is part of how it looks. | Julia |
+| 111 | A drawing in graphite gets a second view, with the light placed to catch its sheen. The standard light stays as it is. | Julia agreed |
+| 112 | Graphite strokes emboss the paper, and how deep depends on pressure. It is part of every stroke, not a separate technique. | Julia |
 
 ## Open
 
@@ -133,7 +137,7 @@ build are numbered in PLAN.md and move here once answered.
 - Timelapses
 - A quick wipe of a brush that leaves a trace of the old color, beside full cleaning
 - A public gallery
-- Further media and supports
+- Media and supports beyond oil, graphite and watercolor
 - A scratch canvas with its own clock, for trying real paint
 - A rag that lifts wet paint, and a palette whose mixes drift into one another
 - Picking up a run whose harness died
