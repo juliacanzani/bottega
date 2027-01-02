@@ -19,10 +19,10 @@ const BORDER: usize = 2;
 /// 1/32 would overshoot.
 const STEP: f32 = 1.0 / 36.0;
 /// Most steps toward rest. Broad relief in soft paint would take more.
-const STEPS: usize = 2000;
+const STEPS: usize = 4000;
 /// Paint counts as at rest when ridges this far apart are this near to it, both in
 /// meters. The first is the spacing of brush marks.
-const SPACING: f32 = 6.0e-4;
+const SPACING: f32 = 1.0e-3;
 const NEAR: f32 = 5.0e-7;
 /// Most of a cell's wet paint that may cross one of its sides before the pigments are
 /// moved with it.
@@ -30,6 +30,17 @@ const CROSSES: f32 = 0.25;
 /// Steps taken at least before that, since moving the pigments costs more than a step.
 /// Meanwhile no more crosses the sides that are full.
 const ROUND: usize = 12;
+/// Paint that bears less than this takes uneven steps, in pascals. Stiffer paint may stop
+/// partway, so it takes even ones.
+const RUNNY: f32 = 1.0;
+/// How many uneven steps make a cycle, and how far the largest is held back. Together
+/// they go several times as far as even steps, and stay stable as a whole: the small ones
+/// first smooth what the large ones would overshoot (Alexiades and others, 1996).
+const CYCLE: usize = 8;
+const HELD: f32 = 0.05;
+/// Side of the patches that come to rest on their own, in cells. Most paint rests at
+/// once, and a few places go on for long.
+const PATCH: usize = 8;
 
 /// A film this thin takes about a minute to settle into the weave, in meters, and half
 /// as thin eight times as long. So high places keep a film instead of draining bare.
@@ -49,16 +60,108 @@ struct Block {
     bears: Vec<f32>,
 }
 
+/// The length of each step of a cycle, where 1 is an even step.
+fn cycle() -> [f32; CYCLE] {
+    std::array::from_fn(|step| {
+        let turn = (2 * step + 1) as f32 / (2 * CYCLE) as f32 * std::f32::consts::PI;
+        // The cosine falls from 1 to -1, and the step grows with it.
+        1.0 / (1.0 + HELD + (1.0 - HELD) * turn.cos())
+    })
+}
+
+/// Which patches of a block something is true of.
+#[derive(Clone)]
+struct Patches {
+    /// Patches in a row.
+    wide: usize,
+    on: Vec<bool>,
+}
+
+impl Patches {
+    /// These patches and all that touch them.
+    fn grown(&self) -> Self {
+        let tall = self.on.len() / self.wide;
+        let mut on = vec![false; self.on.len()];
+        for at in (0..self.on.len()).filter(|&at| self.on[at]) {
+            let (row, column) = (at / self.wide, at % self.wide);
+            for row in row.saturating_sub(1)..(row + 2).min(tall) {
+                let near = column.saturating_sub(1)..(column + 2).min(self.wide);
+                on[row * self.wide..][near].fill(true);
+            }
+        }
+        Self {
+            wide: self.wide,
+            on,
+        }
+    }
+
+    fn join(&mut self, other: &Self) {
+        for (on, other) in self.on.iter_mut().zip(&other.on) {
+            *on |= other;
+        }
+    }
+
+    fn any(&self) -> bool {
+        self.on.contains(&true)
+    }
+
+    fn holds(&self, row: usize, column: usize) -> bool {
+        self.on[row / PATCH * self.wide + column / PATCH]
+    }
+
+    /// The cells of a row that lie in them, within a span.
+    fn cells(&self, row: usize, span: Range<usize>) -> impl Iterator<Item = usize> {
+        let patches = &self.on[row / PATCH * self.wide..][..self.wide];
+        patches
+            .iter()
+            .enumerate()
+            .filter(|(_, on)| **on)
+            .flat_map(move |(patch, _)| {
+                (patch * PATCH).max(span.start)..((patch + 1) * PATCH).min(span.end)
+            })
+    }
+}
+
 /// Lets the paint around a mark come to rest.
 pub(crate) fn level(canvas: &mut Canvas, mark: u32, bounds: kurbo::Rect, now: f32) {
-    let mut steps = STEPS;
-    while steps > 0 {
-        let Some(block) = Block::new(canvas, mark, bounds, now) else {
-            return;
-        };
-        let (right, down) = block.settle(canvas.cell as f32, canvas.surface_tension(), &mut steps);
-        block.carry(canvas, &right, &down, now);
+    let Some(mut block) = Block::new(canvas, mark, bounds, now) else {
+        return;
+    };
+    let mut flow = Flow {
+        right: vec![0.0; block.height.len()],
+        down: vec![0.0; block.height.len()],
+        taken: vec![0.0; block.height.len() * canvas.pigments()],
+        awake: block.patches(),
+        crossed: block.patches(),
+        step: 0,
+    };
+    // Uneven steps go about twice as far.
+    let mut steps = if block.runny() { STEPS / 2 } else { STEPS };
+    while steps > 0 && flow.awake.any() {
+        block.settle(
+            canvas.cell as f32,
+            canvas.surface_tension(),
+            &mut steps,
+            &mut flow,
+        );
+        block.carry(canvas, &mut flow, now);
     }
+}
+
+/// Paint on its way from cell to cell.
+struct Flow {
+    /// What crossed the right side and the lower side of each cell since the pigments
+    /// were last moved, in meters of thickness.
+    right: Vec<f32>,
+    down: Vec<f32>,
+    /// Room for what each cell gives away of each pigment.
+    taken: Vec<f32>,
+    /// Patches that are not at rest, and those around them.
+    awake: Patches,
+    /// Patches that were awake since the pigments were last moved.
+    crossed: Patches,
+    /// Where it is in a cycle of uneven steps.
+    step: usize,
 }
 
 impl Block {
@@ -128,31 +231,48 @@ impl Block {
         })
     }
 
-    /// Moves paint until it rests, which leaves no steps, or until much has crossed
-    /// somewhere. Returns what crossed the right side and the lower
-    /// side of each cell in all, in meters of thickness.
-    fn settle(&self, cell: f32, tension: f32, steps: &mut usize) -> (Vec<f32>, Vec<f32>) {
+    /// Whether all of its paint is thin enough to take uneven steps.
+    fn runny(&self) -> bool {
+        self.bears.iter().all(|&bears| bears < RUNNY)
+    }
+
+    /// The patches where paint may move.
+    fn patches(&self) -> Patches {
+        let wide = self.columns.len().div_ceil(PATCH);
+        let mut on = vec![false; wide * self.rows.len().div_ceil(PATCH)];
+        for (row, span) in self.spans.iter().enumerate().filter(|(_, s)| !s.is_empty()) {
+            on[row / PATCH * wide..][span.start / PATCH..=(span.end - 1) / PATCH].fill(true);
+        }
+        Patches { wide, on }
+    }
+
+    /// Moves paint until all of it rests or until much has crossed somewhere.
+    fn settle(&mut self, cell: f32, tension: f32, steps: &mut usize, flow: &mut Flow) {
         let wide = self.columns.len();
         let tall = self.rows.len();
         // How much such ridges still change in one step.
         let still = NEAR * STEP * (std::f32::consts::TAU * cell / SPACING).powi(4);
+        let Flow {
+            right,
+            down,
+            awake,
+            crossed,
+            step,
+            ..
+        } = flow;
+        let runny = self.runny();
+        let lengths = if runny { cycle() } else { [1.0; CYCLE] };
         let mut height = self.height.clone();
-        let blank = vec![0.0f32; height.len()];
-        let (mut right, mut down) = (blank.clone(), blank.clone());
-        let (mut bend, mut next_right, mut next_down) = (blank.clone(), blank.clone(), blank);
-        let reach = |row: usize, more: usize| {
-            let near = row.saturating_sub(more)..(row + more + 1).min(tall);
-            near.map(|row| self.spans[row].clone())
-                .filter(|span| !span.is_empty())
-                .reduce(|a, b| a.start.min(b.start)..a.end.max(b.end))
-                .map_or(0..0, |s| {
-                    s.start.saturating_sub(more)..(s.end + more).min(wide)
-                })
-        };
-        let bends: Vec<_> = (0..tall).map(|row| reach(row, 1)).collect();
+        let mut bend = vec![0.0f32; height.len()];
+        let mut near = awake.grown();
+        crossed.clone_from(awake);
         let last = steps.saturating_sub(ROUND);
         while *steps > 0 {
             *steps -= 1;
+            let length = lengths[*step];
+            *step = (*step + 1) % CYCLE;
+            // Only the last step of a cycle tells whether paint rests.
+            let tells = !runny || *step == 0;
             // How the surface bends. A steep slope bends less than its heights suggest.
             let slope = |from: usize, to: usize| {
                 let rise = (height[to] - height[from]) / cell;
@@ -160,9 +280,9 @@ impl Block {
             };
             bend.par_chunks_mut(wide)
                 .enumerate()
-                .with_min_len(16)
+                .with_min_len(6)
                 .for_each(|(row, bend)| {
-                    for column in bends[row].clone() {
+                    for column in near.cells(row, 0..wide) {
                         let at = row * wide + column;
                         let mut sum = 0.0;
                         if column + 1 < wide {
@@ -197,97 +317,109 @@ impl Block {
                 let source = if along > 0.0 { from } else { to };
                 let left = (self.wet[source] + height[source] - self.height[source]).max(0.0);
                 let slowed = left.powi(3) / (left.powi(3) + CLINGS.powi(3));
-                let moved = STEP * cell * cell * cell * along * (1.0 - bears / stress) * slowed;
+                let far = length * STEP * cell * cell * cell;
+                let moved = far * along * (1.0 - bears / stress) * slowed;
                 (so_far + moved).clamp(-CROSSES * there, CROSSES * here)
             };
-            let across = |at: usize, by: usize, inside: bool| {
-                if inside { pull(at - by, at + by) } else { 0.0 }
-            };
-            next_right
+            right
                 .par_chunks_mut(wide)
-                .zip(next_down.par_chunks_mut(wide))
+                .zip(down.par_chunks_mut(wide))
                 .enumerate()
-                .with_min_len(16)
-                .for_each(|(row, (next_right, next_down))| {
-                    for column in self.spans[row].clone() {
+                .with_min_len(6)
+                .for_each(|(row, (right, down))| {
+                    for column in awake.cells(row, self.spans[row].clone()) {
                         let at = row * wide + column;
-                        let (level, upright) =
-                            (column > 0 && column + 1 < wide, row > 0 && row + 1 < tall);
-                        if column + 1 < wide {
-                            let beside = column + 2 < wide || level;
-                            let side = if beside && upright {
-                                0.25 * (across(at, wide, true) + across(at + 1, wide, true))
+                        // Nothing crosses into a patch at rest.
+                        if column + 1 < wide && awake.holds(row, column + 1) {
+                            let side = if row > 0 && row + 1 < tall {
+                                let across = |at: usize| pull(at - wide, at + wide);
+                                0.25 * (across(at) + across(at + 1))
                             } else {
                                 0.0
                             };
-                            next_right[column] = crosses(at, at + 1, side, right[at]);
+                            right[column] = crosses(at, at + 1, side, right[column]);
                         }
-                        if row + 1 < tall {
-                            let side = if level {
-                                0.25 * (across(at, 1, true) + across(at + wide, 1, true))
+                        if row + 1 < tall && awake.holds(row + 1, column) {
+                            let side = if column > 0 && column + 1 < wide {
+                                let across = |at: usize| pull(at - 1, at + 1);
+                                0.25 * (across(at) + across(at + wide))
                             } else {
                                 0.0
                             };
-                            next_down[column] = crosses(at, at + wide, side, down[at]);
+                            down[column] = crosses(at, at + wide, side, down[column]);
                         }
                     }
                 });
-            std::mem::swap(&mut right, &mut next_right);
-            std::mem::swap(&mut down, &mut next_down);
-            let (most, full) = height
-                .par_chunks_mut(wide)
+            // For each patch, whether it still moves and whether a side is full.
+            let states: Vec<(bool, bool)> = height
+                .par_chunks_mut(wide * PATCH)
                 .enumerate()
-                .with_min_len(16)
-                .map(|(row, height)| {
-                    let (mut most, mut full) = (0.0f32, false);
-                    for column in self.spans[row].clone() {
-                        let at = row * wide + column;
-                        let new = self.height[at] + gained(&right, &down, wide, at);
-                        most = most.max((new - height[column]).abs());
-                        height[column] = new;
-                        let crossed = right[at].abs().max(down[at].abs());
-                        full |= crossed > 0.0 && crossed >= 0.99 * CROSSES * self.wet[at];
+                .flat_map_iter(|(patch, heights)| {
+                    let mut states = vec![(false, false); awake.wide];
+                    for (line, height) in heights.chunks_mut(wide).enumerate() {
+                        let row = patch * PATCH + line;
+                        for column in awake.cells(row, self.spans[row].clone()) {
+                            let at = row * wide + column;
+                            let new = self.height[at] + gained(right, down, wide, at);
+                            let across = right[at].abs().max(down[at].abs());
+                            let (moves, full) = &mut states[column / PATCH];
+                            *moves |= (new - height[column]).abs() >= still * length;
+                            *full |= across >= 0.99 * CROSSES * self.wet[at].max(NEAR);
+                            height[column] = new;
+                        }
                     }
-                    (most, full)
+                    states
                 })
-                .reduce(|| (0.0, false), |a, b| (a.0.max(b.0), a.1 || b.1));
-            if full && *steps <= last {
+                .collect();
+            if tells {
+                let moving = Patches {
+                    wide: awake.wide,
+                    on: states.iter().map(|&(moves, full)| moves || full).collect(),
+                };
+                let next = moving.grown();
+                if next.on != awake.on {
+                    *awake = next;
+                    near = awake.grown();
+                    crossed.join(awake);
+                }
+            }
+            let full = states.iter().any(|&(_, full)| full);
+            if !awake.any() || (full && tells && *steps <= last) {
                 break;
             }
-            if most < still && !full {
-                *steps = 0;
-            }
         }
-        (right, down)
     }
 
     /// Moves the pigments with the paint.
-    fn carry(&self, canvas: &mut Canvas, right: &[f32], down: &[f32], now: f32) {
+    fn carry(&mut self, canvas: &mut Canvas, flow: &mut Flow, now: f32) {
         let wide = self.columns.len();
         let pigments = canvas.pigments();
-        let index = |at: usize| {
-            (self.rows.start + at / wide) * canvas.columns + self.columns.start + at % wide
-        };
-        let indices: Vec<(usize, usize)> = self
-            .spans
-            .iter()
-            .enumerate()
-            .flat_map(|(row, span)| span.clone().map(move |column| row * wide + column))
-            .map(|at| (at, index(at)))
-            .collect();
+        let Flow {
+            right,
+            down,
+            taken,
+            crossed,
+            ..
+        } = flow;
+        let mut cells = Vec::new();
+        for (row, span) in self.spans.iter().enumerate() {
+            let start = (self.rows.start + row) * canvas.columns + self.columns.start;
+            let of_row = crossed.cells(row, span.clone());
+            cells.extend(of_row.map(|column| (row * wide + column, start + column)));
+        }
         // All paint leaves before any arrives, so none moves twice.
-        let mut taken = vec![0.0f32; self.height.len() * pigments];
-        for &(at, index) in &indices {
+        for &(at, index) in &cells {
+            let taken = &mut taken[at * pigments..][..pigments];
+            taken.fill(0.0);
             let sides = sides(right, down, wide, at);
             let out: f32 = sides.iter().map(|side| side.max(0.0)).sum();
             if out > 0.0 {
-                let taken = &mut taken[at * pigments..][..pigments];
                 canvas.drain(index, out, now, |pigment, thickness| {
                     taken[pigment] += thickness / out;
                 });
             }
         }
-        for &(at, index) in &indices {
+        for &(at, index) in &cells {
             let sides = sides(right, down, wide, at);
             for (side, from) in sides.into_iter().zip([
                 at + 1,
@@ -302,6 +434,19 @@ impl Block {
                     }
                 }
             }
+        }
+        let canvas = &*canvas;
+        let now: Vec<(f32, (f32, f32))> = cells
+            .par_iter()
+            .with_min_len(1024)
+            .map(|&(_, index)| {
+                let height = canvas.support[index] + canvas.thickness(index);
+                (height, canvas.can_move(index, now))
+            })
+            .collect();
+        for (&(at, _), (height, (wet, bears))) in cells.iter().zip(now) {
+            (self.height[at], self.wet[at], self.bears[at]) = (height, wet, bears);
+            (right[at], down[at]) = (0.0, 0.0);
         }
     }
 }
