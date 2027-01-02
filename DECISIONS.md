@@ -120,6 +120,7 @@ Last updated 2027-01-02.
 | 110 | Graphite gets its sheen early, right after the first pencil marks: the shimmer of graphite on a page is part of how it looks. | Julia |
 | 111 | A drawing in graphite gets a second view, with the light placed to catch its sheen. The standard light stays as it is. | Julia agreed |
 | 112 | Graphite strokes emboss the paper, and how deep depends on pressure. It is part of every stroke, not a separate technique. | Julia |
+| 113 | A `fill` may list several paints, and each stroke takes one by chance. It may also run an edge around its area first. Areas that share a border meet. | Julia agreed to several paints; the edge from a painter's notes |
 
 ## Open
 

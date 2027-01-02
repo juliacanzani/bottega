@@ -164,6 +164,10 @@ pub struct Stroke {
     /// circle more.
     #[serde(default)]
     pub circles: Option<f64>,
+    /// Paint of its own, which a fill may give it.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub paint: Option<Recipe>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -204,7 +208,11 @@ impl Passage {
         let groups = self.passage.iter_mut();
         let recipes = self.mixes.values_mut();
         let mut empty = 0;
-        for recipe in recipes.chain(groups.map(|group| &mut group.pigments)) {
+        let painted = groups.flat_map(|group| {
+            let paints = group.fill.iter_mut().flat_map(|fill| &mut fill.paints);
+            std::iter::once(&mut group.pigments).chain(paints)
+        });
+        for recipe in recipes.chain(painted) {
             empty += without_empty(recipe);
         }
         let mut pressed = 0;
@@ -248,6 +256,11 @@ impl Passage {
             if !group.strokes.is_empty() {
                 return Err(format!(
                     "passage[{index}]: give it strokes or a fill, not both; put them in two groups"
+                ));
+            }
+            if !fill.paints.is_empty() && !group.pigments.is_empty() {
+                return Err(format!(
+                    "passage[{index}]: give it pigments or its fill paints, not both"
                 ));
             }
             let kind = kit.map_or(Ok(group.tool.clone()), |kit| {
@@ -320,7 +333,8 @@ impl Group {
                 names(&library.tools)
             ));
         };
-        let bare = self.pigments.is_empty() && self.load == 0.0;
+        let own = self.strokes.iter().any(|stroke| stroke.paint.is_some());
+        let bare = self.pigments.is_empty() && !own && self.load == 0.0;
         let blends = match self.blend {
             Some(_) if header.constraints => {
                 return Err(
@@ -334,14 +348,14 @@ impl Group {
             }
             chosen => chosen.unwrap_or(header.constraints || bare),
         };
-        let pigments: Vec<(String, f64)> = if bare {
+        let worked_out = |recipe: &Recipe| -> Result<Vec<(String, f64)>, String> {
+            let pigments = mixes.pigments(recipe, library, kit.map(|(_, tubes)| tubes))?;
+            Ok(pigments.into_iter().collect())
+        };
+        let pigments = if bare || self.strokes.iter().all(|stroke| stroke.paint.is_some()) {
             Vec::new()
         } else {
-            mixes
-                .pigments(&self.pigments, library, kit.map(|(_, tubes)| tubes))
-                .map_err(|problem| format!(".pigments: {problem}"))?
-                .into_iter()
-                .collect()
+            worked_out(&self.pigments).map_err(|problem| format!(".pigments: {problem}"))?
         };
         if !bare && !(self.load > 0.0 && self.load <= MOST_LOAD) {
             return Err(format!(
@@ -350,11 +364,6 @@ impl Group {
             ));
         }
 
-        let color = if bare {
-            NO_PAINT
-        } else {
-            library.mixture_color(&pigments)
-        };
         self.strokes
             .iter()
             .enumerate()
@@ -373,11 +382,22 @@ impl Group {
                          brush, clean it"
                     ));
                 }
+                let pigments = match &stroke.paint {
+                    Some(paint) => {
+                        worked_out(paint).map_err(|problem| format!(".fill.paints: {problem}"))?
+                    }
+                    None => pigments.clone(),
+                };
+                let color = if bare {
+                    NO_PAINT
+                } else {
+                    library.mixture_color(&pigments)
+                };
                 let mark = Mark {
                     path,
                     tool: name.clone(),
                     brush,
-                    pigments: pigments.clone(),
+                    pigments,
                     load: self.load / 1e9,
                     pressure,
                     blends,
@@ -648,6 +668,7 @@ mod tests {
                 points,
                 pressure,
                 circles: Some(circles),
+                paint: None,
             };
             stroke.line(&header, 0.018)
         };

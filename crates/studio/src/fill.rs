@@ -10,6 +10,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::chance::{Random, hash};
+use crate::mixes::Recipe;
 use crate::passage::{Stroke, Touch};
 
 /// Most strokes of one fill, which keeps a call from taking minutes.
@@ -33,6 +34,14 @@ const SWAYS: f64 = 0.12;
 /// Where strokes and the edge run closer than this to the same way, the strokes
 /// nearest the edge follow it, in degrees. By eye.
 const FOLLOWS: f64 = 35.0;
+/// How far paint that covers reaches past the outline, as a share of half the brush's
+/// width, so that no gap shows between areas that share a border. By eye.
+const PAST: f64 = 0.08;
+/// Corners that turn by more than this stay sharp where a stroke runs around the area,
+/// in degrees.
+const SHARP: f64 = 35.0;
+/// How finely the outline is followed, in millimeters.
+const FINE: f64 = 0.5;
 /// How far inside the edge its lines begin, in millimeters, so that rounding does not
 /// put them outside.
 const EDGE: f64 = 0.01;
@@ -46,7 +55,7 @@ const POINTS: f64 = 12.0;
 #[serde(deny_unknown_fields)]
 pub struct Fill {
     /// Corners of the area as [x, y] in millimeters, at least three, in order around it.
-    /// Paint stays inside it. Corners may lie off the canvas, which is how to
+    /// Paint keeps to it, but for a hair, so areas may share a border. Corners may lie off the canvas, which is how to
     /// fill up to its border.
     pub area: Vec<[f64; 2]>,
     /// Which way the strokes go: one angle in degrees for all of them, or a list of
@@ -62,6 +71,16 @@ pub struct Fill {
     /// How hard the brush is pressed, from 0 to 1: one number, or a list spread
     /// evenly along each stroke, such as [0.9, 0.3].
     pub pressure: Touch,
+    /// Paints for broken color, such as [{"sea": 1}, {"sea": 3, "sand": 1}], in
+    /// place of the group's pigments: each stroke takes one of them by chance. One that is
+    /// listed twice is taken twice as often.
+    #[serde(default)]
+    pub paints: Vec<Recipe>,
+    /// Whether strokes first run around the area just inside its outline, which gives a
+    /// clean edge. Without it, strokes that meet the outline end there with the shape of the
+    /// brush.
+    #[serde(default)]
+    pub edge: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -118,6 +137,52 @@ impl Area {
     fn sides(&self) -> impl Iterator<Item = (Point, Point)> {
         let next = self.corners.iter().cycle().skip(1);
         self.corners.iter().copied().zip(next.copied())
+    }
+
+    /// The way around it for the middle of a brush: one or more runs of places, some
+    /// distance apart. One that closes ends where it begins.
+    fn outline(&self) -> Vec<Vec<Point>> {
+        let sides: Vec<(Point, Point)> = self.sides().filter(|(a, b)| a != b).collect();
+        let area: f64 = sides
+            .iter()
+            .map(|(a, b)| a.to_vec2().cross(b.to_vec2()))
+            .sum();
+        // The inside is to the same hand all the way around.
+        let inward = |(a, b): (Point, Point)| {
+            (b - a).normalize().turn_90() * area.signum() * (self.inset + EDGE)
+        };
+        let mut places: Vec<Point> = Vec::new();
+        for (index, &side) in sides.iter().enumerate() {
+            let (along, next) = (side.1 - side.0, sides[(index + 1) % sides.len()]);
+            let count = (along.hypot() / FINE).ceil() as usize;
+            let all =
+                (0..=count).map(|k| side.0 + along * (k as f64 / count as f64) + inward(side));
+            places.extend(all.filter(|&place| self.holds(place)));
+            // Around a corner that points inward, at the same distance.
+            if along.cross(next.1 - next.0) * area < 0.0 {
+                let out = inward(side) + inward(next);
+                let around = side.1 + out.normalize() * (self.inset + EDGE);
+                places.extend(Some(around).filter(|&place| self.holds(place)));
+            }
+        }
+        // Where the area narrows too much for the brush, it lifts and goes on beyond.
+        let joined = |a: Point, b: Point| {
+            a.distance(b) < 2.0 * FINE || self.holds(a.midpoint(b)) || a.distance(b) < self.inset
+        };
+        let mut runs: Vec<Vec<Point>> = Vec::new();
+        for place in places {
+            match runs.last_mut() {
+                Some(run) if joined(run[run.len() - 1], place) => run.push(place),
+                _ => runs.push(vec![place]),
+            }
+        }
+        if let [run] = &mut runs[..]
+            && joined(run[run.len() - 1], run[0])
+        {
+            run.push(run[0]);
+        }
+        // Far enough apart for a smooth stroke, but for the corners.
+        runs.iter().map(|run| thinned(run)).collect()
     }
 
     /// The place on a side that is nearest to another place.
@@ -189,6 +254,33 @@ impl Lines {
     }
 }
 
+/// Whether the way turns sharply at a place.
+fn turns(before: Point, at: Point, after: Point) -> bool {
+    let (from, to) = ((at - before).normalize(), (after - at).normalize());
+    from.dot(to) < SHARP.to_radians().cos()
+}
+
+/// Every place where the run turns, and others at most as far apart as the points of a
+/// stroke.
+fn thinned(run: &[Point]) -> Vec<Point> {
+    let mut kept: Vec<Point> = Vec::new();
+    for (index, &place) in run.iter().enumerate() {
+        let bends =
+            index == 0 || index + 1 == run.len() || run[index - 1].distance(place) < 1e-9 || {
+                let (from, to) = (place - run[index - 1], run[index + 1] - place);
+                from.cross(to).abs() > 1e-3 * from.hypot() * to.hypot()
+            };
+        let far = kept
+            .last()
+            .is_none_or(|last| last.distance(place) >= POINTS);
+        let apart = kept.last().is_none_or(|last| last.distance(place) > 1e-6);
+        if apart && (bends || far) {
+            kept.push(place);
+        }
+    }
+    kept
+}
+
 impl Fill {
     /// The strokes, for a brush that reaches this far to each side at a pressure.
     /// `name` is all that the painter wrote of the group, and `seed` the painting's.
@@ -237,9 +329,11 @@ impl Fill {
             return Err(".directions: give at least one angle, each from -360 to 360".to_owned());
         }
 
+        let reach = reach(hardest);
+        let past = if self.open(reach) { 0.0 } else { PAST };
         let area = Area {
             corners: self.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
-            inset: reach(hardest),
+            inset: reach * (1.0 - past),
         };
         let mut random = Random(
             name.bytes()
@@ -250,12 +344,12 @@ impl Fill {
             return Err(format!(
                 ".area: too narrow for this brush, which is {:.1} mm wide at this pressure; take \
                  a smaller one or press less",
-                2.0 * area.inset
+                2.0 * reach
             ));
         }
         let mut pieces = Vec::new();
         for line in &lines {
-            pieces.extend(self.cut(line, area.inset, &mut random));
+            pieces.extend(self.cut(line, reach, &mut random));
         }
         let least = STUBS * self.length / self.step();
         if pieces.iter().any(|piece| piece.len() as f64 > least) {
@@ -265,11 +359,16 @@ impl Fill {
             .iter()
             .map(|piece| self.stroke(piece, &area, &pressures, &mut random))
             .collect();
-        if strokes.len() > MOST {
+        let edges = if self.edge {
+            self.edges(&area, hardest, &mut random)
+        } else {
+            Vec::new()
+        };
+        if strokes.len() + edges.len() > MOST {
             return Err(format!(
                 ": it would take {} strokes, and {MOST} is the most; use more spacing, longer \
                  strokes or a smaller area",
-                strokes.len()
+                strokes.len() + edges.len()
             ));
         }
         // In no order, or each would overlap the last the same way.
@@ -277,7 +376,46 @@ impl Fill {
             let other = (random.unit() * (index + 1) as f64) as usize;
             strokes.swap(index, other.min(index));
         }
+        let mut strokes = [edges, strokes].concat();
+        if !self.paints.is_empty() {
+            for stroke in &mut strokes {
+                let pick = (random.unit() * self.paints.len() as f64) as usize;
+                stroke.paint = self.paints.get(pick).cloned();
+            }
+        }
         Ok(strokes)
+    }
+
+    /// Strokes around the area, as near its outline as the brush may come.
+    fn edges(&self, area: &Area, pressure: f64, random: &mut Random) -> Vec<Stroke> {
+        let mut strokes: Vec<Stroke> = Vec::new();
+        for run in area.outline() {
+            let (mut points, mut long): (Vec<Point>, f64) = (Vec::new(), 0.0);
+            let mut most = self.length * random.between((0.4, 1.2));
+            for (index, &at) in run.iter().enumerate() {
+                let before = points.last().copied();
+                long += before.map_or(0.0, |before| at.distance(before));
+                points.push(at);
+                let last = index + 1 == run.len();
+                if long >= most || last {
+                    if long > 0.0 || strokes.is_empty() {
+                        strokes.push(Stroke {
+                            points: points.iter().map(|p| [p.x, p.y]).collect(),
+                            pressure: Touch::Even(pressure),
+                            circles: None,
+                            paint: None,
+                        });
+                    }
+                    (points, long) = (vec![at], 0.0);
+                    most = self.length * random.between((1.0 - LENGTH_VARIES, 1.0 + LENGTH_VARIES));
+                } else if run[index + 1] != at
+                    && before.is_some_and(|b| turns(b, at, run[index + 1]))
+                {
+                    points.push(at);
+                }
+            }
+        }
+        strokes
     }
 
     /// The way strokes go at a place. Hatching ends at the edge, but paint that covers
@@ -494,6 +632,7 @@ impl Fill {
             points,
             pressure,
             circles: None,
+            paint: None,
         }
     }
 }
@@ -519,6 +658,8 @@ mod tests {
             spacing,
             length: 50.0,
             pressure: Touch::PerPoint(vec![1.0, 0.5]),
+            paints: Vec::new(),
+            edge: false,
         }
     }
 
@@ -538,7 +679,7 @@ mod tests {
             let strokes = strokes(&fill, 1).unwrap();
             let area = Area {
                 corners: fill.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
-                inset: 4.999,
+                inset: 4.999 * (1.0 - PAST),
             };
             let points = strokes.iter().flat_map(|stroke| &stroke.points);
             let points: Vec<Point> = points.map(|&[x, y]| Point::new(x, y)).collect();
@@ -602,6 +743,8 @@ mod tests {
                 spacing: 16.0,
                 length: 130.0,
                 pressure: Touch::Even(0.9),
+                paints: Vec::new(),
+                edge: false,
             };
             let covered = covered(&fill, 17.0);
             assert!(covered > 0.92, "{angle}: {covered}");
@@ -619,6 +762,40 @@ mod tests {
         }
         let all = |seed| format!("{:?}", strokes(&even, seed).unwrap());
         assert!(all(1) == all(1) && all(1) != all(2));
+    }
+
+    #[test]
+    fn an_edge_runs_all_the_way_around_and_each_stroke_takes_one_of_the_paints() {
+        let paint = |name: &str| Recipe::from([(name.to_owned(), 1.0)]);
+        let mut fill = fill(Directions::Even(30.0), 6.0);
+        let plain = strokes(&fill, 1).unwrap();
+        assert!(plain.iter().all(|stroke| stroke.paint.is_none()));
+        fill.edge = true;
+        fill.paints = vec![paint("sea"), paint("sand")];
+        let all = strokes(&fill, 1).unwrap();
+        let count = |name| {
+            let paint = Some(paint(name));
+            all.iter().filter(|stroke| stroke.paint == paint).count()
+        };
+        assert!(count("sea") > all.len() / 4 && count("sand") > all.len() / 4);
+        assert_eq!(count("sea") + count("sand"), all.len());
+        // Every stroke around it begins where the last ended, and it closes.
+        let edge = &all[..all.len() - plain.len()];
+        let ends = |stroke: &Stroke| (stroke.points[0], stroke.points[stroke.points.len() - 1]);
+        for (index, stroke) in edge.iter().enumerate() {
+            let next = &edge[(index + 1) % edge.len()];
+            let ([x, y], [to_x, to_y]) = (ends(stroke).1, ends(next).0);
+            assert!((x - to_x).hypot(y - to_y) < 1.0, "{index}");
+        }
+        // 4 x 200 mm around the L, less the corners.
+        let long = |stroke: &Stroke| {
+            let pairs = stroke.points.windows(2);
+            pairs
+                .map(|p| (p[0][0] - p[1][0]).hypot(p[0][1] - p[1][1]))
+                .sum::<f64>()
+        };
+        let around: f64 = edge.iter().map(long).sum();
+        assert!((740.0..800.0).contains(&around), "{around}");
     }
 
     #[test]
