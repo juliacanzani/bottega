@@ -9,7 +9,8 @@ steers existing streams without adding light. A brush with a number remembers
 its charge until you use it up or clean it. If offered tubes, choose them first.
 
 Each pigment emits a different color. A mix sets how many particles of each
-color to release. Their light adds, so intersections can turn nearly white.
+color to release. Linseed oil dilutes the light. The colors add, so
+intersections can turn nearly white.
 Leave space for the particles to travel beyond the paths. Nothing dries or
 covers. Leave out blend. Waiting one minute offsets the next emissions by a
 quarter cycle.

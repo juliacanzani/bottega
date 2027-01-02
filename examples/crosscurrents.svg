@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:b="urn:bottega:painting:1" viewBox="0 0 0.32 0.2"
-  b:engine="0.13.1" b:support="primed-canvas" b:medium="plasma" b:seed="22" b:constraints="on" b:cell="0.000125">
+  b:engine="0.14.1" b:support="primed-canvas" b:medium="plasma" b:seed="22" b:constraints="on" b:cell="0.000125">
   <rect width="0.32" height="0.2" fill="#020410"/>
   <path d="M .021 .139 C .053 .168 .112 .171 .162 .098 S .253 .029 .279 .073 C .302 .115 .253 .154 .223 .119 C .209 .102 .224 .084 .235 .091"
     fill="none" stroke="#354bff" stroke-width=".01" stroke-linecap="round"

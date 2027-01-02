@@ -27,6 +27,13 @@ const NEAR: f32 = 5.0e-7;
 /// Most of a cell's wet paint that may cross one of its sides before the pigments are
 /// moved with it.
 const CROSSES: f32 = 0.25;
+/// Steps taken at least before that, since moving the pigments costs more than a step.
+/// Meanwhile no more crosses the sides that are full.
+const ROUND: usize = 12;
+
+/// A film this thin takes about a minute to settle into the weave, in meters, and half
+/// as thin eight times as long. So high places keep a film instead of draining bare.
+const CLINGS: f32 = 3.0e-6;
 
 /// What levels, over a block of the canvas.
 struct Block {
@@ -143,6 +150,7 @@ impl Block {
                 })
         };
         let bends: Vec<_> = (0..tall).map(|row| reach(row, 1)).collect();
+        let last = steps.saturating_sub(ROUND);
         while *steps > 0 {
             *steps -= 1;
             // How the surface bends. A steep slope bends less than its heights suggest.
@@ -186,7 +194,10 @@ impl Block {
                 if stress <= bears {
                     return so_far;
                 }
-                let moved = STEP * cell * cell * cell * along * (1.0 - bears / stress);
+                let source = if along > 0.0 { from } else { to };
+                let left = (self.wet[source] + height[source] - self.height[source]).max(0.0);
+                let slowed = left.powi(3) / (left.powi(3) + CLINGS.powi(3));
+                let moved = STEP * cell * cell * cell * along * (1.0 - bears / stress) * slowed;
                 (so_far + moved).clamp(-CROSSES * there, CROSSES * here)
             };
             let across = |at: usize, by: usize, inside: bool| {
@@ -240,11 +251,11 @@ impl Block {
                     (most, full)
                 })
                 .reduce(|| (0.0, false), |a, b| (a.0.max(b.0), a.1 || b.1));
-            if most < still {
-                *steps = 0;
-            }
-            if full {
+            if full && *steps <= last {
                 break;
+            }
+            if most < still && !full {
+                *steps = 0;
             }
         }
         (right, down)

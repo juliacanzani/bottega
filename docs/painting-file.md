@@ -31,7 +31,7 @@ a line of no length: `M 0.03 0.02 h 0`.
 | Attribute | Holds |
 |---|---|
 | `b:tool` | Name of a tool config |
-| `b:pigments` | Pigment configs and their parts by volume: `ultramarine 1, titanium-white 3`. Left out if the tool was not loaded. |
+| `b:pigments` | Pigment configs and their parts by volume: `ultramarine 1, titanium-white 3`. `linseed-oil` is one of them, and thins the paint: `ultramarine 1, linseed-oil 4`. Left out if the tool was not loaded. |
 | `b:load` | Volume of paint on the tool at contact, in cubic meters. `1e-7` is 0.1 ml. `0` if it was not loaded, and is used with what is on it. |
 | `b:blends` | Only with constraints off, where nothing dries: `on` if the mark lifts paint from beneath as if it were wet. Without it the mark covers. |
 | `b:pressure` | Position along the path and pressure, both 0 to 1: `0 0.5, 0.2 1, 1 0.2`. Straight between stops, flat outside them. |
@@ -56,7 +56,7 @@ The same file can be performed with `--medium oil`. The
 |---|---|
 | Path and tool | The tangent drives a current. The tool width sets its reach. A dab makes a vortex. A clean empty brush redirects nearby particles without emitting any. |
 | Pressure | A firmer touch widens the current and drives brighter particles farther. Zero lifts the brush. |
-| Pigments | Each particle gets one pigment's emission color, chosen in proportion to the parts. Light adds where their trails cross. A pigment absent from the emission table uses its masstone. |
+| Pigments | Each particle gets one pigment's emission color, chosen in proportion to the parts. Light adds where their trails cross. Linseed oil emits no light and dilutes the other colors. A pigment absent from the emission table uses its masstone. |
 | Load and brush number | A larger charge produces more light. A numbered brush can keep some charge between marks. Cleaning it removes that charge. |
 | Start | Each minute on the paint clock delays a mark's stream by a quarter cycle. The delay repeats every four minutes. |
 | Seed | Chooses the eddies and the individual particles. The same score and phase repeat the same frame. |

@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use bottega_engine::{Picture, Shape, full_load, track_width};
+use bottega_engine::{Library, Picture, Shape, full_load, track_width};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -330,7 +330,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         header.height * 1e3,
         brushes.join(", "),
         match kit {
-            Some(_) => format!("the tubes you took with {CHOOSE}"),
+            Some(_) => format!("the tubes you took with {CHOOSE}, and {}", liquids(library)),
             None => names(&library.pigments),
         },
     );
@@ -423,9 +423,11 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                     "Choose the tubes of paint you will work with, before you preview or paint. \
                      There are {}. You may have {} in all, white included, and mix every color \
                      from them; they do not run out. While you have room, calling this again adds \
-                     more. A tube cannot be given back.",
+                     more. A tube cannot be given back. To thin paint you always have {}, which is not \
+                     a tube.",
                     kit.tubes.join(", "),
-                    kit.most_tubes
+                    kit.most_tubes,
+                    liquids(library)
                 ),
             ),
         );
@@ -485,6 +487,14 @@ fn plasma_fields(schema: &mut Schema) {
             field["description"] = description.into();
         }
     }
+}
+
+/// What thins paint, which every painter has.
+fn liquids(library: &Library) -> String {
+    let all = library.pigments.iter().filter(|(_, p)| p.is_liquid());
+    all.map(|(name, _)| name.as_str())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn schema<T: JsonSchema>() -> Schema {

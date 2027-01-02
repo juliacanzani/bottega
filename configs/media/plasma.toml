@@ -7,6 +7,7 @@ exposure = 1.35
 
 # Each tube excites a different color of light.
 [emission]
+linseed-oil = "#000000" # Dilutes the mixture without emitting light.
 ultramarine = "#354bff"
 phthalo-blue = "#00eeff"
 titanium-white = "#acdeff"

@@ -78,7 +78,11 @@ impl Mixes {
                 return Err(format!("the parts of {paint} must be above 0"));
             }
             let usable = match tubes {
-                Some(tubes) => tubes.contains(paint),
+                // What thins paint is always at hand.
+                Some(tubes) => {
+                    tubes.contains(paint)
+                        || library.pigments.get(paint).is_some_and(|p| p.is_liquid())
+                }
                 None => library.pigments.contains_key(paint),
             };
             if usable {

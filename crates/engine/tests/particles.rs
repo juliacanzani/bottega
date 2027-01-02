@@ -21,6 +21,7 @@ fn library() -> Library {
     add!(Tool, "tools", "round-hog");
     add!(Tool, "tools", "soft-blender");
     add!(Pigment, "pigments", "ultramarine");
+    add!(Pigment, "pigments", "linseed-oil");
     add!(Pigment, "pigments", "cadmium-red");
     library
 }
@@ -42,6 +43,20 @@ fn render(score: &Painting) -> Picture {
 }
 
 const CURVE: &str = "M .01 .03 Q .023 .015 .04 .03 T .078 .03";
+
+#[test]
+fn linseed_oil_dilutes_light_without_emitting_any() {
+    let mut painting = score(CURVE);
+    let plain = render(&painting);
+    painting.marks[0].pigments.push(("linseed-oil".into(), 4.0));
+    let diluted = render(&painting);
+    let sum = |p: &Picture| p.rgba.iter().map(|&v| u64::from(v)).sum::<u64>();
+    painting.marks[0].pigments.remove(0);
+    let oil = render(&painting);
+    assert!(sum(&plain) > sum(&diluted) && sum(&diluted) > sum(&oil));
+    painting.marks.clear();
+    assert!(oil == render(&painting));
+}
 
 #[test]
 fn frames_can_be_taken_in_any_order_and_the_loop_closes() {

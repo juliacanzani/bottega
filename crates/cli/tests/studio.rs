@@ -1001,6 +1001,12 @@ fn a_painter_has_only_the_tubes_it_chose() {
     assert!(!painter.call("paint", red()).failed);
     let kept = band("round-hog 2", "ultramarine", 1);
     assert!(!painter.call("paint", kept).failed);
+    // Oil is no tube, and always there.
+    let mut glaze = band("round-hog 3", "ultramarine", 2);
+    glaze["passage"][0]["pigments"] = json!({ "ultramarine": 1, "linseed-oil": 8 });
+    let answer = painter.call("paint", glaze);
+    assert!(!answer.failed, "{}", answer.text);
+    assert!(painter.painting().contains("linseed-oil 8"));
 }
 
 #[test]
