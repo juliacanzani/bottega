@@ -118,6 +118,8 @@ Last updated 2027-01-02.
 | 108 | A group of strokes may be a `fill`: an area, one or more directions, a spacing and a length, from which the studio writes the strokes. The same group always gives the same strokes, so the preview holds. At most 400 for each fill. Carries out decision 80. | Claude, from Julia's decision 80 |
 | 109 | Graphite comes after oil, and watercolor after graphite. Both leave "Maybe later". | Julia; the order from Claude |
 | 110 | Graphite gets its sheen early, right after the first pencil marks: the shimmer of graphite on a page is part of how it looks. | Julia |
+| 111 | A drawing in graphite gets a second view, with the light placed to catch its sheen. The standard light stays as it is. | Julia agreed |
+| 112 | Graphite includes embossing: pressure dents the paper for good, and an empty stylus can press lines that stay white when shaded over. | Julia; the details from Claude |
 
 ## Open
 
