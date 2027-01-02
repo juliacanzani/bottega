@@ -3,7 +3,7 @@
 use kurbo::Rect;
 use rayon::prelude::*;
 
-use crate::config::{Medium, Surface};
+use crate::config::{Medium, Pigment, Surface};
 use crate::optics::{Band, Optics};
 use crate::support::weave;
 
@@ -59,6 +59,10 @@ pub struct Canvas {
     drying: Option<Medium>,
     /// K and S of each pigment, per meter.
     optics: Vec<Optics>,
+    /// Natural logarithm of each pigment's yield stress in pascals.
+    stiffness: Vec<f32>,
+    /// Of the wet paint, in newtons per meter.
+    surface_tension: f32,
     /// The mark that laid each cell's newest film, counting from 1.
     laid_by: Vec<u32>,
     /// Whether a brush without paint dragged each cell's newest film there.
@@ -77,7 +81,8 @@ impl Canvas {
         (columns, rows): (usize, usize),
         cell: f64,
         surface: &Surface,
-        drying: Option<Medium>,
+        medium: &Medium,
+        dries: bool,
         seed: u64,
     ) -> Self {
         let cells = columns * rows;
@@ -90,8 +95,10 @@ impl Canvas {
             backing: vec![surface.color.linear; cells],
             films: Vec::new(),
             laid_at: vec![0.0; cells * FILMS],
-            drying,
+            drying: dries.then(|| medium.clone()),
             optics: Vec::new(),
+            stiffness: Vec::new(),
+            surface_tension: medium.surface_tension,
             laid_by: vec![0; cells],
             dragged: vec![false; cells],
             relief: vec![0.0; cells],
@@ -101,9 +108,10 @@ impl Canvas {
     }
 
     /// Makes room for one more pigment.
-    pub(crate) fn add_pigment(&mut self, optics: Optics) {
+    pub(crate) fn add_pigment(&mut self, pigment: &Pigment) {
         let before = self.optics.len();
-        self.optics.push(optics);
+        self.optics.push(pigment.optics());
+        self.stiffness.push(pigment.yield_stress.ln());
         let after = self.optics.len();
         let films = self.columns * self.rows * FILMS;
         self.films.resize(films * after, 0.0);
@@ -306,6 +314,90 @@ impl Canvas {
         // This does lower the cell.
         self.even[index] = even;
         self.relief[index] -= under - self.under[index];
+    }
+
+    /// Thickness of the wet paint on a cell that lies on nothing but wet paint or the
+    /// ground, in meters, and the pull it can bear before it flows, in pascals. Paint
+    /// bears more as it sets.
+    pub(crate) fn can_move(&self, index: usize, now: f32) -> (f32, f32) {
+        let (mut wet, mut bears) = (0.0, 0.0);
+        for film in 0..FILMS {
+            let pigments = self.film(index, film);
+            let thickness: f32 = pigments.iter().sum();
+            if thickness <= 0.0 {
+                continue;
+            }
+            let wetness = self.wetness_of(index, film, thickness, now);
+            if wetness <= 0.0 {
+                break;
+            }
+            // Mixtures lie between their pigments, by ratio and not by difference.
+            let parts = pigments.iter().zip(&self.stiffness);
+            let mean = parts.map(|(&part, &log)| part * log).sum::<f32>() / thickness;
+            wet += thickness;
+            bears += thickness * mean.exp() / wetness;
+        }
+        if wet > 0.0 {
+            (wet, bears / wet)
+        } else {
+            (0.0, 0.0)
+        }
+    }
+
+    /// Takes wet paint off the top of a cell as it flows away, and calls `into` with
+    /// each pigment and its thickness.
+    pub(crate) fn drain(
+        &mut self,
+        index: usize,
+        most: f32,
+        now: f32,
+        mut into: impl FnMut(usize, f32),
+    ) {
+        let pigments = self.optics.len();
+        let mut left = most;
+        for film in 0..FILMS {
+            let thickness = self.film(index, film).iter().sum::<f32>();
+            if thickness <= 0.0 {
+                continue;
+            }
+            if left <= 0.0 || self.wetness_of(index, film, thickness, now) <= 0.0 {
+                break;
+            }
+            let share = (left / thickness).min(1.0);
+            let start = (index * FILMS + film) * pigments;
+            for (pigment, held) in self.films[start..start + pigments].iter_mut().enumerate() {
+                let taken = *held * share;
+                *held -= taken;
+                into(pigment, taken);
+            }
+            left -= thickness * share;
+            if film > 0 {
+                self.under[index] = (self.under[index] - thickness * share).max(0.0);
+            }
+        }
+    }
+
+    /// Adds paint that flowed here to the topmost film there is.
+    pub(crate) fn settle_on(&mut self, index: usize, pigment: usize, thickness: f32) {
+        let film = (0..FILMS)
+            .find(|&film| self.film(index, film).iter().any(|&t| t > 0.0))
+            .unwrap_or(0);
+        self.films[(index * FILMS + film) * self.optics.len() + pigment] += thickness;
+        if film > 0 {
+            self.under[index] += thickness;
+        }
+    }
+
+    pub(crate) fn laid_by(&self, index: usize) -> u32 {
+        self.laid_by[index]
+    }
+
+    pub(crate) fn pigments(&self) -> usize {
+        self.optics.len()
+    }
+
+    pub(crate) fn surface_tension(&self) -> f32 {
+        self.surface_tension
     }
 
     fn wetness_of(&self, index: usize, film: usize, thickness: f32, now: f32) -> f32 {

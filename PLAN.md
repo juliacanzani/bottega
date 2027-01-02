@@ -651,7 +651,7 @@ files, since the score does not change when the engine does.
 |---|---|---|
 | Contact | The brush footprint from a deformation table (D16), by pressure, tilt and direction. No measured bristle stiffness was found, so the first table is authored by hand and tuned by eye. | `research/brush.md` |
 | Force | Two-way transfer: the brush deposits, picks up and plows paint, so color mixes on the canvas and on the brush. | `research/brush.md` (pickup maps), `research/fluid.md` |
-| Flow | Comes before `fill` (D101). A brush pushes wet paint along as it passes: built (D102), except that it does not yet spill out at the sides, and a clean hog brush leaves hardly any furrows of its own. Then a thresholded leveling pass. Paint moves only where local stress exceeds its yield stress. Yield stress comes from the medium config: pigment, and the ratio of pigment to oil. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
+| Flow | Comes before `fill` (D101). A brush pushes wet paint along as it passes: built (D102), except that it does not yet spill out at the sides, and a clean hog brush leaves hardly any furrows of its own. Wet paint then levels where it is too soft to hold its shape: built (D104). How much it bears comes from its pigments, and will come from added medium too once paint can be thinned. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
 | Setting | Each mark moves from wet to tacky to touch-dry on the paint clock, by thickness and oil content. Wet paint mixes, tacky paint drags, dry paint is painted over. | `research/pigment-and-liquid.md`, `research/deformation-and-failure.md` (time constraints) |
 
 Wicking stays off for primed canvas.
@@ -810,6 +810,31 @@ The flow step has no published precedent for thick paint on a canvas height
 field. It is new work and will need tuning by eye; plan for several rounds
 with Julia.
 
+#### How wet paint levels
+
+As built in `crates/engine/src/level.rs`. Sources are in
+`research/yield-stress-and-leveling.md` and `research/leveling-recovery-colors-and-methods.md`.
+
+- **What pulls:** surface tension alone. Gravity is left out, as in the sources.
+- **What holds:** each cell's wet paint stays put until the pull times its thickness is
+  more than its yield stress. So close, deep grooves in thick paint sink first, and wide ridges hold.
+- **Why it runs to rest after each mark, with no clock:** by the viscosities measured,
+  relief this fine levels in well under a minute. The next mark comes later than
+  that. Stepping it by the paint clock would cost time and show nothing.
+- **Why not one formula over blurred bands,** as claude-paint does: bands need a wavelength
+  chosen for them, and ridges between bands get the wrong one. Steps toward rest need
+  none, and cost nothing when the paint holds.
+- **Stiffness does not recover with time.** Paint that has stood is stiffer, but leveling is over
+  before that matters, and a brush breaks it down again. Paint does bear more as it sets, and set paint never moves.
+- **Edges stay put.** Wet paint does not creep onto bare canvas or dry paint by itself.
+- **Measured:** the ridge in the check below, the 120 and 7 Pa limits, and ultramarine at
+  48% by volume (130 Pa). **Guessed:** every other pigment's yield stress, the surface tension to within
+  a few mN/m, and the rule that mixtures lie between their pigments by ratio. One measurement
+  disagrees with that rule: a little cobalt blue halved what zinc white bears.
+- **Known limits:** grooves only three or four cells apart level somewhat less than they should,
+  since the grid blunts them. Very soft paint (5 Pa) made one test painting take four times
+  as long, which matters once paint can be thinned.
+
 After milestone 5, repeat the three prompts from milestone 3 and send Julia
 both sets side by side.
 
@@ -881,7 +906,9 @@ keeps its number and points at its decision.
    pull request with the check that shows it, and Julia merges it.
 26. **May painters generate strokes?** Answered: D80.
 27. **Does thinning with medium come before the force step of milestone 5?** Default:
-   no. It could, but blending is what painters ask for.
+   no. It could, but blending is what painters ask for. The force step is now built,
+   and paint from the tube holds nearly all its marks, so thinning is what would
+   make leveling show. New default: thinning comes next, before `fill`.
 28. **May a passage reuse groups from the last preview?** Answered: D81.
 29. **How much does a very short stroke lay?** Answered: D82.
 30. **How strongly does a brush lift wet paint?** Answered: D83.
@@ -891,6 +918,9 @@ keeps its number and points at its decision.
 34. **Is the angle of a flat measured from its path or from the canvas?** From the
     canvas gives the thick and thin of a broad pen on a curve. Default: from the path,
     which is how it works now.
+35. **How stiff is each paint from the tube?** Only ultramarine has a measured value near
+    tube strength. Default: the guesses in `configs/pigments`, white stiffest and
+    ultramarine softest.
 
 ## Maybe later
 

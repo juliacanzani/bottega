@@ -13,6 +13,7 @@ use crate::contact::{
     Footprint, LANES, Pose, SECTIONS, contact_length, farthest, half_length, press, spread,
 };
 use crate::force::{Load, Press, Scratch, exchange};
+use crate::level::level;
 use crate::noise::mix;
 
 /// How often over the distance a tool carries lifted paint each bundle evens it out
@@ -56,8 +57,6 @@ impl<'a> Performance<'a> {
     pub fn new(header: &Header, library: &'a Library) -> Result<Self, PerformError> {
         let surface = find(&library.surfaces, "surface", &header.support)?;
         let medium = find(&library.media, "medium", &header.medium)?;
-        // Without constraints nothing dries (D29).
-        let drying = header.constraints.then(|| medium.clone());
         let [columns, rows] =
             [header.width, header.height].map(|side| (side / header.cell).round());
         if columns * rows > MOST_CELLS {
@@ -69,7 +68,15 @@ impl<'a> Performance<'a> {
             seed: header.seed,
             marks: 0,
             pigments: Vec::new(),
-            canvas: Canvas::new(grid, header.cell, surface, drying, header.seed),
+            // Without constraints nothing dries (D29).
+            canvas: Canvas::new(
+                grid,
+                header.cell,
+                surface,
+                medium,
+                header.constraints,
+                header.seed,
+            ),
             brushes: Brushes::default(),
         })
     }
@@ -166,8 +173,7 @@ impl<'a> Performance<'a> {
             return index;
         }
         self.pigments.push(name.to_owned());
-        self.canvas
-            .add_pigment(self.library.pigments[name].optics());
+        self.canvas.add_pigment(&self.library.pigments[name]);
         self.pigments.len() - 1
     }
 }
@@ -256,6 +262,7 @@ fn perform_mark(
             &mut scratch,
         );
     }
+    level(canvas, number, bounds, mark.start as f32);
 }
 
 /// Share of its load that a tool still holds after a mark, near enough: how the
