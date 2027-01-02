@@ -1003,10 +1003,14 @@ now says how much of it mirrors as graphite and how much as the medium, and bare
 - Shine was found to set in once a layer has no gaps. So it goes with the square of the share covered, and
   flakes tilt more where there is little. Both are by eye. Light lines hardly shine.
 - We look from straight above under a light set off to the side, which mirrors nearly all of it away from
-  us. So a drawing gets a second view (D111): the `sheen` light, 62 degrees up by eye. A run writes it to
-  `sheen.png` beside `painting.png`, and painters can look under it. Oil painters are not offered it.
+  us. So a drawing gets a second view (D111), the `sheen` light: a lamp near the sheet, which dense
+  graphite mirrors in one pool of light with darks around it. Photographs that Julia found of pencil
+  drawings look so, and are taken dark enough that the shine is brighter than the paper; the view is too.
+  Where the lamp stands and how dark the picture is taken are by eye. A run writes it to `sheen.png`
+  beside `painting.png`, and painters can look under it. Oil painters are not offered it.
 - Not in it: graphite also mirrors the room around it, which a drawing shows as a faint veil. And all grades
-  shine alike once they cover as much.
+  shine alike once they cover as much. They should not: shine goes with the recipe of the lead. Brands
+  of 8B and 9B differ plainly in how black and how shiny they are, and matte leads measured 7 to 8 units.
 
 Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to
 match, since nobody gives the angle at which a mark turns from dark to bright.

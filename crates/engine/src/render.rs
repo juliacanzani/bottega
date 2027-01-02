@@ -31,6 +31,10 @@ struct Scene {
     graphite: f32,
     flat_flakes: f32,
     loose: f32,
+    lamp: f32,
+    exposure: f32,
+    /// Uniforms are sized in steps of 16 bytes.
+    padding: [f32; 2],
 }
 
 pub struct Renderer {
@@ -111,6 +115,9 @@ impl Renderer {
             graphite: MIRRORS,
             flat_flakes: FLAT,
             loose: LOOSE,
+            lamp: light.distance * width.max(height) as f32 * canvas.cell as f32,
+            exposure: light.exposure,
+            padding: [0.0; 2],
         };
         let input = |contents, usage| {
             self.device

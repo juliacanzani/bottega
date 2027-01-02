@@ -1361,8 +1361,8 @@ fn dense_graphite_shines_under_the_sheen_light_and_light_lines_hardly_do() {
     let passage = json!({ "passage": [shaded("hb", 10, 0.15), shaded("6b", 60, 1.0)] });
     let drawn = painter.call("paint", passage);
     assert!(!drawn.failed, "{}", drawn.text);
-    let mut mean = |light: &str, left: u32| {
-        let region = json!({ "left": left + 5, "top": 23, "width": 8, "height": 8 });
+    let mut mean = |light: &str, left: u32, top: u32| {
+        let region = json!({ "left": left + 5, "top": top, "width": 8, "height": 8 });
         let seen = painter.call("look", json!({ "light": light, "region": region }));
         let mut reader = png::Decoder::new(std::io::Cursor::new(seen.picture.unwrap()))
             .read_info()
@@ -1371,10 +1371,16 @@ fn dense_graphite_shines_under_the_sheen_light_and_light_lines_hardly_do() {
         reader.next_frame(&mut pixels).unwrap();
         pixels.iter().map(|&v| f64::from(v)).sum::<f64>() / pixels.len() as f64
     };
-    let [faint, dense] = [10, 60].map(|left| mean("sheen", left) - mean("standard", left));
-    assert!(dense > 60.0 && faint.abs() < 12.0, "{dense} {faint}");
+    // Against the bare paper beside it, which each light shows at a brightness of its own.
+    let mut against = |light: &str, left: u32| mean(light, left, 23) / mean(light, left, 60);
+    let [faint, dense] = [10, 60].map(|left| against("sheen", left) / against("standard", left));
+    assert!(
+        dense > 2.0 && (0.9..1.1).contains(&faint),
+        "{dense} {faint}"
+    );
     // From elsewhere it stays black: 8B gives back 4.8%, which is 61 in sRGB.
-    assert!(mean("standard", 60) < 75.0, "{}", mean("standard", 60));
+    let black = mean("standard", 60, 23);
+    assert!(black < 75.0, "{black}");
 
     let mut oil = Painter::start(2);
     let refused = oil.call("look", json!({ "light": "sheen" }));
