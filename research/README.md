@@ -202,7 +202,8 @@ Dry particles on rough surfaces
 - Graphite: 60° gloss, film thickness against passes and eraser removal
   rates are now in `graphite-saturation-sheen-and-grooves.md`. Still not
   found: mass per area, the darkest value each grade reaches, reflectance by
-  angle, groove depth from a pencil by force and grade, and groove recovery.
+  angle, groove depth from a pencil by force and grade, groove recovery,
+  and any measurement of shine against the oil or wax in the lead.
 - Fractions moved by blending and lifting; effect of humidity.
 - Only four short sources were read in full. The search tool refused four
   queries (roughness capture, particle simulation, touch transfer, humidity

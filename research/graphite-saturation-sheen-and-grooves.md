@@ -129,6 +129,23 @@ These are single spread-out lines, not filled areas, so they are not comparable 
 - The Morgan mentions graphite's "slight metallic nature" with raking light and RTI, which combines photos lit from many directions [secondary; page returned HTTP 403].
 - A National Gallery of Art RTI document has a mode that exaggerates shine. No statement about graphite was found in it [NGA-RTI] [read, partial].
 
+**Lead recipe and shine** (added 2027-01-02 from a separate search). No source found varies the oil or wax in a lead and measures the shine of its mark.
+
+- **The one measured comparison changes several things at once.** The matte leads behind the 7–8 GP values differ from ordinary leads in graphite grain size, added carbon black, a cellulose binder with no firing, and the dip (compositions in Gap 9). The patent credits "the type of paraffin used together with the type of graphite used". It gives no dip recipe for the ordinary leads it compares against [FABER-2024] [read].
+- **The matte leads' dip.** Stearin 40%, iso- and n-paraffin wax mixture 30%, triglycerides 30% by weight (leads); stearic acid 60 / paraffin mixture 15 / triglycerides 25 (block). Stated ranges: stearin 25–70%, paraffin mixture 10–50%, triglycerides 0–40%. Paraffin: solidification point 52–56 °C, viscosity 2–4 mPa·s at 110 °C, oil content at most 0.5%. Melted at 80–100 °C; a 3.3 mm lead soaks 12–24 hours and takes up 10–25% of its weight [FABER-2024] [read].
+- **Claim: the dip lowers reflection.** Dip oils and waxes (liquid paraffin, silicone oil, spindle oil, α-olefin oligomer, squalane, paraffin, carnauba, microcrystalline and montan wax) "form a film on the surface" of the graphite and suppress "strong reflected light mainly due to graphite" through "the dispersion / absorption effect of reflected light due to wetting". The same passage says the dip makes graphite layers peel more easily, so more is laid down and the line is darker. Background section of a patent on another subject; machine translation; no measurement [PENTEL-2006] [read].
+- **Claim: the dip liquid is chosen partly for its optics.** The liquid has "a refractive index of 1.3 to 1.5 and a viscosity of 7 to 200 mm²/s at 25° C.", chosen for "easiness of impregnation thereof into the pores and a reflectance of light". Nanoparticles in the lead make drawn lines "bring about diffused reflection, so-called 'shine' disappears". The patent's tables report strength, wear, friction and erasing; none reports gloss [MITSU-2013] [read, relevant parts].
+- **Opposite claim.** Shine in soft grades (2B onward) is "partly due to the addition of tallow … or synthetic oil" [VITRUVIAN] [search summary only, page not opened; lore].
+- **Computed here, not measured.** Mirror reflection of unpolarized light from a flat surface, by the Fresnel equations, from the constants in the table above at about 550 nm. "With film" assumes a clear layer of index 1.47, thick enough that interference averages out.
+
+  | Surface | 0° bare | 0° with film | 60° bare | 60° with film |
+  |---|---|---|---|---|
+  | Graphite crystal, in layers (2.723 / 1.492) | 0.32 | 0.21 | 0.34 | 0.25 |
+  | Pressed powder, Dixon 200-10 (1.881 / 1.103) | 0.21 | 0.14 | 0.26 | 0.19 |
+  | Pressed powder, Dixon KS-2 (1.566 / 0.831) | 0.14 | 0.10 | 0.21 | 0.15 |
+
+  Film indices of 1.3 and 1.5 change the "with film" values by at most 0.03. Black glass of index 1.567, the usual 100-unit gloss reference (ISO 2813; standard not opened), gives 0.10 at 60° by the same equations.
+
 **Dark-to-bright switch.** Reported only in words, never with angles:
 
 - "heavy depositions can appear white or black depending on the reflection angles involved" [UNIQUEPHOTO] [read].
@@ -389,6 +406,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | Tip breakage by grade; line width against tilt | "why pencil tip breaks Cronquist"; "mechanical pencil lead breaking force 0.5 mm HB" |
 | Artists' force, tilt, speed | "artist pencil grip force tilt angle drawing shading"; "pen tip force newtons mean handwriting adults instrumented pen" |
 | Fixative effect on graphite; water-soluble graphite | "fixative effect graphite drawing color change gloss measurement delta E" |
+| Shine of the mark against oil or wax content of the lead | "pencil lead impregnation oil wax effect on gloss of drawn line graphite shine patent matte lead"; "graphite pencil drawing specular reflectance gloss measurement clay graphite ratio binder wax study"; "pencil lead patent impregnating oil reflected light OR luster OR glare handwriting blackness density silicone oil liquid paraffin"; "graphite drawing sheen conservation science study pencil formulation wax content gloss". Conservation journals were not searched directly |
 
 ## Not obtained
 
@@ -442,7 +460,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | MAILIAN-2014 | Mailian, Shmavonyan & Mailian | arxiv.org/abs/1402.3929 | Full |
 | MAILIAN-2014b | Related preprints | arxiv.org/abs/1411.7489, 1411.6759 | Partial |
 | MITSU-1998 | Mitsubishi Pencil, US 5,716,434 A | patents.google.com/patent/US5716434A/en | Relevant parts |
-| MITSU-2013 | Mitsubishi Pencil, US 8,349,063 B2 | patents.google.com/patent/US8349063B2/en | Tables |
+| MITSU-2013 | Mitsubishi Pencil, US 8,349,063 B2 | patents.google.com/patent/US8349063B2/en | Tables, relevant parts |
 | NGA-RTI | National Gallery of Art RTI document | Open PDF | Partial |
 | ONUSA | Indented impressions for ESDA, Mahidol University proceedings | Open PDF | Most |
 | PENCILTALK | Eraser comparison | penciltalk.org | Page |
@@ -459,7 +477,9 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | TOKSUMAKOV-2025 | Optical constants of graphite | arxiv.org/abs/2511.13964 | Most |
 | UNIQUEPHOTO | Q&A on photographing graphite drawings | Unique Photo site | Page |
 | US11891491 | Writing-feel sheet patent, Table 4 | patents.google.com/patent/US11891491B2/en | Table 4 and methods |
+| PENTEL-2006 | Pentel, JP 2006-152183 A (machine translation) | patents.google.com/patent/JP2006152183A/en | Background section |
 | VISS-2004 | Seminar paper on forensics and biometrics (German) | omen.cs.uni-magdeburg.de/itiamsl/cms/upload/bilder/Mitarbeiter/tscheidat/ViSS2004.pdf | Relevant parts |
+| VITRUVIAN | 3 ways to reduce graphite shine in your drawings | vitruvianstudio.com/blog/3-ways-to-reduce-graphite-shine-in-your-drawings/ | Search summary only |
 | WIKI-CPI | Cultural property imaging | en.wikipedia.org/wiki/Cultural_property_imaging | Relevant parts |
 | WILDLIFE | 9 ways to stop pencil shine | wildlifeartstore.com/9-ways-to-stop-pencil-shine/ | Page |
 
