@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::{Brushes, Library, Shares};
+use bottega_engine::{Brushes, Library, Medium, Shares};
 use bottega_score::{Cleaning, Mark};
 use serde::{Deserialize, Serialize};
 
@@ -21,17 +21,29 @@ const TRACE: f64 = 0.005;
 #[serde(deny_unknown_fields)]
 pub struct Kit {
     /// The pigments on offer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tubes: Vec<String>,
     /// How many of them the painter may have.
-    pub most_tubes: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub most_tubes: Option<usize>,
+    /// The pencils, for a kit to draw with. It has no tubes and no brushes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pencils: Vec<String>,
     /// How many there are of each kind of brush.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub brushes: BTreeMap<String, u32>,
 }
 
 impl Kit {
-    /// Reads a kit. Every brush in it has to exist.
-    pub fn read(toml: &str, library: &Library) -> Result<Self, String> {
+    /// Reads a kit for a medium. Everything in it has to exist.
+    pub fn read(toml: &str, library: &Library, medium: &Medium) -> Result<Self, String> {
         let kit: Self = toml::from_str(toml).map_err(|e| e.to_string())?;
+        if medium.is_dry() {
+            return kit.for_drawing(library);
+        }
+        if !kit.pencils.is_empty() {
+            return Err("pencils are for a medium that is dry, such as graphite".to_owned());
+        }
         if kit.brushes.is_empty() {
             return Err("a kit needs at least one brush".to_owned());
         }
@@ -51,10 +63,24 @@ impl Kit {
                 return Err(format!("{tube} is on offer twice"));
             }
         }
-        if kit.tubes.is_empty() || kit.most_tubes == 0 {
+        if kit.tubes.is_empty() || kit.most_tubes.unwrap_or(0) == 0 {
             return Err("a painter needs at least one tube".to_owned());
         }
         Ok(kit)
+    }
+
+    fn for_drawing(self, library: &Library) -> Result<Self, String> {
+        if !self.brushes.is_empty() || !self.tubes.is_empty() || self.most_tubes.is_some() {
+            return Err("brushes and tubes are for paint, and this medium is dry".to_owned());
+        }
+        if self.pencils.is_empty() {
+            return Err("a kit to draw with needs at least one pencil".to_owned());
+        }
+        let missing = |name: &&String| !library.pencils.contains_key(*name);
+        match self.pencils.iter().find(missing) {
+            Some(name) => Err(format!("there is no pencil named {name}")),
+            None => Ok(self),
+        }
     }
 
     /// The tubes a painter has after asking for more, in the order it took them.
@@ -74,11 +100,11 @@ impl Kit {
         if tubes.len() == has.len() {
             return Err("name at least one tube you do not have yet".to_owned());
         }
-        if tubes.len() > self.most_tubes {
+        let most = self.most_tubes.unwrap_or(0);
+        if tubes.len() > most {
             return Err(format!(
-                "that would make {} tubes, and you may have {}",
+                "that would make {} tubes, and you may have {most}",
                 tubes.len(),
-                self.most_tubes
             ));
         }
         Ok(tubes)
@@ -110,6 +136,15 @@ impl Kit {
     }
 }
 
+/// The pencils there are to draw with: none in a medium that is ever wet.
+pub fn pencils<'a>(kit: Option<&'a Kit>, library: &'a Library, medium: &str) -> Vec<&'a str> {
+    match kit {
+        _ if !library.media[medium].is_dry() => Vec::new(),
+        Some(kit) => kit.pencils.iter().map(String::as_str).collect(),
+        None => library.pencils.keys().map(String::as_str).collect(),
+    }
+}
+
 /// `round-hog 1 to 3`, or `round-hog 1` if there is only one.
 pub fn numbered(tool: &str, count: u32) -> String {
     match count {
@@ -119,7 +154,7 @@ pub fn numbered(tool: &str, count: u32) -> String {
 }
 
 /// What each mark is really made with, working forward from the brushes. Empty for
-/// one made with a clean brush and no paint.
+/// one made with a clean brush and no paint, or with a pencil.
 pub fn tinted(
     brushes: &mut Brushes,
     marks: &[Mark],
@@ -132,7 +167,10 @@ pub fn tinted(
         while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
             brushes.clean(cleaning);
         }
-        brushes.take(mark, &library.tools[&mark.tool], cell)
+        match library.tools.get(&mark.tool) {
+            Some(tool) => brushes.take(mark, tool, cell),
+            None => Shares::new(),
+        }
     });
     paints.collect()
 }

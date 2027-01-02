@@ -71,6 +71,12 @@ painter's notes and a record of the run. The agent is Claude Code, which must
 be installed and signed in to a subscription; a run stops before it would cost
 money.
 
+To have it draw in pencil instead, on a sheet of any size:
+
+```sh
+cargo run --release -- run "An old pair of boots by a door" --turns 30 --medium graphite --size 210x297
+```
+
 To have a critic look at the picture:
 
 ```sh

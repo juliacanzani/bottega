@@ -1237,3 +1237,111 @@ fn groups_of_the_last_preview_can_be_used_again() {
             .contains("passage[0].pigments: name at least one")
     );
 }
+
+fn lines(pencil: &str, row: u32, pressure: Value) -> Value {
+    json!({ "tool": pencil, "strokes": [
+        { "points": [[10, row], [90, row]], "pressure": pressure },
+    ] })
+}
+
+const DRAWING: [&str; 4] = ["--medium", "graphite", "--size", "100x80"];
+
+#[test]
+fn a_drawing_is_made_with_pencils_and_no_paint() {
+    let mut painter = Painter::start_with(8, &DRAWING);
+    let tools = painter.request("tools/list", json!({}));
+    let tools = tools["tools"].as_array().unwrap();
+    let names: Vec<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(
+        names,
+        ["paint", "preview", "look", "probe", "note", "finish"]
+    );
+    let paint = tools[0].to_string();
+    assert!(paint.contains("\"ruled\"") && paint.contains("4b (a line 0.70 mm wide"));
+    for of_paint in ["\"pigments\"", "\"load\"", "\"mixes\"", "\"paints\""] {
+        assert!(!paint.contains(of_paint), "{of_paint}");
+    }
+
+    let mut ruled = lines("hb", 40, json!([0.2, 0.9]));
+    ruled["ruled"] = json!(true);
+    let drawn = painter.call(
+        "paint",
+        json!({ "passage": [lines("6b", 20, json!(0.8)), ruled] }),
+    );
+    assert!(!drawn.failed, "{}", drawn.text);
+    assert!(drawn.text.starts_with("Drew 2 strokes."), "{}", drawn.text);
+    assert!(!drawn.text.contains("brush"), "{}", drawn.text);
+    let file = painter.painting();
+    assert!(file.contains("viewBox=\"0 0 0.1 0.08\"") && file.contains("b:cell=\"0.0001\""));
+    assert_eq!(file.matches("b:ruled=\"on\"").count(), 1);
+
+    let dark = painter.call(
+        "probe",
+        json!({ "region": { "left": 20, "top": 19, "width": 50, "height": 2 } }),
+    );
+    assert!(dark.text.contains("Covered with graphite"), "{}", dark.text);
+    let bare = painter.call(
+        "probe",
+        json!({ "region": { "left": 20, "top": 60, "width": 50, "height": 2 } }),
+    );
+    assert!(bare.text.contains(": 0.0% on average"), "{}", bare.text);
+}
+
+#[test]
+fn a_drawing_refuses_brushes_and_paint() {
+    let mut painter = Painter::start_with(8, &DRAWING);
+    let brush = painter.call(
+        "paint",
+        json!({ "passage": [lines("round-hog 1", 20, json!(0.8))] }),
+    );
+    assert!(
+        brush.failed
+            && brush
+                .text
+                .contains("no pencil named round-hog 1; you have 2h")
+    );
+    let mut wet = lines("hb", 20, json!(0.8));
+    wet["pigments"] = json!({ "ultramarine": 1 });
+    let wet = painter.call("paint", json!({ "passage": [wet] }));
+    assert!(
+        wet.failed && wet.text.contains("a pencil takes no paint"),
+        "{}",
+        wet.text
+    );
+    assert!(!painter.painting().contains("<path"));
+
+    let mut painter = Painter::start(5);
+    let pencil = painter.call("paint", json!({ "passage": [lines("hb", 20, json!(0.8))] }));
+    assert!(pencil.failed, "{}", pencil.text);
+}
+
+#[test]
+fn a_pencil_preview_is_about_as_dark_as_the_drawing() {
+    let mut painter = Painter::start_with(8, &DRAWING);
+    let hatched = |tool: &str, left: u32| {
+        json!({ "tool": tool, "fill": {
+            "area": [[left, 10], [left + 30, 10], [left + 30, 70], [left, 70]],
+            "directions": 90, "spacing": 1, "length": 60, "pressure": 0.8,
+        } })
+    };
+    let passage = json!({ "passage": [hatched("2h", 10), hatched("6b", 60)] });
+    let before = painter.call("preview", passage.clone()).picture.unwrap();
+    let drawn = painter.call("paint", passage);
+    assert!(!drawn.failed, "{}", drawn.text);
+    // A preview without anything new shows the sheet in flat colors.
+    let speck = json!({ "tool": "2h", "strokes": [{ "points": [[1, 1]], "pressure": 0.01 }] });
+    let after = painter
+        .call("preview", json!({ "passage": [speck] }))
+        .picture
+        .unwrap();
+    let mean = |file: &[u8], left: usize| {
+        let places = (0..40).flat_map(|x| (0..40).map(move |y| (left + x * 5, 200 + y * 11)));
+        let sum: i32 = places.map(|(x, y)| pixel(file, x, y)[1]).sum();
+        sum / 1600
+    };
+    for left in [160, 760] {
+        let (before, after) = (mean(&before, left), mean(&after, left));
+        assert!((before - after).abs() < 20, "{before} against {after}");
+    }
+    assert!(mean(&after, 160) > mean(&after, 760) + 20);
+}

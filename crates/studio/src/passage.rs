@@ -5,14 +5,14 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::{Library, Shape, track_width};
+use bottega_engine::{Library, Pencil, Shape, to_bytes, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
 use kurbo::{CubicBez, ParamCurve, ParamCurveArclen, Point, Rect, Shape as _, Vec2};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, de::Error};
 
 use crate::fill::Fill;
-use crate::kit::Kit;
+use crate::kit::{Kit, pencils};
 use crate::mixes::{Mixes, Recipe};
 
 /// Pressure this little above 1 is taken as 1: rounding, and not a mistake.
@@ -116,7 +116,7 @@ impl Sent {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
-    /// The brush, as the studio names it.
+    /// The brush or pencil, as the studio names it.
     pub tool: String,
     /// Pigments or named mixes and their parts by volume, such as {"ultramarine": 1,
     /// "titanium-white": 3}.
@@ -132,6 +132,10 @@ pub struct Group {
     /// dry. Strokes cover if you leave it out, and always blend without paint.
     #[serde(default)]
     pub blend: Option<bool>,
+    /// True to draw the strokes along a ruler. Without it lines wander a little, as a
+    /// hand does.
+    #[serde(default)]
+    pub ruled: bool,
     /// The strokes, in order. Give these or a fill, and not both.
     #[serde(default)]
     pub strokes: Vec<Stroke>,
@@ -246,7 +250,7 @@ impl Passage {
     ) -> Result<Self, String> {
         let mut passage = self.clone();
         for (index, group) in passage.passage.iter_mut().enumerate() {
-            let name = format!("{group:?}");
+            let name = group.chance();
             let Some(fill) = group.fill.take() else {
                 if group.strokes.is_empty() {
                     return Err(format!("passage[{index}]: give it strokes or a fill"));
@@ -263,6 +267,17 @@ impl Passage {
                     "passage[{index}]: give it pigments or its fill paints, not both"
                 ));
             }
+            let canvas = [header.width, header.height].map(|side| side * 1e3);
+            let strokes = |reach: &dyn Fn(f64) -> f64| {
+                fill.strokes(reach, canvas, &name, header.seed)
+                    .map_err(|problem| format!("passage[{index}].fill{problem}"))
+            };
+            let pencil = find_pencil(&group.tool, header, library, kit)
+                .map_err(|problem| format!("passage[{index}].tool: {problem}"))?;
+            if let Some(pencil) = pencil {
+                group.strokes = strokes(&|_| 0.5e3 * pencil.point)?;
+                continue;
+            }
             let kind = kit.map_or(Ok(group.tool.clone()), |kit| {
                 kit.brush(&group.tool).map(|(kind, _)| kind)
             });
@@ -273,11 +288,7 @@ impl Passage {
                     group.tool
                 )
             })?;
-            let reach = |pressure| 0.5e3 * track_width(tool, pressure);
-            let canvas = [header.width, header.height].map(|side| side * 1e3);
-            group.strokes = fill
-                .strokes(reach, canvas, &name, header.seed)
-                .map_err(|problem| format!("passage[{index}].fill{problem}"))?;
+            group.strokes = strokes(&|pressure| 0.5e3 * track_width(tool, pressure))?;
         }
         Ok(passage)
     }
@@ -316,6 +327,14 @@ impl Group {
         kit: Option<(&Kit, &[String])>,
         start: f64,
     ) -> Result<Vec<(Mark, Preview)>, String> {
+        let pencil = find_pencil(&self.tool, header, library, kit.map(|(kit, _)| kit))
+            .map_err(|problem| format!(".tool: {problem}"))?;
+        if let Some(pencil) = pencil {
+            return self.drawn(header, library, pencil, start);
+        }
+        if self.ruled {
+            return Err(".ruled: leave it out; only a pencil goes along a ruler".to_owned());
+        }
         // Brushes have numbers only in a kit.
         let (name, brush) = match kit {
             Some((kit, _)) => {
@@ -417,6 +436,87 @@ impl Group {
                 ))
             })
             .collect()
+    }
+
+    /// What a fill's chance goes by: what the painter wrote of the group. The fields are
+    /// named one by one, since a field more would move the strokes of every fill.
+    fn chance(&self) -> String {
+        let Self {
+            tool,
+            pigments,
+            load,
+            blend,
+            ruled: _,
+            strokes,
+            fill,
+        } = self;
+        format!(
+            "Group {{ tool: {tool:?}, pigments: {pigments:?}, load: {load:?}, blend: {blend:?}, \
+             strokes: {strokes:?}, fill: {fill:?} }}"
+        )
+    }
+
+    /// The marks of a pencil.
+    fn drawn(
+        &self,
+        header: &Header,
+        library: &Library,
+        pencil: &Pencil,
+        start: f64,
+    ) -> Result<Vec<(Mark, Preview)>, String> {
+        let painted = self.strokes.iter().any(|stroke| stroke.paint.is_some());
+        if painted || !self.pigments.is_empty() || self.load != 0.0 || self.blend.is_some() {
+            return Err(
+                ": a pencil takes no paint; leave out pigments, paints, load and blend".to_owned(),
+            );
+        }
+        let paper = library.surfaces[&header.support].color.linear;
+        let strokes = self.strokes.iter().enumerate();
+        strokes
+            .map(|(index, stroke)| {
+                let (path, pressure, mean) = stroke
+                    .line(header, pencil.point)
+                    .map_err(|problem| format!(".strokes[{index}]{problem}"))?;
+                let mark = Mark {
+                    path,
+                    tool: self.tool.clone(),
+                    brush: None,
+                    pigments: Vec::new(),
+                    load: 0.0,
+                    pressure,
+                    blends: false,
+                    ruled: self.ruled,
+                    start,
+                };
+                let preview = Preview {
+                    color: to_bytes(pencil.shade(mean, paper)),
+                    width: pencil.point,
+                    round: true,
+                    bare: false,
+                };
+                Ok((mark, preview))
+            })
+            .collect()
+    }
+}
+
+/// The pencil of a name, or None where there are brushes and no pencils.
+fn find_pencil<'a>(
+    name: &str,
+    header: &Header,
+    library: &'a Library,
+    kit: Option<&Kit>,
+) -> Result<Option<&'a Pencil>, String> {
+    let pencils = pencils(kit, library, &header.medium);
+    if pencils.is_empty() {
+        Ok(None)
+    } else if pencils.contains(&name) {
+        Ok(library.pencils.get(name))
+    } else {
+        let pencils = pencils.join(", ");
+        Err(format!(
+            "there is no pencil named {name}; you have {pencils}"
+        ))
     }
 }
 
@@ -650,6 +750,20 @@ mod tests {
         let corner = through(&[at(0.0, 0.0), at(1.0, 0.0), at(1.0, 0.0), at(1.0, 1.0)]);
         assert_eq!(corner[0].p2, at(1.0, 0.0));
         assert_eq!(corner[2].p1, at(1.0, 0.0));
+    }
+
+    #[test]
+    fn a_fill_keeps_its_strokes_when_groups_gain_fields() {
+        let group = |ruled: bool| -> Group {
+            serde_json::from_value(serde_json::json!({
+                "tool": "hb", "ruled": ruled, "strokes": [],
+            }))
+            .unwrap()
+        };
+        let chance = "Group { tool: \"hb\", pigments: {}, load: 0.0, blend: None, strokes: [], \
+                      fill: None }";
+        assert_eq!(group(false).chance(), chance);
+        assert_eq!(group(true).chance(), chance);
     }
 
     #[test]
