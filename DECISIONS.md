@@ -115,6 +115,7 @@ Last updated 2027-01-01.
 | 105 | How deep a brush sinks into wet paint follows from its pressure and the paint's stiffness, with each hair tip as a small flat plate. Painters give pressure from 0 to 1 for every brush, and the engine turns it into force from the hairs' width and length. A clean hog brush cuts furrows and leaves ridges at its sides. | Julia; amounts by eye |
 | 106 | Paint is thinned with linseed oil, an ingredient in a mix like any pigment. It is always at hand and is not one of the six tubes. It makes paint more transparent and softer, by a measured law. It came before `fill`. Slower drying of oily paint, and solvents that evaporate, wait for the rest of setting. | Julia, the order; Claude, the rest |
 | 107 | The preview shows paint as thick as the brush will lay it, so a glaze looks as light as it will be and a stroke pales as its brush empties. Adds to decision 100. | Julia agreed |
+| 108 | A group of strokes may be a `fill`: an area, one or more directions, a spacing and a length, from which the studio writes the strokes. The same group always gives the same strokes, so the preview holds. At most 400 for each fill. Carries out decision 80. | Claude, from Julia's decision 80 |
 
 ## Open
 

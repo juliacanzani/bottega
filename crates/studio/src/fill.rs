@@ -1,0 +1,538 @@
+//! Strokes that fill an area, following directions the painter gives.
+//!
+//! Lines are traced through the area side by side, each about as far from the last as
+//! the painter asks, and cut into strokes. All of it is in millimeters.
+
+use std::collections::HashMap;
+
+use kurbo::{Point, Vec2};
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use crate::chance::{Random, hash};
+use crate::passage::{Stroke, Touch};
+
+/// Most strokes of one fill, which keeps a call from taking minutes.
+const MOST: usize = 400;
+/// Least spacing and length, in millimeters.
+const LEAST_SPACING: f64 = 1.0;
+const LEAST_LENGTH: f64 = 2.0;
+/// Lines that come closer to another than this share of the spacing end there.
+const TOO_NEAR: f64 = 0.6;
+/// Once no more lines fit, gaps this wide between them get one too, as a share of the
+/// spacing on each side.
+const GAPS: f64 = 0.75;
+/// Strokes shorter than this share of the length are left out, unless all are. They
+/// would be dots in the corners.
+const STUBS: f64 = 0.25;
+/// How much spacing and length vary from stroke to stroke, as shares. By eye.
+const SPACING_VARIES: f64 = 0.15;
+const LENGTH_VARIES: f64 = 0.25;
+/// How far strokes sway to the side, as a share of the spacing. By eye.
+const SWAYS: f64 = 0.12;
+/// Distance between the points of a stroke, at most, in millimeters.
+const POINTS: f64 = 12.0;
+
+/// An area filled with strokes side by side. The studio places them and varies
+/// them a little, as a hand would. The same group always gives the same strokes, so
+/// what a preview shows is what will be painted.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Fill {
+    /// Corners of the area as [x, y] in millimeters, at least three, in order around it.
+    /// Paint stays inside it. Corners may lie off the canvas, which is how to
+    /// fill up to its border.
+    pub area: Vec<[f64; 2]>,
+    /// Which way the strokes go: one angle in degrees for all of them, or a list of
+    /// angles at places, such as [{"at": [0, 80], "angle": 10}, {"at": [400, 80],
+    /// "angle": -20}], between which they turn gradually. 0 goes right, 90 down, 180
+    /// left, -90 up.
+    pub directions: Directions,
+    /// Distance between neighboring strokes, in millimeters. About half the
+    /// brush's width covers; more than its width leaves gaps, as in hatching.
+    pub spacing: f64,
+    /// Length of a stroke, in millimeters, about. Strokes are cut shorter at the edge.
+    pub length: f64,
+    /// How hard the brush is pressed, from 0 to 1: one number, or a list spread
+    /// evenly along each stroke, such as [0.9, 0.3].
+    pub pressure: Touch,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(
+    untagged,
+    expecting = "directions must be an angle, or a list such as [{\"at\": [0, 80], \"angle\": 10}]"
+)]
+pub enum Directions {
+    Even(f64),
+    AtPlaces(Vec<Direction>),
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Direction {
+    /// [x, y] in millimeters.
+    pub at: [f64; 2],
+    /// In degrees.
+    pub angle: f64,
+}
+
+impl Directions {
+    /// The way strokes go at a place. Nearer directions count for more.
+    fn at(&self, place: Point) -> Vec2 {
+        let way = |degrees: f64| Vec2::from_angle(degrees.to_radians());
+        let places = match self {
+            Self::Even(angle) => return way(*angle),
+            Self::AtPlaces(places) => places,
+        };
+        let weigh =
+            |d: &Direction| 1.0 / (Point::new(d.at[0], d.at[1]).distance_squared(place) + 1e-3);
+        let sum: Vec2 = places
+            .iter()
+            .map(|d| way(d.angle) * weigh(d))
+            .fold(Vec2::ZERO, |a, b| a + b);
+        let all: f64 = places.iter().map(weigh).sum();
+        if sum.hypot() > 1e-3 * all {
+            return sum.normalize();
+        }
+        // Opposite ways cancel, so the nearest decides.
+        let nearest = places.iter().max_by(|a, b| weigh(a).total_cmp(&weigh(b)));
+        nearest.map_or(Vec2::new(1.0, 0.0), |d| way(d.angle))
+    }
+}
+
+/// Where the middle of a brush may go.
+struct Area {
+    corners: Vec<Point>,
+    /// Distance it keeps from the outline.
+    inset: f64,
+}
+
+impl Area {
+    fn holds(&self, place: Point) -> bool {
+        let mut inside = false;
+        for (index, &a) in self.corners.iter().enumerate() {
+            let b = self.corners[(index + 1) % self.corners.len()];
+            let side = b - a;
+            let along = if side.hypot2() > 0.0 {
+                ((place - a).dot(side) / side.hypot2()).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            if (a + side * along).distance(place) < self.inset {
+                return false;
+            }
+            if (a.y > place.y) != (b.y > place.y)
+                && place.x < a.x + (place.y - a.y) / (b.y - a.y) * (b.x - a.x)
+            {
+                inside = !inside;
+            }
+        }
+        inside
+    }
+}
+
+/// Places on the lines so far, in squares as wide as the spacing.
+struct Lines {
+    spacing: f64,
+    places: HashMap<(i64, i64), Vec<Point>>,
+}
+
+impl Lines {
+    fn square(&self, place: Point) -> (i64, i64) {
+        let at = |v: f64| (v / self.spacing).floor() as i64;
+        (at(place.x), at(place.y))
+    }
+
+    fn add(&mut self, line: &[Point]) {
+        for &place in line {
+            let square = self.square(place);
+            self.places.entry(square).or_default().push(place);
+        }
+    }
+
+    /// Whether no line comes nearer than a share of the spacing.
+    fn clear(&self, place: Point, share: f64) -> bool {
+        let (x, y) = self.square(place);
+        let near = (x - 1..=x + 1).flat_map(|x| (y - 1..=y + 1).map(move |y| (x, y)));
+        near.filter_map(|square| self.places.get(&square))
+            .flatten()
+            .all(|other| other.distance(place) >= share * self.spacing)
+    }
+}
+
+impl Fill {
+    /// The strokes, for a brush that reaches this far to each side at a pressure.
+    /// `name` is all that the painter wrote of the group, and `seed` the painting's.
+    pub fn strokes(
+        &self,
+        reach: impl Fn(f64) -> f64,
+        canvas: [f64; 2],
+        name: &str,
+        seed: u64,
+    ) -> Result<Vec<Stroke>, String> {
+        let pressures = match &self.pressure {
+            Touch::Even(value) => vec![*value],
+            Touch::PerPoint(values) => values.clone(),
+        };
+        let hardest = pressures.iter().copied().fold(0.0, f64::max);
+        if pressures.iter().any(|p| !(0.0..=1.0).contains(p)) || hardest <= 0.0 {
+            return Err(".pressure: must be from 0 to 1, and above 0 somewhere".to_owned());
+        }
+        let [width, height] = canvas;
+        let far = |at: f64, side: f64| !(-side..=2.0 * side).contains(&at);
+        if self.area.len() < 3 {
+            return Err(".area: give at least three corners".to_owned());
+        }
+        if let Some(index) = self
+            .area
+            .iter()
+            .position(|&[x, y]| far(x, width) || far(y, height))
+        {
+            return Err(format!(
+                ".area[{index}]: it is too far off the canvas, which is {width:.0} x {height:.0} mm"
+            ));
+        }
+        for (field, value, least) in [
+            ("spacing", self.spacing, LEAST_SPACING),
+            ("length", self.length, LEAST_LENGTH),
+        ] {
+            if !(value >= least && value.is_finite()) {
+                return Err(format!(".{field}: must be at least {least} mm"));
+            }
+        }
+        let angles = match &self.directions {
+            Directions::Even(angle) => vec![*angle],
+            Directions::AtPlaces(places) => places.iter().map(|d| d.angle).collect(),
+        };
+        if angles.is_empty() || angles.iter().any(|a| a.abs() > 360.0) {
+            return Err(".directions: give at least one angle, each from -360 to 360".to_owned());
+        }
+
+        let area = Area {
+            corners: self.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
+            inset: reach(hardest),
+        };
+        let mut random = Random(
+            name.bytes()
+                .fold(hash(seed), |sum, byte| hash(sum ^ u64::from(byte))),
+        );
+        let lines = self.lines(&area, &mut random);
+        if lines.is_empty() {
+            return Err(format!(
+                ".area: too narrow for this brush, which is {:.1} mm wide at this pressure; take \
+                 a smaller one or press less",
+                2.0 * area.inset
+            ));
+        }
+        let mut pieces = Vec::new();
+        for line in &lines {
+            pieces.extend(self.cut(line, area.inset, &mut random));
+        }
+        let least = STUBS * self.length / self.step();
+        if pieces.iter().any(|piece| piece.len() as f64 > least) {
+            pieces.retain(|piece| piece.len() as f64 > least);
+        }
+        let mut strokes: Vec<Stroke> = pieces
+            .iter()
+            .map(|piece| self.stroke(piece, &area, &pressures, &mut random))
+            .collect();
+        if strokes.len() > MOST {
+            return Err(format!(
+                ": it would take {} strokes, and {MOST} is the most; use more spacing, longer \
+                 strokes or a smaller area",
+                strokes.len()
+            ));
+        }
+        // In no order, or each would overlap the last the same way.
+        for index in (1..strokes.len()).rev() {
+            let other = (random.unit() * (index + 1) as f64) as usize;
+            strokes.swap(index, other.min(index));
+        }
+        Ok(strokes)
+    }
+
+    /// How far apart the places on a line are.
+    fn step(&self) -> f64 {
+        (self.spacing / 3.0).clamp(0.3, 2.0)
+    }
+
+    /// Lines side by side through the whole area.
+    fn lines(&self, area: &Area, random: &mut Random) -> Vec<Vec<Point>> {
+        let mut taken = Lines {
+            spacing: self.spacing,
+            places: HashMap::new(),
+        };
+        let mut lines: Vec<Vec<Point>> = Vec::new();
+        let mut done = 0;
+        let starts = self.starts(area);
+        let first = starts.iter().map(|&start| (start, 1.0));
+        for (start, clear) in first.chain(starts.iter().map(|&start| (start, GAPS))) {
+            if !taken.clear(start, clear) {
+                continue;
+            }
+            let line = self.trace(start, area, &taken);
+            taken.add(&line);
+            lines.push(line);
+            // Each line has neighbors on both sides, and so on until none fit.
+            while done < lines.len() {
+                let line = lines[done].clone();
+                done += 1;
+                for side in [1.0, -1.0] {
+                    for &place in &line {
+                        let vary = random.between((1.0, 1.0 + SPACING_VARIES));
+                        let across = self.directions.at(place).turn_90() * side;
+                        let beside = place + across * self.spacing * vary;
+                        if area.holds(beside) && taken.clear(beside, 0.99) {
+                            let next = self.trace(beside, area, &taken);
+                            taken.add(&next);
+                            lines.push(next);
+                        }
+                    }
+                }
+            }
+        }
+        lines
+    }
+
+    /// Places all over the area where a line may begin, the middle one first.
+    fn starts(&self, area: &Area) -> Vec<Point> {
+        let of = |pick: fn(f64, f64) -> f64, from: f64| {
+            let all = area.corners.iter();
+            all.fold(Point::new(from, from), |a, b| {
+                Point::new(pick(a.x, b.x), pick(a.y, b.y))
+            })
+        };
+        let (low, high) = (of(f64::min, f64::INFINITY), of(f64::max, f64::NEG_INFINITY));
+        let apart = 0.5 * self.spacing;
+        let count = |from: f64, to: f64| ((to - from) / apart) as usize + 1;
+        let (columns, rows) = (count(low.x, high.x), count(low.y, high.y));
+        let mut starts: Vec<Point> = (0..rows)
+            .flat_map(|row| (0..columns).map(move |column| (row, column)))
+            .map(|(row, column)| low + Vec2::new(column as f64 + 0.5, row as f64 + 0.5) * apart)
+            .filter(|&place| area.holds(place))
+            .collect();
+        let middle = low.midpoint(high);
+        let nearest = (0..starts.len()).min_by(|&a, &b| {
+            let away = |index: usize| starts[index].distance_squared(middle);
+            away(a).total_cmp(&away(b))
+        });
+        if let Some(nearest) = nearest {
+            starts.swap(0, nearest);
+        }
+        starts
+    }
+
+    /// Follows the directions both ways from a place until the area ends or
+    /// another line is near.
+    fn trace(&self, start: Point, area: &Area, taken: &Lines) -> Vec<Point> {
+        let step = self.step();
+        let walk = |way: f64| {
+            let mut at = start;
+            let mut line: Vec<Point> = Vec::new();
+            // Long enough for any line, and a spiral still ends.
+            while line.len() < 4000 {
+                // By the direction halfway, which keeps curves true.
+                let half = at + self.directions.at(at) * 0.5 * step * way;
+                let next = at + self.directions.at(half) * step * way;
+                let round = (3.0 * self.spacing / step) as usize;
+                let own = &line[..line.len().saturating_sub(round)];
+                let returns = own
+                    .iter()
+                    .any(|p| p.distance(next) < TOO_NEAR * self.spacing);
+                if returns || !area.holds(next) || !taken.clear(next, TOO_NEAR) {
+                    break;
+                }
+                line.push(next);
+                at = next;
+            }
+            line
+        };
+        let mut line = walk(-1.0);
+        line.reverse();
+        line.push(start);
+        line.extend(walk(1.0));
+        line
+    }
+
+    /// Cuts a line into pieces about as long as a stroke, for a brush that reaches this
+    /// far past its ends. Strokes that do not touch their neighbors at the side
+    /// do not touch those ahead either, as in hatching.
+    fn cut(&self, line: &[Point], reach: f64, random: &mut Random) -> Vec<Vec<Point>> {
+        let each = (self.length / self.step()).max(1.0);
+        let steps = line.len() - 1;
+        let mut ends = vec![0];
+        // Begins partway, so that the cuts of neighbors do not line up.
+        let mut at = each * random.between((0.4, 1.2));
+        while at + 0.4 * each < steps as f64 {
+            ends.push(at.round().max(1.0) as usize);
+            at += each * random.between((1.0 - LENGTH_VARIES, 1.0 + LENGTH_VARIES));
+        }
+        ends.push(steps);
+        ends.dedup();
+        if ends.len() == 1 {
+            return vec![line.to_vec()];
+        }
+        let open = self.spacing > 2.0 * reach;
+        let short = if open { 1.3 * reach / self.step() } else { 0.0 } as usize;
+        let pieces = ends.windows(2).filter_map(|ends| {
+            let from = ends[0] + if ends[0] > 0 { short } else { 0 };
+            let to = ends[1].checked_sub(if ends[1] < steps { short } else { 0 })?;
+            (from < to).then(|| line[from..=to].to_vec())
+        });
+        pieces.collect()
+    }
+
+    fn stroke(
+        &self,
+        piece: &[Point],
+        area: &Area,
+        pressures: &[f64],
+        random: &mut Random,
+    ) -> Stroke {
+        let long = (piece.len() - 1) as f64 * self.step();
+        let count = ((long / POINTS).ceil() as usize + 1)
+            .max(pressures.len())
+            .max(3);
+        let count = if piece.len() == 1 { 1 } else { count };
+        // To one side and back, or across.
+        let sways = [(); 3].map(|()| SWAYS * self.spacing * random.between((-1.0, 1.0)));
+        let points = (0..count).map(|index| {
+            let part = index as f64 / (count - 1).max(1) as f64;
+            let at = part * (piece.len() - 1) as f64;
+            let before = at.floor() as usize;
+            let after = (before + 1).min(piece.len() - 1);
+            let place = piece[before].lerp(piece[after], at.fract());
+            let across = self.directions.at(place).turn_90();
+            let sway = if part < 0.5 {
+                sways[0] + (sways[1] - sways[0]) * 2.0 * part
+            } else {
+                sways[1] + (sways[2] - sways[1]) * (2.0 * part - 1.0)
+            };
+            let swayed = place + across * sway;
+            let place = if area.holds(swayed) { swayed } else { place };
+            [place.x, place.y]
+        });
+        let points: Vec<_> = points.collect();
+        let pressure = match pressures {
+            [even] => Touch::Even(*even),
+            list => Touch::PerPoint(
+                (0..count)
+                    .map(|index| {
+                        let part = index as f64 / (count - 1).max(1) as f64;
+                        let at = part * (list.len() - 1) as f64;
+                        let before = at.floor() as usize;
+                        let after = (before + 1).min(list.len() - 1);
+                        list[before] + (list[after] - list[before]) * at.fract()
+                    })
+                    .collect(),
+            ),
+        };
+        Stroke {
+            points,
+            pressure,
+            circles: None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CANVAS: [f64; 2] = [400.0, 300.0];
+
+    fn fill(directions: Directions, spacing: f64) -> Fill {
+        Fill {
+            // An L, so that lines meet a corner that points inward.
+            area: vec![
+                [20.0, 20.0],
+                [220.0, 20.0],
+                [220.0, 100.0],
+                [120.0, 100.0],
+                [120.0, 220.0],
+                [20.0, 220.0],
+            ],
+            directions,
+            spacing,
+            length: 50.0,
+            pressure: Touch::PerPoint(vec![1.0, 0.5]),
+        }
+    }
+
+    fn strokes(fill: &Fill, seed: u64) -> Result<Vec<Stroke>, String> {
+        fill.strokes(|pressure| 5.0 * pressure, CANVAS, "a group", seed)
+    }
+
+    fn turning() -> Directions {
+        let at = |at, angle| Direction { at, angle };
+        Directions::AtPlaces(vec![at([20.0, 20.0], 0.0), at([120.0, 220.0], 90.0)])
+    }
+
+    #[test]
+    fn strokes_cover_an_area_and_stay_inside_it() {
+        for directions in [Directions::Even(30.0), turning()] {
+            let fill = fill(directions, 6.0);
+            let strokes = strokes(&fill, 1).unwrap();
+            let area = Area {
+                corners: fill.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
+                inset: 4.999,
+            };
+            let points = strokes.iter().flat_map(|stroke| &stroke.points);
+            let points: Vec<Point> = points.map(|&[x, y]| Point::new(x, y)).collect();
+            assert!(points.iter().all(|&point| area.holds(point)));
+            // How much of the area a 10 mm brush reaches.
+            let (mut reached, mut all) = (0, 0);
+            for (x, y) in (0..50).flat_map(|x| (0..50).map(move |y| (x, y))) {
+                let place = Point::new(22.5 + 4.0 * f64::from(x), 22.5 + 4.0 * f64::from(y));
+                if !area.holds(place) {
+                    continue;
+                }
+                all += 1;
+                let near = strokes.iter().any(|stroke| {
+                    stroke.points.windows(2).any(|ends| {
+                        let [a, b] = [ends[0], ends[1]].map(|[x, y]| Point::new(x, y));
+                        (0..=10).any(|i| a.lerp(b, f64::from(i) / 10.0).distance(place) < 5.0)
+                    })
+                });
+                reached += i32::from(near);
+            }
+            assert!(all > 1000);
+            assert!(
+                f64::from(reached) > 0.95 * f64::from(all),
+                "{reached} of {all}"
+            );
+        }
+    }
+
+    #[test]
+    fn strokes_go_the_way_asked_and_the_same_way_each_time() {
+        let even = fill(Directions::Even(90.0), 12.0);
+        let first = strokes(&even, 1).unwrap();
+        for stroke in &first {
+            let (from, to) = (stroke.points[0], stroke.points[stroke.points.len() - 1]);
+            assert!(to[1] - from[1] > 4.0 * (to[0] - from[0]).abs());
+            assert!(matches!(&stroke.pressure, Touch::PerPoint(p) if p[0] == 1.0));
+        }
+        let all = |seed| format!("{:?}", strokes(&even, seed).unwrap());
+        assert!(all(1) == all(1) && all(1) != all(2));
+    }
+
+    #[test]
+    fn says_what_is_wrong() {
+        let wrong = |change: fn(&mut Fill)| {
+            let mut fill = fill(Directions::Even(0.0), 12.0);
+            change(&mut fill);
+            strokes(&fill, 1).unwrap_err()
+        };
+        assert!(wrong(|f| f.area.truncate(2)).contains("three corners"));
+        assert!(wrong(|f| f.area[0] = [4000.0, 0.0]).starts_with(".area[0]"));
+        assert!(wrong(|f| f.spacing = 0.0).starts_with(".spacing"));
+        assert!(wrong(|f| f.length = f64::NAN).starts_with(".length"));
+        assert!(wrong(|f| f.pressure = Touch::Even(0.0)).starts_with(".pressure"));
+        assert!(wrong(|f| f.directions = Directions::AtPlaces(vec![])).contains("one angle"));
+        assert!(wrong(|f| f.spacing = 1.0).contains("400 is the most"));
+        let narrow = wrong(|f| f.area = vec![[10.0, 10.0], [100.0, 10.0], [100.0, 16.0]]);
+        assert!(narrow.contains("too narrow"));
+    }
+}

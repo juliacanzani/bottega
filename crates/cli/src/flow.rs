@@ -8,6 +8,7 @@ use std::f64::consts::{PI, TAU};
 use anyhow::{Result, bail};
 use bottega_engine::{Library, VERSION, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview, append, new_file};
+use bottega_studio::{Random, hash};
 use kurbo::{Point, Vec2};
 
 use crate::CANVAS;
@@ -318,27 +319,6 @@ fn scattered(spacing: f64, random: &mut Random) -> Vec<Point> {
         }
     }
     places
-}
-
-struct Random(u64);
-
-impl Random {
-    /// From 0 to 1.
-    fn unit(&mut self) -> f64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        (hash(self.0) >> 11) as f64 / (1u64 << 53) as f64
-    }
-
-    fn between(&mut self, (from, to): (f64, f64)) -> f64 {
-        from + (to - from) * self.unit()
-    }
-}
-
-/// SplitMix64's finalizer.
-fn hash(mut z: u64) -> u64 {
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^ (z >> 31)
 }
 
 /// Smooth noise from 0 to 1, with one feature per unit of distance.
