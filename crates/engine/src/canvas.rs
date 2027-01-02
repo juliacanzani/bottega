@@ -245,7 +245,8 @@ impl Canvas {
     /// The graphite on it, from the first pencil mark on.
     pub(crate) fn graphite(&mut self) -> &mut Layer {
         let cells = self.columns * self.rows;
-        self.graphite.get_or_insert_with(|| Layer::new(cells))
+        self.graphite
+            .get_or_insert_with(|| Layer::new(cells, &self.surface, self.fine))
     }
 
     /// Share of a cell covered by graphite that paint has not buried.
