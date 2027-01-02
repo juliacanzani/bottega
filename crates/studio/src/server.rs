@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use bottega_engine::{Picture, Shape, full_load};
+use bottega_engine::{Picture, Shape, full_load, track_width};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
@@ -30,6 +30,8 @@ use crate::view::png;
 
 /// How many of the last turns carry a warning.
 const WARNED_TURNS: u32 = 3;
+/// Pressure that painters are told is the lightest touch.
+const LIGHTEST: f64 = 0.01;
 /// The tools that cost no turn: the painter thinking (D56, D79).
 const PREVIEW: &str = "preview";
 const MIX: &str = "mix";
@@ -279,7 +281,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                     Shape::Flat => "flat",
                 },
                 tool.width * 1e3,
-                tool.width * tool.light_touch * 1e3,
+                track_width(tool, LIGHTEST) * 1e3,
                 full_load(tool) * 1e9,
             ))
         })

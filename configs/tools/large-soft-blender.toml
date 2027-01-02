@@ -1,7 +1,7 @@
 # A wide soft round brush for blending skies and other broad areas of wet paint,
 # like soft-blender. Everything is set by eye, on bands of color.
 width = 0.04
-light_touch = 0.5
+light_touch = 0.2
 edge = 1.0
 bundles = 32
 reach = 0.0

@@ -1,4 +1,4 @@
-use bottega_engine::{Canvas, Kind, Library, perform};
+use bottega_engine::{Canvas, Kind, Library, perform, track_width};
 use bottega_score::{Cleaning, Painting, Pressure, parse};
 
 fn library() -> Library {
@@ -109,6 +109,20 @@ fn the_brush_gives_up_paint_and_never_makes_any() {
     assert!(twice > 1.9 && twice < 2.0, "{twice}");
     let off_edge = paint(1, &[("M 0.01 0 h 0.04", "ultramarine 1", load)]).paint_volume();
     assert!(off_edge > 0.4 * expected && off_edge < 0.6 * expected);
+}
+
+#[test]
+fn a_round_brush_narrows_as_the_root_of_pressure_and_a_flat_hardly() {
+    let library = library();
+    let width = |tool: &str, pressure| {
+        let tool = &library.tools[tool];
+        track_width(tool, pressure) / track_width(tool, 1.0)
+    };
+    for (pressure, expected) in [(0.01, 0.1), (0.09, 0.3), (0.25, 0.5)] {
+        let round = width("round-hog", pressure);
+        assert!((round - expected).abs() < 0.03, "{pressure}: {round}");
+        assert!(width("flat-hog", pressure) > 0.7);
+    }
 }
 
 #[test]

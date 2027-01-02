@@ -683,10 +683,9 @@ surface. These were set by eye beside three of the filmed strokes in
 `research/stroke-reference` (21-21, 21-22 and 22-02).
 
 Small brushes have fewer bundles, and the grooves stay as the hairs within
-them. Two things are simpler than designed. Paint a brush was loaded with is shared
+them. One thing is simpler than designed: paint a brush was loaded with is shared
 out among its bundles again at each mark, and only what it lifts stays with its bundle.
-And width does not yet follow the square root of pressure: that changes what every
-pressure a painter gives means, so it goes with step 4 or on its own.
+Width follows the square root of pressure for round brushes since 0.9.0 (D95).
 
 | What a bundle has | Changes | Where it comes from |
 |---|---|---|
