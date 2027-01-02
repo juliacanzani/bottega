@@ -1,5 +1,7 @@
 //! Runs a painting's marks over a fresh canvas.
 
+use std::f64::consts::PI;
+
 use bottega_score::{Cleaning, Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
@@ -8,7 +10,7 @@ use crate::bundle::{Bundles, identity, taken_up};
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
 use crate::contact::{
-    Footprint, LANES, Pose, contact_length, farthest, half_length, press, spread,
+    Footprint, LANES, Pose, SECTIONS, contact_length, farthest, half_length, press, spread,
 };
 use crate::force::{Load, Press, Scratch, exchange};
 use crate::noise::mix;
@@ -16,6 +18,9 @@ use crate::noise::mix;
 /// How often over the distance a tool carries lifted paint each bundle evens it out
 /// with the next. By eye, on an edge between two wet colors gone over eight times.
 const MINGLED: f64 = 8.0;
+/// Paint that soaks in between hairs 1 m wide, in meters of thickness over the whole
+/// contact. Hairs of half the width have twice the surface. By eye.
+const SOAKED: f64 = 1.2e-9;
 /// Distance between presses, as a fraction of half the contact's length. Close
 /// enough that the presses do not show.
 const PRESS_SPACING: f64 = 0.1;
@@ -98,12 +103,13 @@ impl<'a> Performance<'a> {
         let mut load = Load {
             volume: bundles.holds.map(|share| share * paint.volume),
             pigments,
-            lifted: vec![0.0; LANES * planes],
+            lifted: vec![0.0; SECTIONS * LANES * planes],
+            pushed: vec![0.0; LANES * planes],
         };
         for (name, lanes) in &paint.lifted {
             let plane = self.plane(name);
-            for (lane, volume) in lanes.iter().enumerate() {
-                load.lifted[lane * planes + plane] = *volume;
+            for (at, part) in load.lifted.chunks_mut(planes).enumerate() {
+                part[plane] = lanes[at % LANES] / SECTIONS as f64;
             }
         }
         perform_mark(
@@ -116,7 +122,13 @@ impl<'a> Performance<'a> {
             &mut load,
         );
         let lifted = self.pigments.iter().enumerate().map(|(plane, name)| {
-            let lanes = std::array::from_fn(|lane| load.lifted[lane * planes + plane]);
+            let lanes = std::array::from_fn(|lane| {
+                let parts = (0..SECTIONS).map(|section| section * LANES + lane);
+                parts
+                    .map(|at| load.lifted[at * planes + plane])
+                    .sum::<f64>()
+                    + load.pushed[lane * planes + plane]
+            });
             (name.clone(), lanes)
         });
         let left = Paint {
@@ -230,6 +242,9 @@ fn perform_mark(
             stirs: part_of(tool.stirs),
             full: full_load(tool),
             mingled: MINGLED * touch.distance / tool.carry_length,
+            soaks: SOAKED / tool.hair_width * 0.25 * PI * tool.width * tool.width,
+            drags: route.length > 0.0,
+            pushes: part_of(tool.pushes),
         };
         exchange(
             canvas,

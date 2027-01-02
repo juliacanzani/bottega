@@ -258,7 +258,12 @@ fn a_thick_coat_hides_the_ridges_beneath_it() {
     // grooves and the weave run across. Grooves are uneven, so over many seeds.
     let unevenness = |marks: &[(&str, &str, f64)]| -> f64 {
         let one = |seed| {
-            let canvas = paint(seed, marks);
+            let mut painting = painting(seed, marks);
+            // Once the first has dried, since a brush pushes wet ridges down.
+            if let Some(over) = painting.marks.get_mut(1) {
+                over.start = 400.0 * 86400.0;
+            }
+            let canvas = perform(&painting, &library()).unwrap();
             let height = |x: usize, y: usize| {
                 let index = y * canvas.columns + x;
                 f64::from(canvas.support[index] + canvas.thickness(index))

@@ -14,7 +14,14 @@ fn library() -> Library {
             library.add($kind, $name, text).unwrap();
         )*};
     }
-    add!(Kind::Tool, "tools", "round-hog", "flat-hog", "soft-blender");
+    add!(
+        Kind::Tool,
+        "tools",
+        "round-hog",
+        "small-round-hog",
+        "flat-hog",
+        "soft-blender"
+    );
     add!(Kind::Medium, "media", "oil");
     add!(Kind::Surface, "surfaces", "primed-canvas");
     add!(
@@ -132,12 +139,13 @@ fn a_brush_run_along_an_edge_softens_it_a_little_more_each_time() {
         })
     };
     let (none, once, often) = (red(0, 0.0015), red(1, 0.0015), red(8, 0.0015));
-    for at in 0..3 {
-        assert!(
-            often[at] > once[at] && often[at] > none[at] + 0.05,
-            "{none:?} {once:?} {often:?}"
-        );
-    }
+    // The first pass drags streaks of red along, and the way back drags them again,
+    // so single places may lose some of it.
+    let mean = |red: [f32; 3]| red.iter().sum::<f32>() / 3.0;
+    assert!(
+        mean(often) > mean(once) && (0..3).all(|at| often[at] > none[at] + 0.05),
+        "{none:?} {once:?} {often:?}"
+    );
     // Far into the blue hardly any arrives, at the ends of the strokes as little as
     // in the middle: the brush was not turned over between passes.
     let (bare, far) = (red(0, 0.005), red(8, 0.005));
@@ -277,4 +285,92 @@ fn without_constraints_each_mark_says_whether_it_blends() {
         color(&perform(&painting, &library()).unwrap(), 0.03, 0.03)[0]
     };
     assert!(whiteness(true) < 0.8 * whiteness(false));
+}
+
+/// A thick thin line of red over blue paint, and some time later a clean brush
+/// drawn down across it, or none.
+fn over_a_ridge(tool: Option<&str>, later: f64) -> (Canvas, f64) {
+    let blue = "ultramarine 1, titanium-white 4";
+    let mut strokes = vec![
+        ("M 0 0.005 H 0.06", blue, 1.2e-7, 2, 0.0),
+        ("M 0 0.013 H 0.06", blue, 1.2e-7, 2, 0.0),
+        ("M 0 0.021 H 0.06", blue, 1.2e-7, 2, 0.0),
+        ("M 0 0.029 H 0.06", blue, 1.2e-7, 2, 0.0),
+        ("M 0 0.037 H 0.06", blue, 1.2e-7, 2, 0.0),
+        ("M 0.01 0.016 H 0.05", "cadmium-red 1", 6e-8, 3, 0.0),
+    ];
+    if tool.is_some() {
+        strokes.push((DOWN, "", 0.0, 1, later));
+    }
+    let mut painting = painting("round-hog", 2e-4, &strokes);
+    painting.marks[5].tool = "small-round-hog".to_owned();
+    if let (Some(tool), Some(mark)) = (tool, painting.marks.get_mut(6)) {
+        mark.tool = tool.to_owned();
+    }
+    run(&painting)
+}
+
+/// Mean thickness of the paint on a 2 mm square around a place, in meters.
+fn thickness(canvas: &Canvas, x: f64, y: f64) -> f64 {
+    let (column, row) = ((x / canvas.cell) as usize, (y / canvas.cell) as usize);
+    let cells = (row - 5..=row + 5).flat_map(|r| (column - 5..=column + 5).map(move |c| (r, c)));
+    let sum: f32 = cells
+        .map(|(row, column)| canvas.thickness(row * canvas.columns + column))
+        .sum();
+    f64::from(sum) / 121.0
+}
+
+#[test]
+fn a_clean_brush_pulls_a_wet_ridge_down_and_onward_but_never_back() {
+    let (before, _) = over_a_ridge(None, 0.0);
+    let (after, _) = over_a_ridge(Some("round-hog"), 0.0);
+    let stands = |canvas: &Canvas| thickness(canvas, 0.03, 0.016) - thickness(canvas, 0.055, 0.016);
+    let (high, low) = (stands(&before), stands(&after));
+    assert!(low < 0.75 * high, "{low} against {high}");
+    // Red arrives farther on, and lies on the blue more than it mixes with it.
+    let red = |canvas: &Canvas, y: f64| {
+        let [red, _, blue] = color(canvas, 0.03, y);
+        red / blue
+    };
+    let (was, is) = (red(&before, 0.022), red(&after, 0.022));
+    assert!(is > 2.0 * was, "{is} against {was}");
+    let (was, is) = (red(&before, 0.011), red(&after, 0.011));
+    assert!((is / was - 1.0).abs() < 0.05, "{is} against {was}");
+}
+
+#[test]
+fn a_dry_ridge_stays() {
+    let (before, _) = over_a_ridge(None, 0.0);
+    let (after, held) = over_a_ridge(Some("round-hog"), 400.0 * DAY);
+    assert_eq!(held, 0.0);
+    assert_eq!(
+        thickness(&after, 0.03, 0.016),
+        thickness(&before, 0.03, 0.016)
+    );
+}
+
+#[test]
+fn finer_hairs_keep_more_of_what_they_lift() {
+    let held = |width: &str| {
+        let text = include_str!("../../../configs/tools/round-hog.toml");
+        let line = text.lines().find(|l| l.starts_with("hair_width")).unwrap();
+        let text = text.replace(line, &format!("hair_width = {width}"));
+        let mut library = library();
+        library.add(Kind::Tool, "fine", &text).unwrap();
+        let strokes = [
+            ("M 0.01 0.02 h 0.04", "ultramarine 1", 2e-7, 2, 0.0),
+            (DOWN, "", 0.0, 1, 0.0),
+        ];
+        let mut painting = painting("round-hog", 2e-4, &strokes);
+        painting.marks[1].tool = "fine".to_owned();
+        let mut performance = Performance::new(&painting.header, &library).unwrap();
+        for mark in &painting.marks {
+            performance.add(mark).unwrap();
+        }
+        let brushes = performance.brushes();
+        let brush = brushes.used().find(|((_, number), _)| *number == 1);
+        brush.unwrap().1.volume()
+    };
+    let (coarse, fine) = (held("2.0e-4"), held("5.0e-5"));
+    assert!(fine > 1.2 * coarse, "{fine} against {coarse}");
 }

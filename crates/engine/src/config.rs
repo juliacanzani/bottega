@@ -62,6 +62,14 @@ pub struct Tool {
     /// lifts.
     #[serde(default)]
     pub stirs: f64,
+    /// How strongly the hairs push along wet paint that stands higher than the rest
+    /// beneath them. A pass at full pressure leaves e^-pushes of that height. 0 for
+    /// a tool that pushes nothing.
+    #[serde(default)]
+    pub pushes: f64,
+    /// Width of one hair, in meters. Finer hairs have more surface between them, and
+    /// so soak up more paint.
+    pub hair_width: f64,
     /// Old paint that stays when the tool is given another color, as a fraction
     /// of a full load.
     pub remnant: f64,
@@ -238,6 +246,8 @@ impl Library {
                 check(&name, "groove_depth", within_one(tool.groove_depth))?;
                 check(&name, "release_length", tool.release_length > 0.0)?;
                 check(&name, "hiding_thickness", tool.hiding_thickness > 0.0)?;
+                check(&name, "hair_width", tool.hair_width > 0.0)?;
+                check(&name, "pushes", tool.pushes >= 0.0)?;
                 check(&name, "remnant", within_one(tool.remnant))?;
                 self.tools.insert(name, tool);
             }
