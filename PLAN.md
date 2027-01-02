@@ -934,11 +934,27 @@ named:
 
 | Step | Build |
 |---|---|
-| 1. Pencil on paper | A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
+| 1. Pencil on paper | **The engine's part is built, see below.** Painters cannot use it yet. A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
 | 2. Sheen | See below. Early, because graphite without it reads as gray paint (D110). |
 | 3. Layers | Tooth fills and flattens, so each pass adds less, and soft over hard skates. |
 | 4. Tip | Held upright or on its side, and blunting as it wears. |
 | 5. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
+
+**As built in `crates/engine/src/graphite.rs`** (`examples/pencils.svg` shows every grade):
+
+- The point comes down on the surface until it touches the share of it that was measured for that grade
+  and force, the highest tooth first. Only those places take graphite. Contact adds up within a pass,
+  and one pass lands on another by chance.
+- The grooves follow from the force over the area of the point. Hard leads dig deeper because their
+  points stay narrow. The widths of the points and how far paper gives are by eye; the deepest groove
+  comes to about what ballpoints leave.
+- Covered paper looks darker than the share covered, because light that enters between the flecks is
+  caught on its way out. That is a known rule for printed dots (Yule and Nielsen), used here from
+  general knowledge and not from our research notes.
+- A free hand drifts, trembles and varies its pressure, all by eye, unless the mark is ruled (D116).
+- Graphite lies beneath paint laid over it and shows through a glaze. It holds to dry paint and not to
+  wet. Wet paint does not lift it yet.
+- 2B is set between HB and 4B, since the source measured it harder than B.
 
 **Sheen.** Graphite is made of flat flakes that mirror light, where paper scatters it. Our guess is that
 the more of the paper is covered, and the flatter the graphite is pressed, the stronger the sheen. It

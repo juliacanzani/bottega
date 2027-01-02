@@ -31,11 +31,12 @@ a line of no length: `M 0.03 0.02 h 0`.
 
 | Attribute | Holds |
 |---|---|
-| `b:tool` | Name of a tool config |
+| `b:tool` | Name of a tool config: a brush, or a pencil such as `hb`. A pencil has no `b:pigments` and a `b:load` of 0. |
 | `b:pigments` | Pigment configs and their parts by volume: `ultramarine 1, titanium-white 3`. `linseed-oil` is one of them, and thins the paint: `ultramarine 1, linseed-oil 4`. Left out if the tool was not loaded. |
 | `b:load` | Volume of paint on the tool at contact, in cubic meters. `1e-7` is 0.1 ml. `0` if it was not loaded, and is used with what is on it. |
 | `b:blends` | Only with constraints off, where nothing dries: `on` if the mark lifts paint from beneath as if it were wet. Without it the mark covers. |
 | `b:pressure` | Position along the path and pressure, both 0 to 1: `0 0.5, 0.2 1, 1 0.2`. Straight between stops, flat outside them. |
+| `b:ruled` | Optional: `on` if the hand follows a ruler. Without it a pencil line wanders a little (D116). It changes nothing for a brush. |
 | `b:start` | When the mark starts on the paint clock, in seconds (D39) |
 
 `stroke`, `stroke-width` and the other drawing attributes only shape the

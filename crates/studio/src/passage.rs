@@ -401,6 +401,7 @@ impl Group {
                     load: self.load / 1e9,
                     pressure,
                     blends,
+                    ruled: false,
                     start,
                 };
                 let width = track_width(tool, mean);

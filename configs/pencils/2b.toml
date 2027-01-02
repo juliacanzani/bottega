@@ -1,0 +1,4 @@
+# The source measured its 2B at 332 MPa, harder than its B at 262. This is the value
+# halfway from HB to 4B, by ratio, so that the grades stay in order. The point is by eye.
+hardness = 265e6
+point = 6.0e-4

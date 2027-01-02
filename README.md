@@ -45,6 +45,7 @@ Needs [Rust](https://rustup.rs); `rust-toolchain.toml` picks the version.
 
 ```sh
 cargo run --release -- render examples/one-stroke.svg --out one-stroke.png
+cargo run --release -- render examples/pencils.svg --out pencils.png
 cargo run --release -- validate examples/one-stroke.svg
 cargo test --workspace
 ```

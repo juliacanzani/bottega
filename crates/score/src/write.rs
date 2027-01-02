@@ -89,7 +89,7 @@ fn write_mark(out: &mut String, mark: &Mark, preview: &Preview, blends_written: 
         out,
         "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"{}\" \
          stroke-linejoin=\"round\"{}\n    b:tool=\"{}\"{}{pigments} b:load=\"{:e}\" \
-         b:pressure=\"{pressure}\"{} b:start=\"{}\"/>\n",
+         b:pressure=\"{pressure}\"{}{} b:start=\"{}\"/>\n",
         micrometers(&mark.path).to_svg(),
         hex(preview.color),
         round(preview.width, 1e6),
@@ -108,6 +108,7 @@ fn write_mark(out: &mut String, mark: &Mark, preview: &Preview, blends_written: 
         } else {
             ""
         },
+        if mark.ruled { " b:ruled=\"on\"" } else { "" },
         mark.start,
     )
     .expect("writing to a string does not fail");

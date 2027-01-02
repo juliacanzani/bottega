@@ -101,6 +101,9 @@ pub struct Mark {
     /// does, and time decides what is wet. With them off nothing dries, so each
     /// mark says.
     pub blends: bool,
+    /// Whether the hand follows a ruler. Otherwise a line drawn with a pencil wanders
+    /// a little.
+    pub ruled: bool,
     /// When the mark starts on the paint clock, in seconds.
     pub start: f64,
 }
