@@ -26,6 +26,7 @@ About color:
 
 - Dark pigments are strong: for a light color, start from white and add a little. Phthalo blue is the strongest: one part in sixty of white is still a clear blue. Ochre and cadmium yellow lighten a mix more than they darken it.
 - Alizarin crimson, phthalo blue and ultramarine are transparent: very little paint over something light glows. Cadmiums, ochre and white cover.
+- Linseed oil thins paint and is always at hand. Put it in a mix by parts, like a pigment. It makes paint more transparent and softer, so brush marks sink. Two parts of oil to one of paint already flow smooth. For a glaze, lay a transparent color with eight parts of oil or more, lightly loaded, over light paint that has dried: what is beneath glows through. Over wet paint it only mixes in. Mix shows the thin film; preview shows a glaze much darker than it will be.
 - Neighboring colors mix bright; opposites mix to brown or gray. Blues win in a mix: a neutral gray from ultramarine and burnt umber takes about three parts umber to one of ultramarine, and less umber leaves it blue. Any blue turns ochre and yellow green, even in a pale cream; to quiet a cream use burnt umber.
 - A little of one color in every mix, a mother color, ties a picture together.
 - Name the mixes you mean to use again, in the passage that first needs them, and build the others from them: a sky, then that sky with more white. Related colors then stay related, and you need not repeat the numbers. A name stands for one paint, so one part of a mix and one of white is half white.

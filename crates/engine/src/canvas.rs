@@ -18,6 +18,11 @@ const THIN: f32 = 1.5e-5;
 /// How deep a brush that stirs works the wet paint, in meters. By eye.
 const WORKED: f32 = 4.0e-5;
 
+/// How fast paint softens as liquid is added: what it bears goes with its share of
+/// pigment to this power. Fitted to ultramarine in linseed oil at 18, 32 and 48% by
+/// volume; other pigments measured lie between about 3 and 7.
+const SOFTENS: f32 = 5.3;
+
 /// Least worth keeping as a film of its own, in meters.
 const SPLIT: f32 = 1.0e-6;
 
@@ -56,8 +61,8 @@ pub struct Canvas {
     drying: Option<Medium>,
     /// K and S of each pigment, per meter.
     optics: Vec<Optics>,
-    /// Natural logarithm of each pigment's yield stress in pascals.
-    stiffness: Vec<f32>,
+    /// Natural logarithm of each pigment's yield stress in pascals. None for a liquid.
+    stiffness: Vec<Option<f32>>,
     /// Of the wet paint, in newtons per meter.
     surface_tension: f32,
     /// The mark that laid each cell's newest film, counting from 1.
@@ -108,7 +113,8 @@ impl Canvas {
     pub(crate) fn add_pigment(&mut self, pigment: &Pigment) {
         let before = self.optics.len();
         self.optics.push(pigment.optics());
-        self.stiffness.push(pigment.yield_stress.ln());
+        self.stiffness
+            .push((!pigment.is_liquid()).then(|| pigment.yield_stress.ln()));
         let after = self.optics.len();
         let films = self.columns * self.rows * FILMS;
         self.films.resize(films * after, 0.0);
@@ -330,10 +336,18 @@ impl Canvas {
                 break;
             }
             // Mixtures lie between their pigments, by ratio and not by difference.
-            let parts = pigments.iter().zip(&self.stiffness);
-            let mean = parts.map(|(&part, &log)| part * log).sum::<f32>() / thickness;
+            let (mut stiff, mut sum) = (0.0, 0.0);
+            for (&part, log) in pigments.iter().zip(&self.stiffness) {
+                if let Some(log) = log {
+                    stiff += part;
+                    sum += part * log;
+                }
+            }
             wet += thickness;
-            bears += thickness * mean.exp() / wetness;
+            if stiff > 0.0 {
+                let thinned = (stiff / thickness).powf(SOFTENS);
+                bears += thickness * (sum / stiff).exp() * thinned / wetness;
+            }
         }
         if wet > 0.0 {
             (wet, bears / wet)

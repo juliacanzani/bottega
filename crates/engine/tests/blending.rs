@@ -29,7 +29,8 @@ fn library() -> Library {
         "pigments",
         "ultramarine",
         "cadmium-red",
-        "titanium-white"
+        "titanium-white",
+        "linseed-oil"
     );
     library
 }
@@ -309,7 +310,7 @@ fn over_blue(tool: Option<&str>, bears: Option<f32>) -> Canvas {
     }
     let mut library = library();
     if let Some(bears) = bears {
-        for pigment in library.pigments.values_mut() {
+        for pigment in library.pigments.values_mut().filter(|p| !p.is_liquid()) {
             pigment.yield_stress = bears;
         }
     }
@@ -449,5 +450,49 @@ fn paint_spills_out_at_the_sides_of_a_clean_hog_brush() {
         let beside = (0..8).map(|k| gained(from + 1e-4 * f64::from(k)));
         let most = beside.fold(0.0, f32::max);
         assert!(most > 3.0e-6, "{most} beside {from}");
+    }
+}
+
+/// One stroke of a paint.
+fn thinned(paint: &str) -> Canvas {
+    let painting = painting(
+        "round-hog",
+        1e-4,
+        &[("M 0.01 0.02 h 0.04", paint, 1e-7, 1, 0.0)],
+    );
+    perform(&painting, &library()).unwrap()
+}
+
+#[test]
+fn oil_makes_paint_transparent_and_lets_its_brush_marks_sink() {
+    let strokes = ["ultramarine 1", "ultramarine 1, linseed-oil 2"];
+    let [tube, oiled] = strokes.map(thinned);
+    let volume = oiled.paint_volume() / tube.paint_volume();
+    assert!((volume - 1.0).abs() < 0.01, "{volume}");
+    // More of the pale ground comes through.
+    let blue = |canvas: &Canvas| color(canvas, 0.025, 0.02)[2];
+    assert!(blue(&oiled) > 1.5 * blue(&tube));
+    // How uneven the surface is from one cell to the next across the stroke.
+    let rough = |canvas: &Canvas| {
+        let height = |row: usize| {
+            let index = row * canvas.columns + 250;
+            canvas.support[index] + canvas.thickness(index)
+        };
+        (185..215)
+            .map(|row| (height(row - 1) - 2.0 * height(row) + height(row + 1)).abs())
+            .sum::<f32>()
+    };
+    let (held, sunk) = (rough(&tube), rough(&oiled));
+    assert!(sunk < 0.5 * held, "{sunk} against {held}");
+}
+
+#[test]
+fn oil_alone_can_be_laid() {
+    let oil = thinned("linseed-oil 1");
+    assert!(oil.paint_volume() > 0.0);
+    let bare = color(&oil, 0.005, 0.005);
+    let under = color(&oil, 0.025, 0.02);
+    for (bare, under) in bare.into_iter().zip(under) {
+        assert!((under / bare - 1.0).abs() < 0.03, "{under} against {bare}");
     }
 }

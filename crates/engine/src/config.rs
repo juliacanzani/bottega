@@ -116,11 +116,17 @@ pub struct Pigment {
     /// thickness.
     pub scattering: Band,
     /// Pull that the paint bears before it flows, as it comes from the tube, in
-    /// pascals. Stiff paint holds its brush marks, soft paint sinks level.
+    /// pascals. Stiff paint holds its brush marks, soft paint sinks level. 0 is a
+    /// liquid, which holds nothing and thins the paint it is mixed into.
     pub yield_stress: f32,
 }
 
 impl Pigment {
+    /// Whether it thins paint, as oil does, and is no paint itself.
+    pub fn is_liquid(&self) -> bool {
+        self.yield_stress == 0.0
+    }
+
     pub(crate) fn optics(&self) -> Optics {
         Optics::from_masstone(self.masstone.linear, self.scattering)
     }
@@ -273,7 +279,7 @@ impl Library {
                     "scattering",
                     pigment.scattering.iter().all(|s| *s > 0.0),
                 )?;
-                check(&name, "yield_stress", pigment.yield_stress > 0.0)?;
+                check(&name, "yield_stress", pigment.yield_stress >= 0.0)?;
                 self.pigments.insert(name, pigment);
             }
             Kind::Surface => {

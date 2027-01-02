@@ -31,7 +31,7 @@ a line of no length: `M 0.03 0.02 h 0`.
 | Attribute | Holds |
 |---|---|
 | `b:tool` | Name of a tool config |
-| `b:pigments` | Pigment configs and their parts by volume: `ultramarine 1, titanium-white 3`. Left out if the tool was not loaded. |
+| `b:pigments` | Pigment configs and their parts by volume: `ultramarine 1, titanium-white 3`. `linseed-oil` is one of them, and thins the paint: `ultramarine 1, linseed-oil 4`. Left out if the tool was not loaded. |
 | `b:load` | Volume of paint on the tool at contact, in cubic meters. `1e-7` is 0.1 ml. `0` if it was not loaded, and is used with what is on it. |
 | `b:blends` | Only with constraints off, where nothing dries: `on` if the mark lifts paint from beneath as if it were wet. Without it the mark covers. |
 | `b:pressure` | Position along the path and pressure, both 0 to 1: `0 0.5, 0.2 1, 1 0.2`. Straight between stops, flat outside them. |

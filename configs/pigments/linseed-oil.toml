@@ -1,0 +1,7 @@
+# No pigment but the liquid of the paint itself, which thins it. Mixed in, it
+# spreads the pigment out, so the paint gets more transparent and softer.
+# By eye: almost clear, and a little yellow where it lies deep.
+masstone = "#e9d18d"
+scattering = [50.0, 50.0, 50.0]
+# A liquid: it holds no brush marks.
+yield_stress = 0.0
