@@ -1069,7 +1069,7 @@ give them for a group of strokes.
 Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to
 match, since nobody gives the angle at which a mark turns from dark to bright.
 
-**Conté and laid paper, as built (D126).** `--medium conte` gives a painter four square crayons, from
+**Conté and laid paper, as built (D130).** `--medium conte` gives a painter four square crayons, from
 `kits/conte.toml`, and a rough laid paper. `--surface` picks another paper, for any medium.
 
 - A crayon is a pencil whose lead is a square stick. It has a long `edge` in place of a sharpened `core`:

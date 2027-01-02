@@ -133,7 +133,7 @@ Last updated 2027-01-02.
 | 123 | A leaning pencil shades with the side of its lead. How much of it touches follows from the cone it is sharpened to and the tilt, and as more of it touches more comes off, with a modestly lighter hand. | Julia; how much touches from Claude |
 | 124 | A loaded brush squeezes some of its paint out to the sides as it goes, which leaves raised edges. How much follows from the pressure, the thickness and the stiffness of the paint. | Julia agreed to the step; how it is worked out from Claude |
 | 125 | The preview of a soft brush moves real amounts of paint, as the engine does, instead of blurring colors. It replaces the fitted blur of 96. | Julia asked for the mismatch to be looked into; the method from Claude |
-| 126 | Conté comes after the graphite pencils, as square crayons whose recipes name pigments from the shared list, on a rough laid paper. A painter's paper or canvas can be chosen with `--surface`. | Julia; the crayons' shape, the paper's ribs and `--surface` from Claude |
+| 130 | Conté comes after the graphite pencils, as square crayons whose recipes name pigments from the shared list, on a rough laid paper. A painter's paper or canvas can be chosen with `--surface`. | Julia; the crayons' shape, the paper's ribs and `--surface` from Claude |
 
 ## Open
 
