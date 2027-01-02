@@ -4,7 +4,7 @@ use bottega_score::{Cleaning, Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
 use crate::brush::{Brushes, Paint, full_load};
-use crate::bundle::{Bundles, identity};
+use crate::bundle::{Bundles, identity, taken_up};
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
 use crate::contact::{
@@ -13,6 +13,9 @@ use crate::contact::{
 use crate::force::{Load, Press, Scratch, exchange};
 use crate::noise::mix;
 
+/// How often over the distance a tool carries lifted paint each bundle evens it out
+/// with the next. By eye, on an edge between two wet colors gone over eight times.
+const MINGLED: f64 = 8.0;
 /// Distance between presses, as a fraction of half the contact's length. Close
 /// enough that the presses do not show.
 const PRESS_SPACING: f64 = 0.1;
@@ -84,7 +87,14 @@ impl<'a> Performance<'a> {
         let planes = self.pigments.len();
         self.marks += 1;
         let seed = mix(self.seed, i64::from(self.marks));
-        let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), seed);
+        let route = Route::new(mark, self.canvas.cell);
+        // A brush used again as it is stays as it was held, so that its hairs
+        // pass where they passed before, and a stroke back does not turn it over.
+        let turn = match paint.turned {
+            Some(turned) => turned - route.at(0.0).1.atan2(),
+            None => taken_up(seed),
+        };
+        let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), seed, turn);
         let mut load = Load {
             volume: bundles.holds.map(|share| share * paint.volume),
             pigments,
@@ -99,6 +109,7 @@ impl<'a> Performance<'a> {
         perform_mark(
             &mut self.canvas,
             mark,
+            &route,
             (tool, &bundles),
             self.marks,
             seed,
@@ -114,6 +125,7 @@ impl<'a> Performance<'a> {
             lifted: lifted
                 .filter(|(_, lanes): &(_, [f64; LANES])| lanes.iter().any(|&v| v > 0.0))
                 .collect(),
+            turned: Some(turn + route.at(route.length).1.atan2()),
         };
         self.brushes.keep(mark, left);
         Ok(())
@@ -178,12 +190,12 @@ fn find<'a, T>(
 fn perform_mark(
     canvas: &mut Canvas,
     mark: &Mark,
+    route: &Route,
     (tool, bundles): (&Tool, &Bundles),
     number: u32,
     seed: u64,
     load: &mut Load,
 ) {
-    let route = Route::new(mark, canvas.cell);
     let mut footprint = Footprint::default();
     let mut scratch = Scratch::default();
     let bounds = mark
@@ -191,7 +203,7 @@ fn perform_mark(
         .control_box()
         .inflate(farthest(tool), farthest(tool));
     canvas.measure_relief(bounds, RELIEF_REACH);
-    for touch in touches(&route, mark, tool, canvas.cell) {
+    for touch in touches(route, mark, tool, canvas.cell) {
         let (at, heading) = route.at(touch.traveled);
         let pose = Pose {
             at,
@@ -217,6 +229,7 @@ fn perform_mark(
             hiding_thickness: tool.hiding_thickness,
             stirs: part_of(tool.stirs),
             full: full_load(tool),
+            mingled: MINGLED * touch.distance / tool.carry_length,
         };
         exchange(
             canvas,
@@ -234,7 +247,7 @@ fn perform_mark(
 /// brush is turned for it is not known here.
 pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
     let route = Route::new(mark, cell);
-    let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), 0);
+    let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), 0, 0.0);
     let mut left = bundles.holds;
     for touch in touches(&route, mark, tool, cell) {
         for (bundle, held) in left.iter_mut().enumerate() {

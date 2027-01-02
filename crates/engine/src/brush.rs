@@ -31,6 +31,9 @@ pub struct Paint {
     /// Paint lifted from the canvas, in cubic meters of each pigment in each
     /// lane of the brush.
     pub(crate) lifted: Vec<(String, [f64; LANES])>,
+    /// How the brush is held against the canvas, in radians. None until it has
+    /// made a mark with this paint.
+    pub(crate) turned: Option<f64>,
 }
 
 impl Paint {
@@ -115,7 +118,7 @@ impl Brushes {
             return Paint {
                 volume: mark.load,
                 shares: recipe,
-                lifted: Vec::new(),
+                ..Paint::default()
             };
         };
         let mut kept = held.paint.total().min(mark.load);
@@ -133,7 +136,7 @@ impl Brushes {
         Paint {
             volume: mark.load,
             shares: paint.into_iter().filter(|&(_, s)| s > 0.0).collect(),
-            lifted: Vec::new(),
+            ..Paint::default()
         }
     }
 

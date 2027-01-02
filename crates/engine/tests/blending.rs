@@ -114,6 +114,43 @@ fn a_clean_brush_carries_two_colors_apart() {
 }
 
 #[test]
+fn a_brush_run_along_an_edge_softens_it_a_little_more_each_time() {
+    let there = "M 0.006 0.02 H 0.054";
+    let back = "M 0.054 0.02 H 0.006";
+    // How red the paint is, from 0 to 1, a way into the blue: near both ends of
+    // the strokes and in the middle.
+    let red = |passes: usize, into: f64| {
+        let mut strokes = vec![
+            ("M 0 0.014 H 0.06", "ultramarine 1", 4e-7, 2, 0.0),
+            ("M 0 0.026 H 0.06", "cadmium-red 1", 4e-7, 3, 0.0),
+        ];
+        strokes.extend((0..passes).map(|k| ([there, back][k % 2], "", 0.0, 1, 0.0)));
+        let (canvas, _) = run(&painting("round-hog", 2e-4, &strokes));
+        [0.01, 0.03, 0.05].map(|x| {
+            let [red, _, blue] = color(&canvas, x, 0.02 - into);
+            red / (red + blue)
+        })
+    };
+    let (none, once, often) = (red(0, 0.0015), red(1, 0.0015), red(8, 0.0015));
+    for at in 0..3 {
+        assert!(
+            often[at] > once[at] && often[at] > none[at] + 0.05,
+            "{none:?} {once:?} {often:?}"
+        );
+    }
+    // Far into the blue hardly any arrives, at the ends of the strokes as little as
+    // in the middle: the brush was not turned over between passes.
+    let (bare, far) = (red(0, 0.005), red(8, 0.005));
+    for at in 0..3 {
+        let (near, far) = (often[at] - none[at], far[at] - bare[at]);
+        assert!(
+            far < 0.5 * near,
+            "{near} near the edge and {far} far from it"
+        );
+    }
+}
+
+#[test]
 fn a_brush_lifts_less_as_paint_sets_and_nothing_once_it_has() {
     let held: Vec<f64> = [0.0, 1.2, 10.0]
         .iter()

@@ -43,6 +43,14 @@ const GAP_LENGTH: f64 = 0.02;
 /// Farthest a bundle strays sideways along a stroke, in grooves. By eye.
 const WANDER: f64 = 0.8;
 
+/// Width of a part of the tool whose hairs stray together, against its whole
+/// width. By eye.
+const STRAY_WIDTH: f64 = 0.25;
+/// Farthest hairs stray sideways along a stroke, against the width of the tool, so
+/// that paint they carry crosses an edge they follow. By eye; twice as far creased
+/// the paint.
+const STRAY: f64 = 0.05;
+
 /// Most bundles of hairs that a tool can have.
 pub const LANES: usize = 32;
 
@@ -158,6 +166,7 @@ pub fn press(
     let radius = radius(tool, pose.pressure);
     let spread = spread(tool, pose.pressure);
     let clumps = mix(seed, 1);
+    let strays = mix(seed, 8);
     let center = |v: f64| (v / cell).floor() as i64;
     let half_length = half_length(tool, pose.pressure);
     let lined = ease((0.5 * pose.traveled / half_length).min(1.0));
@@ -247,9 +256,11 @@ pub fn press(
                 0.0
             };
             let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
+            let stray = smooth(strays, aside / spread / (STRAY_WIDTH * tool.width), along) - 0.5;
             let (bundle, next, mingled) = bundles.at((across + WANDER * (2.0 * clump - 1.0))
                 * tool.groove_spacing
-                / (0.5 * tool.width));
+                / (0.5 * tool.width)
+                + 4.0 * STRAY * stray);
             footprint.total += share;
             let touch = if pose.drags {
                 let of = |bundle| bundles.contact(bundle, strip.hair, pose.pressure);
