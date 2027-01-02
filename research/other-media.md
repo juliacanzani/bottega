@@ -68,7 +68,7 @@ Research Square preprint posted 29 July 2026, CC BY 4.0, not peer reviewed. All 
   | 2H | 884 | 19.6 |
   | 4H | 1,100 | 18.1 |
 
-  (Row order reconstructed from the extracted text; B is listed softer than 2B.) The range is attributed to "the increasing clay content used to produce harder graphite–clay leads".
+  (Row order checked against a second copy of the PDF; B is printed softer than 2B.) The range is attributed to "the increasing clay content used to produce harder graphite–clay leads".
 - **Frosted-glass roughness, Table II.** Grit 120: h_rms 6.74 µm; 220: 2.68 µm; 600: 1.24 µm; 1500: 0.57 µm.
 - **Paper topography.** Chromatic confocal pen, 1.3 µm lateral step, 2 × 2 mm² maps, plane-subtracted. Cellulose fibers "with typical diameters of order 5 − 15 µm". Self-affine, height power spectral density C(q) ∼ q^(−2(1+H)) with H ≃ 0.5 (five sheets). The paper's h_rms value is not given in the text.
 - **Deposit morphology.** "graphite is not deposited as a uniform coating, but as discrete fragments that decorate the fibre network of the paper, accumulating along ridges and valleys where contact with the lead occurs".
