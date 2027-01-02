@@ -22,7 +22,7 @@ pub const WORKED: f32 = 4.0e-5;
 /// How fast paint softens as liquid is added: what it bears goes with its share of
 /// pigment to this power. Fitted to ultramarine in linseed oil at 18, 32 and 48% by
 /// volume; other pigments measured lie between about 3 and 7.
-const SOFTENS: f32 = 5.3;
+pub(crate) const SOFTENS: f32 = 5.3;
 
 /// Least of the paint that a mark goes on with worth setting apart as a film, in meters.
 const SPLIT: f32 = 1.0e-6;

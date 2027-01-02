@@ -173,7 +173,7 @@ pub fn tinted(
             brushes.clean(cleaning);
         }
         match library.tools.get(&mark.tool) {
-            Some(tool) => brushes.take(mark, tool, cell),
+            Some(tool) => brushes.take(mark, tool, library, cell),
             None => Shares::new(),
         }
     });

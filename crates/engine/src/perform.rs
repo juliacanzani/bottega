@@ -10,10 +10,23 @@ use crate::bundle::{Bundles, identity, taken_up};
 use crate::canvas::Canvas;
 use crate::config::{Library, Shape, Tool};
 use crate::contact::{Footprint, Hold, LANES, Outline, Pose, SECTIONS, farthest, press};
-use crate::force::{Load, Press, Scratch, exchange};
+use crate::force::{Load, Press, Scratch, exchange, grip};
 use crate::level::level;
 use crate::noise::mix;
 
+/// How full a tool is when its hairs begin to skip the valleys, against a full load, for
+/// paint that holds its shape. By eye.
+const DRY: f64 = 0.4;
+/// Paint that bears less than this, in pascals, runs into the valleys of the weave by
+/// itself, and the less it bears the less of it that takes. It is the pull of surface
+/// tension on a weave 40 µm deep with a thread each 0.7 mm: 0.033 N/m × 40 µm × (2π / 0.7 mm)².
+const RUNS: f64 = 100.0;
+/// Heights of the valleys and ridges under a tool, against what hairs that barely touch
+/// reach, for a guess at how much of the canvas they miss. By eye.
+const HEIGHTS: [f64; 5] = [-0.5, -0.2, 0.0, 0.2, 0.5];
+/// How many passing hairs it takes at most to cover a place, near enough. By eye, on
+/// strokes with little paint.
+const OFTEN: f64 = 8.0;
 /// How often over the distance a tool carries lifted paint each bundle evens it out
 /// with the next. By eye, on an edge between two wet colors gone over eight times.
 const MINGLED: f64 = 8.0;
@@ -156,6 +169,7 @@ impl<'a> Performance<'a> {
                 part[plane] = lanes[at % LANES] / SECTIONS as f64;
             }
         }
+        let dries = dries(tool, self.library.stiffness(&paint.shares));
         let (canvas, number) = (&mut self.canvas, self.marks);
         // Sharing out each press is quicker from one of the threads that share it.
         rayon::scope(|_| {
@@ -163,7 +177,7 @@ impl<'a> Performance<'a> {
                 canvas,
                 mark,
                 &route,
-                (tool, &bundles),
+                (tool, &bundles, dries),
                 number,
                 seed,
                 &mut load,
@@ -246,7 +260,7 @@ fn perform_mark(
     canvas: &mut Canvas,
     mark: &Mark,
     route: &Route,
-    (tool, bundles): (&Tool, &Bundles),
+    (tool, bundles, dries): (&Tool, &Bundles, f64),
     number: u32,
     seed: u64,
     load: &mut Load,
@@ -299,7 +313,7 @@ fn perform_mark(
             now: mark.start as f32,
             hiding_thickness: tool.hiding_thickness,
             stirs: part_of(tool.stirs),
-            full: full_load(tool),
+            dries,
             mingled: MINGLED * touch.distance / tool.carry_length,
             soaks: soaks(tool),
             drags: route.length > 0.0,
@@ -337,6 +351,12 @@ pub fn soaks(tool: &Tool) -> f64 {
     SOAKED / tool.hair_width * 0.25 * PI * tool.width * tool.width
 }
 
+/// Paint on a tool below which its hairs skip the valleys, in cubic meters, for paint that
+/// bears a pull in pascals.
+fn dries(tool: &Tool, stiff: f64) -> f64 {
+    DRY * full_load(tool) * (stiff / RUNS).min(1.0)
+}
+
 /// Paint that stays beneath the tip of a hair, in meters for each pascal that the paint
 /// bears.
 ///
@@ -367,17 +387,20 @@ fn holds(tool: &Tool, pressure: f64, radius: f64) -> f64 {
 }
 
 /// Share of its load that a tool still holds after a mark, near enough: how the
-/// brush is turned for it is not known here.
-pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
-    empty(mark, tool, &Route::new(mark, cell), cell, |_, _| ())
+/// brush is turned for it is not known here. `own` is the paint of its own on it, in cubic
+/// meters, and the pull in pascals that this can bear.
+pub fn left_on_tool(mark: &Mark, tool: &Tool, own: (f64, f64), cell: f64) -> f64 {
+    empty(mark, tool, &Route::new(mark, cell), own, cell, |_, _, _| ())
 }
 
 /// How thick a loaded brush lays its paint on average across its track: places along
-/// the mark from 0 to 1, in order, each with a thickness in meters.
-pub fn laid_along(mark: &Mark, tool: &Tool, cell: f64) -> Vec<(f64, f64)> {
+/// the mark from 0 to 1, in order, each with a thickness in meters and the share of the
+/// canvas that it reaches. `stiff` is the pull in pascals that the paint can bear.
+pub fn laid_along(mark: &Mark, tool: &Tool, stiff: f64, cell: f64) -> Vec<(f64, f64, f64)> {
     let route = Route::new(mark, cell);
     let mut laid = Vec::new();
-    empty(mark, tool, &route, cell, |touch, given| {
+    let own = (mark.load, stiff);
+    empty(mark, tool, &route, own, cell, |touch, given, reached| {
         let across = Outline::new(tool, touch.pressure, &touch.hold).across;
         let covered = 2.0 * across * touch.distance;
         let position = if route.length > 0.0 {
@@ -385,31 +408,41 @@ pub fn laid_along(mark: &Mark, tool: &Tool, cell: f64) -> Vec<(f64, f64)> {
         } else {
             0.0
         };
-        laid.push((position, given * mark.load / covered));
+        laid.push((position, given * mark.load / covered, reached));
     });
     laid
 }
 
 /// Empties a brush along a mark. Calls `gives` with each press and the share of the
-/// load it gives up, and returns the share left.
+/// load it gives up, with the share of the canvas beneath it that this reaches. Returns the
+/// share left.
 fn empty(
     mark: &Mark,
     tool: &Tool,
     route: &Route,
+    (volume, stiff): (f64, f64),
     cell: f64,
-    mut gives: impl FnMut(&Touch, f64),
+    mut gives: impl FnMut(&Touch, f64, f64),
 ) -> f64 {
     let bundles = Bundles::new(tool, identity(&mark.tool, mark.brush), 0, 0.0);
+    let dries = dries(tool, stiff);
     let mut left = bundles.holds;
     for touch in touches(route, mark, tool, cell) {
-        let mut given = 0.0;
+        let (mut given, mut reached) = (0.0, 0.0);
         for (bundle, held) in left.iter_mut().enumerate() {
             let released = 1.0 - (-touch.yielded * bundles.pace[bundle]).exp();
-            let gone = *held * released * bundles.contact(bundle, 0.5, touch.pressure);
+            let whole = dries * bundles.area[bundle];
+            let wet = (*held * volume / whole.max(f64::MIN_POSITIVE)).min(1.0);
+            let touches = bundles.contact(bundle, 0.5, touch.pressure) * wet;
+            let grips = HEIGHTS.map(|high| grip(touches, high));
+            let mean = |of: [f64; 5]| of.iter().sum::<f64>() / 5.0;
+            let gone = *held * released * mean(grips);
+            // Hairs pass a place many times, so paint covers even where few of them reach.
+            reached += mean(grips.map(|grip| (OFTEN * grip).min(1.0))) * bundles.area[bundle];
             *held -= gone;
             given += gone;
         }
-        gives(&touch, given);
+        gives(&touch, given, reached);
     }
     left.iter().sum()
 }

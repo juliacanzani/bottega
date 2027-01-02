@@ -15,9 +15,6 @@ use crate::noise::{ease, smooth};
 /// Most that a valley raises a cell's share of the paint, and a ridge lowers
 /// it, as a factor. By eye.
 const MOST_UNEVEN: f64 = 4.0;
-/// How full a tool is when its hairs begin to skip the valleys, against a full
-/// load. By eye.
-const DRY: f64 = 0.4;
 /// Height between the places that barely touching hairs reach and those they
 /// miss, in meters. By eye, for the weave of a primed canvas.
 const GRAIN: f64 = 4.0e-5;
@@ -67,8 +64,8 @@ pub struct Press {
     pub hiding_thickness: f64,
     /// How strongly it stirs wet paint in place of covering it, or 0.
     pub stirs: f64,
-    /// Volume that fills the tool, in cubic meters.
-    pub full: f64,
+    /// Volume with less than which the tool's hairs skip the valleys, in cubic meters.
+    pub dries: f64,
     /// Share of the paint lifted by one bundle that rubs off on the next.
     pub mingled: f64,
     /// Whether it moves on, or is only set down.
@@ -157,7 +154,7 @@ fn uneven(high: f64) -> f64 {
 
 /// Share of a cell that hairs reach: all of it where they touch firmly, and only
 /// what stands high where they barely do.
-fn grip(touch: f64, high: f64) -> f64 {
+pub(crate) fn grip(touch: f64, high: f64) -> f64 {
     if touch >= 1.0 {
         return 1.0;
     }
@@ -235,7 +232,7 @@ pub fn exchange(
         Opens::Dragging
     };
     let wet: [f64; LANES] = std::array::from_fn(|lane| {
-        let whole = DRY * press.full * bundles.area[lane];
+        let whole = press.dries * bundles.area[lane];
         if loaded && whole > 0.0 {
             (load.volume[lane] / whole).min(1.0)
         } else {
@@ -492,12 +489,21 @@ pub fn exchange(
             // The same under a brush that moves on, if it is full enough to ride on its
             // paint. Most of what goes ahead or behind it meets again.
             let (along, aside) = cell.place;
+            let sideways = |aside: f64| cell.sideways * much[usize::from(aside > 0.0)];
             let (way, part) = match press.caps.iter().position(|cap| cap.contains(&along)) {
-                Some(end) => (2 + end, 1.0),
-                None => {
-                    let side = usize::from(aside > 0.0);
-                    (side, cell.sideways * much[side])
+                Some(end) => {
+                    // More the farther out, or the first and last press would show.
+                    let cap = &press.caps[end];
+                    let inward = if end == 0 {
+                        cap.end - along
+                    } else {
+                        along - cap.start
+                    };
+                    let out = ease((inward / (cap.end - cap.start)).clamp(0.0, 1.0));
+                    let aside = sideways(aside);
+                    (2 + end, aside + (1.0 - aside) * out)
                 }
+                None => (usize::from(aside > 0.0), sideways(aside)),
             };
             let part = part * press.squeezes * wet[cell.bundle] * even.min(1.0);
             if press.drags && part > 0.0 {

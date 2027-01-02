@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, de::DeserializeOwned};
 
+use crate::canvas::SOFTENS;
 use crate::contact::LANES;
 use crate::graphite::Pencil;
 use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
@@ -346,6 +347,26 @@ impl Library {
     ) -> [u8; 3] {
         let backing = backing.map(|v| srgb_to_linear(f32::from(v) / 255.0));
         to_bytes(self.film(pigments).over(thickness as f32, backing))
+    }
+
+    /// The pull that a mixture can bear before it flows, in pascals, given pigments and
+    /// their parts. Pigments the library does not hold are left out.
+    pub fn stiffness(&self, pigments: &[(String, f64)]) -> f64 {
+        let (mut all, mut stiff, mut sum) = (0.0, 0.0, 0.0);
+        for (name, part) in pigments {
+            let Some(pigment) = self.pigments.get(name) else {
+                continue;
+            };
+            all += part;
+            if !pigment.is_liquid() {
+                stiff += part;
+                sum += part * f64::from(pigment.yield_stress).ln();
+            }
+        }
+        if stiff <= 0.0 {
+            return 0.0;
+        }
+        (sum / stiff).exp() * (stiff / all).powf(f64::from(SOFTENS))
     }
 
     /// A mixture, given pigments and their parts, ready to be laid at any thickness.

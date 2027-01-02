@@ -398,6 +398,44 @@ fn a_soft_brush_drags_wet_paint_onto_dry_in_the_preview() {
 }
 
 #[test]
+fn a_glaze_from_a_big_brush_reaches_the_canvas_as_previewed() {
+    // Little paint for so large a brush: runny it covers, stiff it breaks up.
+    let stroke = |y: f64, oil: f64| {
+        json!({
+            "tool": "large-round-hog",
+            "pigments": { "ultramarine": 1, "linseed-oil": oil },
+            "load": 120,
+            "strokes": [{ "points": [[60, y], [200, y]], "pressure": 0.8 }],
+        })
+    };
+    let draft = json!({ "passage": [stroke(60.0, 9.0), stroke(160.0, 0.0)] });
+    let mut painter = Painter::start_with(4, &["--no-constraints"]);
+    // Mean red along the middle of each, at 3 pixels to a millimeter. Blue paint takes it
+    // away.
+    let red = |picture: &[u8]| {
+        [60, 160].map(|y: usize| {
+            let rows = (3 * y - 12..3 * y + 12).step_by(3);
+            let places = rows.flat_map(|row| (270..510).step_by(10).map(move |x| (x, row)));
+            let reds: Vec<i32> = places.map(|(x, row)| pixel(picture, x, row)[0]).collect();
+            reds.iter().sum::<i32>() / reds.len() as i32
+        })
+    };
+    let preview = painter.call("preview", draft.clone());
+    assert!(!preview.failed, "{}", preview.text);
+    let drawn = red(&preview.picture.unwrap());
+    assert!(!painter.call("paint", draft).failed);
+    let painted = red(&painter.call("look", json!({})).picture.unwrap());
+    eprintln!("{drawn:?} {painted:?}");
+    assert!(painted[0] < 150, "{painted:?}");
+    for (drawn, painted) in drawn.iter().zip(painted) {
+        assert!(
+            (drawn - painted).abs() < 40,
+            "{drawn} drawn, {painted} painted"
+        );
+    }
+}
+
+#[test]
 fn a_held_brush_reaches_as_far_in_the_preview_as_on_the_canvas() {
     let mut painter = Painter::start_with(8, &["--no-constraints"]);
     let group = |tool: &str, y: f64, hold: Value| {
