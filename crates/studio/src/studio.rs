@@ -551,6 +551,7 @@ impl Studio {
         let tubes = self.tubes()?;
         let kit = self.kit.as_ref().zip(tubes);
         let mixes = self.mixes.with(&passage.mixes, library, tubes)?;
+        let passage = &passage.filled(header, library, self.kit.as_ref())?;
         let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
         let mut brushes = self.performance.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
