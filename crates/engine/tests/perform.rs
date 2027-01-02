@@ -1,5 +1,5 @@
 use bottega_engine::{Canvas, Kind, Library, perform, track_width};
-use bottega_score::{Cleaning, Painting, Pressure, parse};
+use bottega_score::{Angle, Cleaning, Lean, Painting, Pressure, parse};
 
 fn library() -> Library {
     let mut library = Library::default();
@@ -314,6 +314,57 @@ fn names_what_is_missing() {
     let mut vast = painting(1, &[]);
     vast.header.cell = 1e-7;
     assert!(error(vast).contains("use a larger cell"));
+}
+
+/// Width of a stroke to the right at its middle, in meters, by how the tool is held: degrees
+/// of tilt and the way it leans, and the angle of its edge.
+fn width(tool: &str, lean: Option<(f64, f64)>, angle: Option<f64>) -> f64 {
+    let mut painting = painting(1, &[(ACROSS, "ultramarine 1", 2e-7)]);
+    let mark = &mut painting.marks[0];
+    tool.clone_into(&mut mark.tool);
+    let way = |degrees| Angle::new(vec![(0.0, degrees)]).unwrap();
+    mark.lean = lean.and_then(|(tilt, toward)| Lean::new(vec![(0.0, tilt)], way(toward)));
+    mark.angle = angle.map(way);
+    let canvas = perform(&painting, &library()).unwrap();
+    let painted = (0..canvas.rows)
+        .filter(|row| canvas.thickness(row * canvas.columns + canvas.columns / 2) > 5e-6)
+        .count();
+    painted as f64 * canvas.cell
+}
+
+#[test]
+fn a_leaning_round_brush_is_broad_sideways_and_narrow_the_way_it_leans() {
+    let upright = width("round-hog", None, None);
+    assert_eq!(width("round-hog", Some((0.0, 90.0)), None), upright);
+    let [ahead, behind] = [0.0, 180.0].map(|way| width("round-hog", Some((70.0, way)), None));
+    let aside = width("round-hog", Some((70.0, 90.0)), None);
+    assert!(
+        ahead < 0.9 * upright && behind < 0.9 * upright,
+        "{ahead} {behind} {upright}"
+    );
+    assert!(aside > 1.2 * upright, "{aside} {upright}");
+}
+
+#[test]
+fn a_flat_brush_can_be_held_still() {
+    let across = width("flat-hog", None, None);
+    let [square, slant, edge_on] = [90.0, 45.0, 0.0].map(|a| width("flat-hog", None, Some(a)));
+    assert!((square / across - 1.0).abs() < 0.03, "{square} {across}");
+    assert!(edge_on < 0.4 * across, "{edge_on} {across}");
+    assert!(
+        edge_on < slant && slant < across,
+        "{edge_on} {slant} {across}"
+    );
+    // Leaned along its edge it stands on a corner.
+    assert!(width("flat-hog", Some((70.0, 90.0)), None) < 0.7 * across);
+}
+
+#[test]
+fn a_round_brush_has_no_edge_to_turn() {
+    let mut turned = painting(1, &[(ACROSS, "ultramarine 1", 1e-7)]);
+    turned.marks[0].angle = Angle::new(vec![(0.0, 30.0)]);
+    let problem = perform(&turned, &library()).err().unwrap().to_string();
+    assert!(problem.contains("no edge"), "{problem}");
 }
 
 #[test]

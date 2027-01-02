@@ -1,7 +1,7 @@
 use kurbo::{BezPath, PathEl};
 use roxmltree::{Document, Node};
 
-use crate::{Cleaning, Error, Header, MATERIAL, Mark, NAMESPACE, Painting, Pressure};
+use crate::{Angle, Cleaning, Error, Header, Lean, MATERIAL, Mark, NAMESPACE, Painting, Pressure};
 
 const SVG: &str = "http://www.w3.org/2000/svg";
 
@@ -123,7 +123,8 @@ fn header(root: &Element) -> Result<Header, Error> {
 
 fn mark(element: &Element, constraints: bool) -> Result<Mark, Error> {
     element.only(&[
-        "tool", "brush", "pigments", "load", "pressure", "blends", "ruled", "start",
+        "tool", "brush", "pigments", "load", "pressure", "tilt", "lean", "angle", "blends",
+        "ruled", "start",
     ])?;
     let blends = match element.0.attribute((NAMESPACE, "blends")) {
         Some(_) if constraints => {
@@ -160,6 +161,8 @@ fn mark(element: &Element, constraints: bool) -> Result<Mark, Error> {
         },
         load,
         pressure: pressure(element)?,
+        lean: lean(element)?,
+        angle: angle(element)?,
         blends,
         ruled: match element.0.attribute((NAMESPACE, "ruled")) {
             None | Some("off") => false,
@@ -241,14 +244,43 @@ fn pressure(element: &Element) -> Result<Pressure, Error> {
              both from 0 to 1, with positions rising",
         )
     };
-    let mut stops: Vec<(f64, f64)> = Vec::new();
-    for (position, value) in element.pairs("pressure")? {
-        stops.push((
-            position.parse().map_err(|_| bad())?,
-            value.parse().map_err(|_| bad())?,
+    let stops = element.stops("pressure")?.ok_or_else(bad)?;
+    Pressure::new(stops).ok_or_else(bad)
+}
+
+fn lean(element: &Element) -> Result<Option<Lean>, Error> {
+    let [tilt, toward] = ["tilt", "lean"].map(|name| element.0.has_attribute((NAMESPACE, name)));
+    if !tilt && !toward {
+        return Ok(None);
+    }
+    if tilt != toward {
+        return Err(element.invalid(
+            "tilt says how far the handle leans and lean which way; give both or neither",
         ));
     }
-    Pressure::new(stops).ok_or_else(bad)
+    let bad = || {
+        element.invalid(
+            "tilt and lean must read \"position degrees, position degrees\", with positions \
+             rising from 0 to 1 and tilt from 0 to 80",
+        )
+    };
+    let tilt = element.stops("tilt")?.ok_or_else(bad)?;
+    let toward = element.stops("lean")?.ok_or_else(bad)?;
+    let toward = Angle::new(toward).ok_or_else(bad)?;
+    Lean::new(tilt, toward).ok_or_else(bad).map(Some)
+}
+
+fn angle(element: &Element) -> Result<Option<Angle>, Error> {
+    if !element.0.has_attribute((NAMESPACE, "angle")) {
+        return Ok(None);
+    }
+    let stops = element.stops("angle")?;
+    stops.and_then(Angle::new).map(Some).ok_or_else(|| {
+        element.invalid(
+            "angle must read \"position degrees, position degrees\", with positions rising \
+             from 0 to 1",
+        )
+    })
 }
 
 fn positive(value: f64) -> bool {
@@ -301,6 +333,16 @@ impl<'a> Element<'a, '_> {
             .ok()
             .filter(|v: &f64| v.is_finite())
             .ok_or_else(|| self.invalid(format!("{name} must be a number")))
+    }
+
+    /// Reads "0 1, 0.5 2" as positions with values. None if one is not a number.
+    fn stops(&self, name: &str) -> Result<Option<Vec<(f64, f64)>>, Error> {
+        let pairs = self.pairs(name)?;
+        let number = |word: &str| word.parse().ok();
+        Ok(pairs
+            .into_iter()
+            .map(|(position, value)| Some((number(position)?, number(value)?)))
+            .collect())
     }
 
     /// Reads "a b, c d" as pairs.

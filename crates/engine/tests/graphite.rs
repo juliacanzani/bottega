@@ -225,3 +225,15 @@ fn a_pencil_takes_no_paint() {
         .replace("b:load=\"0\"", "b:load=\"1e-7\"");
     assert!(matches!(sheet(&wrong), Err(PerformError::Loaded(name)) if name == "hb"));
 }
+
+#[test]
+fn a_pencil_that_leans_is_refused_and_not_drawn_upright() {
+    let problem = |more| {
+        sheet(&line(ALONG, "hb", 0.5, more))
+            .err()
+            .unwrap()
+            .to_string()
+    };
+    assert!(problem("b:tilt=\"0 60\" b:lean=\"0 90\"").contains("cannot lean yet"));
+    assert!(problem("b:angle=\"0 90\"").contains("no edge"));
+}
