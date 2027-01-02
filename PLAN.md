@@ -1079,7 +1079,9 @@ match, since nobody gives the angle at which a mark turns from dark to bright.
 - Laid paper has fine ribs across the sheet and a broader one about every inch down it, where the wires of
   the mold were tied. Ribs and tooth add to the height of the sheet, and the crayon catches on them as it
   does on any tooth. Nothing else was needed for the broken strokes of Seurat's drawings.
-- By eye: how hard the crayon is, its recipes, its corner and edge, and how high the ribs are. Nobody seems
+- The crayon is as soft as it takes for a firm stroke to fill the tooth as far as in the maker's charts, where a
+  broad band covers nearly nine tenths of the paper (Julia).
+- By eye: its recipes, its corner and edge, and how high the ribs are. Nobody seems
   to have measured any of them. Found: the sticks are pigment, clay and a cellulose gum, the lines down the
   sheet are about an inch apart, and Seurat cut his sheets in four.
 - The colors are by eye against the maker's charts that Julia found. Those differ among themselves, and

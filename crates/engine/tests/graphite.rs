@@ -383,8 +383,8 @@ fn a_light_crayon_catches_on_the_ribs_of_laid_paper() {
         spread(rows.collect()) / spread(columns.collect())
     };
     let (laid, plain) = (
-        striped(&drawn("laid-paper", 0.3)),
-        striped(&drawn("drawing-paper", 0.3)),
+        striped(&drawn("laid-paper", 0.22)),
+        striped(&drawn("drawing-paper", 0.22)),
     );
     assert!(laid > 1.5 * plain, "{laid} {plain}");
     let middle = |canvas: &Canvas| mean(cells(40..60).map(|at| f64::from(canvas.covered(at))));
