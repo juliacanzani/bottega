@@ -14,8 +14,8 @@ filmed marks with Bottega renders and recommends changes to the simulator.
 | [brush.md](brush.md) | Brush models (simulated bristles, measured tables, scanned strokes), paint transfer between brush and canvas, three patents | 12,800 |
 | [fluid.md](fluid.md) | Paint as a fluid: thick and thin paint models, pigment mixing, Kubelka–Munk; yield-stress films, coatings rheology, drying | 12,200 |
 | [surfaces.md](surfaces.md) | Canvas, wood panel, cardboard and paper: structure, texture, absorbency; absorption physics; how commercial software represents supports | 14,100 |
-| [deformation-and-failure.md](deformation-and-failure.md) | How supports deform and fail under tools, pressure and moisture; paint and drawing-layer failures; time and process constraints per medium | 48,800 |
-| [other-media.md](other-media.md) | Graphite, charcoal, pastel, ink, woodblock and relief printing, lithography: physical process and simulation work | 42,500 |
+| [deformation-and-failure.md](deformation-and-failure.md) | How supports deform and fail under tools, pressure and moisture; paint and drawing-layer failures; time and process constraints per medium; how wood resists indentation by tool shape, depth and speed | 49,600 |
+| [other-media.md](other-media.md) | Graphite, charcoal, pastel, ink, woodblock and relief printing, lithography: physical process and simulation work | 42,300 |
 | [engines.md](engines.md) | Ten open-source paint engines read at code level, including four with agent interfaces | 19,700 |
 | [agent-loop.md](agent-loop.md) | Models drawing and painting through tools with visual feedback; stroke planning; model judges of artwork | 26,100 |
 | [pigment-and-liquid.md](pigment-and-liquid.md) | Pigment particles in a liquid: viscosity against solids fraction, pigment volume concentration, how artists change the ratio, drying and curing, particle motion in a drying film | 6,700 |
@@ -24,7 +24,7 @@ filmed marks with Bottega renders and recommends changes to the simulator.
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
 | [leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md) | Three gaps in the leveling note: how paint regains stiffness after shear, measured yield stress for colors other than white and for different loadings, and methods that level a yield-stress film on a height map (including claude-paint's) | 6,500 |
 | [furrows-and-side-ridges.md](furrows-and-side-ridges.md) | What a tool leaves in wet, stiff paint: bristle furrows and whether they close behind the hair, ribbing, wet hairs clumping, paste pushed ahead of a blade and out at its ends, pressing and lifting a plate, and the rules paint programs use | 6,000 |
-| [graphite-saturation-sheen-and-grooves.md](graphite-saturation-sheen-and-grooves.md) | Gaps in the graphite notes: how much graphite paper takes and what repeated passes add, gloss and optical constants, how graphite drawings are lit, erasing, the groove a firm stroke presses into paper, tip wear and lead strength, hand forces, two patents with deposit models | 6,800 |
+| [graphite-saturation-sheen-and-grooves.md](graphite-saturation-sheen-and-grooves.md) | Gaps in the graphite notes: how much graphite paper takes and what repeated passes add, gloss and optical constants, how graphite drawings are lit, erasing, the groove a firm stroke presses into paper, tip wear and lead strength, hand forces, two patents with deposit models; added later: lead recipe and shine, light absorbed per graphite layer, measured lead hardness by grade | 8,300 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
 | [color-mixing.md](color-mixing.md) | Studio advice on mixing oil colors, and which of it holds in this engine, measured; how the pigments were fitted | 900 |
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
@@ -61,7 +61,9 @@ read, and a list of what was not found or not accessible.
   2027-01-02, by one delegated pass, from open copies found online. No source
   found measures the groove a graphite pencil leaves; its groove figures are
   for ballpoint and other pens and are marked so. A sample was re-checked
-  against the saved texts afterward; the file lists which.
+  against the saved texts afterward; the file lists which. Its sections
+  marked "added 2027-01-02" came later, from supplied papers and separate
+  searches, and say how each source was read.
 - `leveling-recovery-colors-and-methods.md` was compiled separately, by one
   delegated pass, from open copies found online. Many of its numbers were read
   by eye from figures and are marked so. A sample of its figures was
@@ -199,8 +201,8 @@ Dry particles on rough surfaces
 - How much dry media a paper's tooth holds before it accepts no more.
 - Deposit against load for charcoal, pastel and chalk.
 - Charcoal particle size.
-- Graphite: 60° gloss, film thickness against passes and eraser removal
-  rates are now in `graphite-saturation-sheen-and-grooves.md`. Still not
+- Graphite: 60° gloss, film thickness against passes, eraser removal
+  rates and lead hardness by grade (two brands) are now in `graphite-saturation-sheen-and-grooves.md`. Still not
   found: mass per area, the darkest value each grade reaches, reflectance by
   angle, groove depth from a pencil by force and grade, groove recovery,
   and any measurement of shine against the oil or wax in the lead.
