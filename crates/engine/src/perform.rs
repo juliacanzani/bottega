@@ -45,6 +45,8 @@ const MOST_CELLS: f64 = 1.0e8;
 pub enum PerformError {
     #[error("there is no {kind} named {name}")]
     Unknown { kind: &'static str, name: String },
+    #[error("{0} is a pencil and takes no paint")]
+    Loaded(String),
     #[error("the canvas would need {0:.0} million cells; use a larger cell")]
     TooLarge(f64),
 }
@@ -97,6 +99,15 @@ impl<'a> Performance<'a> {
     /// Performs the next mark. Changes nothing if the mark names a tool or
     /// pigment that does not exist.
     pub fn add(&mut self, mark: &Mark) -> Result<(), PerformError> {
+        if let Some(pencil) = self.library.pencils.get(&mark.tool) {
+            if !mark.pigments.is_empty() {
+                return Err(PerformError::Loaded(mark.tool.clone()));
+            }
+            self.marks += 1;
+            let seed = mix(self.seed, i64::from(self.marks));
+            self.canvas.draw(mark, pencil, seed);
+            return Ok(());
+        }
         let tool = find(&self.library.tools, "tool", &mark.tool)?;
         for (name, _) in &mark.pigments {
             find(&self.library.pigments, "pigment", name)?;
@@ -402,14 +413,14 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
 }
 
 /// A path as straight pieces, measured by distance along it.
-struct Route {
+pub(crate) struct Route {
     /// Each point, with its distance from the start.
     points: Vec<(f64, Point)>,
-    length: f64,
+    pub(crate) length: f64,
 }
 
 impl Route {
-    fn new(mark: &Mark, cell: f64) -> Self {
+    pub(crate) fn new(mark: &Mark, cell: f64) -> Self {
         let mut points: Vec<(f64, Point)> = Vec::new();
         let mut add = |point: Point| match points.last() {
             None => points.push((0.0, point)),
@@ -433,7 +444,7 @@ impl Route {
     }
 
     /// Position and direction at a distance along the path.
-    fn at(&self, distance: f64) -> (Point, Vec2) {
+    pub(crate) fn at(&self, distance: f64) -> (Point, Vec2) {
         let after = self.points.partition_point(|p| p.0 <= distance);
         let after = after.clamp(1, self.points.len().max(2) - 1);
         let Some(&(d1, p1)) = self.points.get(after) else {

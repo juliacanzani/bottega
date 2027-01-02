@@ -123,7 +123,7 @@ fn header(root: &Element) -> Result<Header, Error> {
 
 fn mark(element: &Element, constraints: bool) -> Result<Mark, Error> {
     element.only(&[
-        "tool", "brush", "pigments", "load", "pressure", "blends", "start",
+        "tool", "brush", "pigments", "load", "pressure", "blends", "ruled", "start",
     ])?;
     let blends = match element.0.attribute((NAMESPACE, "blends")) {
         Some(_) if constraints => {
@@ -161,6 +161,11 @@ fn mark(element: &Element, constraints: bool) -> Result<Mark, Error> {
         load,
         pressure: pressure(element)?,
         blends,
+        ruled: match element.0.attribute((NAMESPACE, "ruled")) {
+            None | Some("off") => false,
+            Some("on") => true,
+            Some(_) => return Err(element.invalid("ruled must be \"on\" or \"off\"")),
+        },
         start: start(element)?,
     })
 }

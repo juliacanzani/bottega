@@ -4,8 +4,9 @@ use kurbo::Rect;
 use rayon::prelude::*;
 
 use crate::config::{Medium, Pigment, Surface};
+use crate::graphite::{Layer, seen};
 use crate::optics::{Band, Optics};
-use crate::support::weave;
+use crate::support::support;
 
 /// Films of paint in a cell that keep their pigments: the newest, and those of
 /// the marks before it. Older ones are known only by their height and color.
@@ -46,8 +47,14 @@ pub struct Canvas {
     pub rows: usize,
     /// Side of a cell, in meters.
     pub cell: f64,
-    /// Height of the bare support, in meters.
+    /// Height of the bare support, in meters. A pencil presses it down.
     pub support: Vec<f32>,
+    /// Its relief finer than a cell, as a standard deviation in meters.
+    pub(crate) fine: f64,
+    pub(crate) surface: Surface,
+    /// Graphite on the support, or on paint that had dried, beneath the films. None
+    /// until the first pencil mark.
+    graphite: Option<Layer>,
     /// Thickness of the paint beneath the newest film, in meters.
     pub under: Vec<f32>,
     /// Color of everything beneath the films.
@@ -88,11 +95,15 @@ impl Canvas {
         seed: u64,
     ) -> Self {
         let cells = columns * rows;
+        let (support, fine) = support(surface, seed, columns, rows, cell);
         Self {
             columns,
             rows,
             cell,
-            support: weave(surface, seed, columns, rows, cell),
+            support,
+            fine,
+            surface: surface.clone(),
+            graphite: None,
             under: vec![0.0; cells],
             backing: vec![surface.color.linear; cells],
             films: Vec::new(),
@@ -209,9 +220,61 @@ impl Canvas {
             times[room - 1] = (times[room - 1] * thick[room - 1] + times[room] * thick[room])
                 / (thick[room - 1] + thick[room]);
         } else {
-            self.backing[index] = self.optics_of(index, room).over(self.backing[index]);
+            self.sink(index, room);
         }
         room
+    }
+
+    /// Makes a film part of the color beneath the films.
+    fn sink(&mut self, index: usize, film: usize) {
+        self.backing[index] = self.optics_of(index, film).over(self.beneath(index));
+        if let Some(layer) = &mut self.graphite {
+            layer.covered[index] = 0.0;
+        }
+    }
+
+    /// Color of everything beneath the films, graphite included.
+    fn beneath(&self, index: usize) -> Band {
+        let bare = self.backing[index];
+        match &self.graphite {
+            Some(layer) if layer.covered[index] > 0.0 => seen(layer.covered[index], bare),
+            _ => bare,
+        }
+    }
+
+    /// The graphite on it, from the first pencil mark on.
+    pub(crate) fn graphite(&mut self) -> &mut Layer {
+        let cells = self.columns * self.rows;
+        self.graphite.get_or_insert_with(|| Layer::new(cells))
+    }
+
+    /// Share of a cell covered by graphite that paint has not buried.
+    pub fn covered(&self, index: usize) -> f32 {
+        self.graphite.as_ref().map_or(0.0, |l| l.covered[index])
+    }
+
+    /// Readies a cell for graphite, which goes over all paint there is. Returns whether
+    /// it holds: not on paint that is still wet.
+    pub(crate) fn close(&mut self, index: usize, now: f32) -> bool {
+        for film in 0..FILMS {
+            let thickness: f32 = self.film(index, film).iter().sum();
+            if thickness > 0.0 && self.wetness_of(index, film, thickness, now) > 0.0 {
+                return false;
+            }
+        }
+        for film in (0..FILMS).rev() {
+            let thickness: f32 = self.film(index, film).iter().sum();
+            if thickness <= 0.0 {
+                continue;
+            }
+            self.sink(index, film);
+            if film == 0 {
+                self.under[index] += thickness;
+            }
+            let pigments = self.optics.len();
+            self.films[(index * FILMS + film) * pigments..][..pigments].fill(0.0);
+        }
+        true
     }
 
     /// Lifts up to `most` meters of wet paint from the top down, from `beneath` the
@@ -534,7 +597,7 @@ impl Canvas {
 
     /// Linear reflectance of a cell, before lighting.
     pub fn color(&self, index: usize) -> Band {
-        (0..FILMS).rev().fold(self.backing[index], |beneath, film| {
+        (0..FILMS).rev().fold(self.beneath(index), |beneath, film| {
             self.optics_of(index, film).over(beneath)
         })
     }

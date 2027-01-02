@@ -10,6 +10,7 @@ mod canvas;
 mod config;
 mod contact;
 mod force;
+mod graphite;
 mod level;
 mod noise;
 mod optics;
@@ -24,6 +25,7 @@ pub use config::{
     ConfigError, Film, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
 };
 pub use contact::{contact_length, track_width};
+pub use graphite::Pencil;
 pub use perform::{PerformError, Performance, grid, laid_along, perform};
 pub use picture::{Area, Picture};
 pub use render::{RenderError, Renderer};

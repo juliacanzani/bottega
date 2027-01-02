@@ -1,0 +1,5 @@
+# Dry, so nothing in it is ever wet. Paper does not mirror light, and how graphite does
+# is not built yet.
+default_surface = "drawing-paper"
+refractive_index = 1.0
+roughness = 1.0

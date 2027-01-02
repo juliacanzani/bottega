@@ -15,6 +15,9 @@ pub fn unit(seed: u64, value: i64) -> f64 {
     (mix(seed, value) >> 11) as f64 / (1u64 << 53) as f64
 }
 
+/// Standard deviation of [`smooth`] noise.
+pub const DEVIATION: f64 = 0.2145;
+
 /// Smooth noise from 0 to 1, with one feature per unit of distance.
 pub fn smooth(seed: u64, x: f64, y: f64) -> f64 {
     let (x0, y0) = (x.floor(), y.floor());

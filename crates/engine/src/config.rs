@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, de::DeserializeOwned};
 
 use crate::contact::LANES;
+use crate::graphite::Pencil;
 use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
 
 /// Outline of a tool where it touches.
@@ -86,15 +87,21 @@ pub struct Medium {
     pub refractive_index: f32,
     /// Of the paint surface below the size of a cell, 0 to 1.
     pub roughness: f32,
-    /// Time until a layer 100 µm thick is dry to the touch, in seconds.
+    /// Time until a layer 100 µm thick is dry to the touch, in seconds. 0 for a medium
+    /// that is never wet, and needs none of what follows.
+    #[serde(default)]
     pub touch_dry: f32,
     /// How that time grows with thickness, as a power of it.
+    #[serde(default)]
     pub drying_power: f32,
     /// Share of that time for which paint stays fully wet.
+    #[serde(default)]
     pub open: f32,
     /// Share of that time after which no brush can lift it.
+    #[serde(default)]
     pub set: f32,
     /// How strongly the surface of the wet paint pulls itself flat, in newtons per meter.
+    #[serde(default)]
     pub surface_tension: f32,
 }
 
@@ -102,6 +109,9 @@ impl Medium {
     /// How wet paint still is, from 1 to 0, by its age in seconds and its
     /// thickness in meters.
     pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
+        if self.touch_dry <= 0.0 {
+            return 0.0;
+        }
         let dry = self.touch_dry * (thickness / 1.0e-4).powf(self.drying_power);
         ((self.set - age / dry) / (self.set - self.open)).clamp(0.0, 1.0)
     }
@@ -132,19 +142,48 @@ impl Pigment {
     }
 }
 
-/// What receives the material.
+/// What receives the material: a weave, a tooth, or both.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Surface {
     pub color: Color,
+    /// Height of the weave from valley to crown, in meters. 0 if it is not woven, and
+    /// needs none of the next three.
+    #[serde(default)]
+    pub relief: f64,
     /// Threads per meter across the picture.
+    #[serde(default)]
     pub warp: f64,
     /// Threads per meter down the picture.
+    #[serde(default)]
     pub weft: f64,
-    /// Height of the weave from valley to crown, in meters.
-    pub relief: f64,
     /// How far threads wander and vary, 0 for a machine-perfect weave.
+    #[serde(default)]
     pub irregularity: f64,
+    /// Height of the tooth of paper, as a standard deviation in meters.
+    #[serde(default)]
+    pub tooth: f64,
+    /// Size of its broadest bumps, in meters.
+    #[serde(default)]
+    pub grain: f64,
+    /// How deep a pressure squeezes it, in meters for each pascal. 0 if it does not
+    /// give.
+    #[serde(default)]
+    pub gives: f64,
+    /// Pressure at which half of the squeeze stays, in pascals.
+    #[serde(default)]
+    pub yields: f64,
+}
+
+impl Surface {
+    /// Depth that stays after a squeeze. Paper has no sharp line between springing back
+    /// and staying dented.
+    pub(crate) fn dent(&self, pressure: f64) -> f64 {
+        if self.gives <= 0.0 {
+            return 0.0;
+        }
+        self.gives * pressure * pressure / (pressure + self.yields)
+    }
 }
 
 /// What the finished surface is seen under: one distant light, and light from
@@ -189,6 +228,7 @@ impl TryFrom<String> for Color {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Tool,
+    Pencil,
     Medium,
     Pigment,
     Surface,
@@ -198,7 +238,9 @@ pub enum Kind {
 /// Every config the engine may be asked for, by name.
 #[derive(Debug, Clone, Default)]
 pub struct Library {
+    /// Brushes.
     pub tools: BTreeMap<String, Tool>,
+    pub pencils: BTreeMap<String, Pencil>,
     pub media: BTreeMap<String, Medium>,
     pub pigments: BTreeMap<String, Pigment>,
     pub surfaces: BTreeMap<String, Surface>,
@@ -283,6 +325,12 @@ impl Library {
                 check(&name, "remnant", within_one(tool.remnant))?;
                 self.tools.insert(name, tool);
             }
+            Kind::Pencil => {
+                let pencil: Pencil = read(&name, toml)?;
+                check(&name, "hardness", pencil.hardness > 0.0)?;
+                check(&name, "point", pencil.point > 0.0)?;
+                self.pencils.insert(name, pencil);
+            }
             Kind::Medium => {
                 let medium: Medium = read(&name, toml)?;
                 check(&name, "refractive_index", medium.refractive_index >= 1.0)?;
@@ -302,9 +350,18 @@ impl Library {
             }
             Kind::Surface => {
                 let surface: Surface = read(&name, toml)?;
-                check(&name, "warp", surface.warp > 0.0)?;
-                check(&name, "weft", surface.weft > 0.0)?;
                 check(&name, "relief", surface.relief >= 0.0)?;
+                let woven = surface.relief > 0.0;
+                check(&name, "warp", surface.warp > 0.0 || !woven)?;
+                check(&name, "weft", surface.weft > 0.0 || !woven)?;
+                check(&name, "tooth", surface.tooth >= 0.0)?;
+                check(&name, "grain", surface.grain > 0.0 || surface.tooth == 0.0)?;
+                check(&name, "gives", surface.gives >= 0.0)?;
+                check(
+                    &name,
+                    "yields",
+                    surface.yields > 0.0 || surface.gives == 0.0,
+                )?;
                 check(&name, "irregularity", within_one(surface.irregularity))?;
                 self.surfaces.insert(name, surface);
             }

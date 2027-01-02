@@ -393,6 +393,7 @@ fn library(folder: &Path) -> Result<Library> {
     let mut library = Library::default();
     for (kind, name) in [
         (Kind::Tool, "tools"),
+        (Kind::Pencil, "pencils"),
         (Kind::Medium, "media"),
         (Kind::Pigment, "pigments"),
         (Kind::Surface, "surfaces"),

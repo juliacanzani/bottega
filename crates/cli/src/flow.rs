@@ -244,6 +244,7 @@ impl Plan {
                     load: layer.load,
                     pressure: Pressure::new(vec![(0.0, from), (1.0, to)]).expect("in range"),
                     blends: true,
+                    ruled: false,
                     start: 0.0,
                 };
                 marks.push((mark, preview));

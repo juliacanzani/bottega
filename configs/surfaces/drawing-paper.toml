@@ -1,0 +1,12 @@
+# A white drawing paper with a light tooth. Printing paper was measured at 5.2
+# micrometers of roughness (Kim and others, 2021). No figure was found for artists'
+# papers, so the tooth here is by eye.
+color = "#f4f1e8"
+tooth = 7.0e-6
+grain = 7.0e-4
+# How deep a pressure dents it for good, in meters for each pascal, and the pressure at
+# which half of the squeeze stays. The first is by eye, against the 21 to 32
+# micrometers measured under ballpoints. The second is the 6 MPa at which one model of
+# paperboard starts to give for good.
+gives = 0.6e-12
+yields = 6.0e6
