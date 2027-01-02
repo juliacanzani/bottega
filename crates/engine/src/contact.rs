@@ -5,6 +5,11 @@
 //! uneven clumps. A tool that is only set down leaves the print of its
 //! tip, and the hairs draw lines as it travels. The deformation table replaces it.
 
+use std::f64::consts::FRAC_PI_2;
+
+use bottega_score::Mark;
+use kurbo::Vec2;
+
 use crate::bundle::Bundles;
 use crate::config::{Shape, Tool};
 use crate::noise::{ease, mix, smooth};
@@ -21,6 +26,18 @@ const UNEVENNESS: f64 = 0.7;
 pub const FRONT: f64 = 0.15;
 /// Length of a flat tool's contact as a fraction of its width. By eye.
 const FLAT_LENGTH: f64 = 0.25;
+
+/// Half the length of the contact of a brush that lies on its side, against the length of its
+/// hairs, and the most it can be against the width of the brush. By eye.
+const LIES: f64 = 0.35;
+const LONGEST_LYING: f64 = 1.5;
+/// Width of a round brush that lies on its side, against its width upright, and of a flat
+/// one leaned onto its corner. By eye.
+const THINS: f64 = 0.7;
+const CORNER: f64 = 0.35;
+/// How much smoother hairs run that trail behind the handle, and how much rougher those that
+/// are pushed ahead of it, as a share of their grooves and raggedness. By eye.
+const ROUGHS: f64 = 0.5;
 
 /// Size of a spot in the print of the tip, in grooves. By eye.
 const SPOT: f64 = 1.5;
@@ -51,6 +68,16 @@ const RIM: f64 = 0.0007;
 /// varies. By eye.
 const SPILLS: (f64, f64) = (0.005, 0.8);
 
+/// Size of the peaks that the tufts of a tool pull up as it is lifted off a dab, in
+/// meters, and how much higher than the rest they stand, as a share of the paint there.
+/// By eye.
+const PEAKS: (f64, f64) = (0.0009, 0.9);
+/// How much more of what a dab squeezes out goes one way than another. By eye.
+const LOPSIDED: f64 = 0.95;
+/// Width of the rim around a dab, in meters: outside the hairs and under them, where it
+/// takes up no more than a quarter of the way to the middle. By eye, Julia's.
+const SWELLS: (f64, f64) = (0.0002, 0.0009);
+
 /// Width of a part of the tool whose hairs stray together, against its whole
 /// width. By eye.
 const STRAY_WIDTH: f64 = 0.25;
@@ -74,6 +101,7 @@ pub struct Pose {
     pub heading: kurbo::Vec2,
     /// From 0 to 1.
     pub pressure: f64,
+    pub hold: Hold,
     /// Distance traveled since the mark began, in meters.
     pub traveled: f64,
     /// Distance to the end of the mark, in meters.
@@ -120,37 +148,195 @@ pub struct Footprint {
     /// part of what spills there that each receives. Those come to more or less than 1, as
     /// more or less spills.
     pub rims: [Vec<(i64, i64, f64)>; 2],
+    /// Cells around a tool that is only set down, and the part of what it squeezes out
+    /// that each receives.
+    pub ring: Vec<(i64, i64, f64)>,
 }
 
-/// Width of the track a tool leaves at a given pressure, in meters.
+/// How a tool is held at one place of a mark, in radians against the direction of travel.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Hold {
+    /// How far the handle leans from upright.
+    pub tilt: f64,
+    /// The way it leans: 0 the way the tool goes.
+    pub toward: f64,
+    /// How far the edge of a flat tool is turned from lying across the path.
+    pub turned: f64,
+}
+
+impl Hold {
+    /// At a position from 0 to 1 along a mark that heads some way there.
+    pub fn at(mark: &Mark, position: f64, heading: Vec2) -> Self {
+        let way = heading.atan2();
+        let (tilt, toward) = mark.lean.as_ref().map_or((0.0, way), |lean| {
+            let (tilt, toward) = lean.at(position);
+            (tilt.to_radians(), toward.to_radians())
+        });
+        let turned = mark.angle.as_ref().map_or(0.0, |angle| {
+            angle.at(position).to_radians() - way - FRAC_PI_2
+        });
+        Self {
+            tilt,
+            toward: toward - way,
+            turned,
+        }
+    }
+
+    /// From 1 where the handle leads and the hairs trail, to -1 where they are pushed.
+    fn pulls(&self) -> f64 {
+        self.tilt.sin() * self.toward.cos()
+    }
+}
+
+/// The outline of the contact: an ellipse, or a rectangle for a flat tool.
+#[derive(Debug, Clone, Copy)]
+pub struct Outline {
+    /// Half its size along its own two axes, in meters. The second is the edge of a flat tool.
+    half: [f64; 2],
+    /// Cosine and sine of the turn from the direction of travel to the first axis.
+    turned: (f64, f64),
+    /// Half of how far it reaches along the direction of travel and across it, in meters.
+    pub along: f64,
+    pub across: f64,
+    shape: Shape,
+}
+
+impl Outline {
+    /// Where the hairs of a leaning tool lie on their side, the contact is longer the way it
+    /// leans, by the length of the hairs, and narrower.
+    pub fn new(tool: &Tool, pressure: f64, hold: &Hold) -> Self {
+        let radius = 0.5 * tool.width * spread(tool, pressure);
+        let lying = lying(tool) * spread(tool, pressure);
+        // Hardly any of their length touches until the handle leans well over.
+        let leans = hold.tilt.sin().powi(2);
+        let toward = |from: f64, to: f64, share: f64| from + (to - from) * share;
+        let (half, turned) = match tool.shape {
+            Shape::Round => {
+                let long = toward(radius, lying.max(radius), leans);
+                ([long, toward(radius, THINS * radius, leans)], hold.toward)
+            }
+            Shape::Flat => {
+                // Over on its face, or onto a corner.
+                let (corner, face) = (hold.toward - hold.turned).sin_cos();
+                let (corner, face) = (leans * corner.abs(), leans * face.abs());
+                let thick = FLAT_LENGTH * radius;
+                let long = toward(thick, lying.max(thick), face);
+                ([long, toward(radius, CORNER * radius, corner)], hold.turned)
+            }
+        };
+        // An upright round tool is the same from every side.
+        let turned = if half[0] == half[1] { 0.0 } else { turned };
+        let (sin, cos) = turned.sin_cos();
+        let [a, b] = half;
+        let (along, across) = match tool.shape {
+            _ if turned == 0.0 => (a, b),
+            Shape::Round => ((a * cos).hypot(b * sin), (a * sin).hypot(b * cos)),
+            Shape::Flat => (
+                (a * cos).abs() + (b * sin).abs(),
+                (a * sin).abs() + (b * cos).abs(),
+            ),
+        };
+        Self {
+            half,
+            turned: (cos, sin),
+            along,
+            across,
+            shape: tool.shape,
+        }
+    }
+
+    /// Farthest it reaches from its middle, in meters.
+    fn farthest(&self) -> f64 {
+        match self.shape {
+            Shape::Round => self.half[0].max(self.half[1]),
+            Shape::Flat => self.half[1].hypot(self.half[0]),
+        }
+    }
+
+    /// Half the shorter way across it, in meters.
+    pub fn narrowest(&self) -> f64 {
+        self.half[0].min(self.half[1])
+    }
+
+    /// A place ahead of the middle and aside from it, along its own axes.
+    fn own(&self, ahead: f64, aside: f64) -> (f64, f64) {
+        let (cos, sin) = self.turned;
+        if sin == 0.0 {
+            return (ahead * cos, aside * cos);
+        }
+        (ahead * cos + aside * sin, aside * cos - ahead * sin)
+    }
+
+    /// Where the middle of the contact lies along the path at a place aside from it, and half
+    /// its length there, in meters.
+    fn length(&self, aside: f64) -> (f64, f64) {
+        let (cos, sin) = self.turned;
+        let [a, b] = self.half;
+        match self.shape {
+            Shape::Round => {
+                let slant = if sin == 0.0 {
+                    0.0
+                } else {
+                    (a * a - b * b) * sin * cos / (self.across * self.across)
+                };
+                let half = (self.across * self.across - aside * aside).max(0.0).sqrt();
+                let half = half * (a * b / (self.across * self.across));
+                let most = if sin == 0.0 { a } else { a * b / self.across };
+                // At the sides the parts would be shorter than the way between presses,
+                // and the paint laid in beads.
+                (aside * slant, half.max(0.5 * most))
+            }
+            Shape::Flat if sin == 0.0 => (0.0, a),
+            Shape::Flat => {
+                // Between the two sides of the rectangle and between its two ends.
+                let within = |middle: f64, half: f64, by: f64| {
+                    if by.abs() < 1e-9 {
+                        (f64::NEG_INFINITY, f64::INFINITY)
+                    } else {
+                        (middle / by - half / by.abs(), middle / by + half / by.abs())
+                    }
+                };
+                let sides = within(-aside * sin, a, cos);
+                let ends = within(aside * cos, b, sin);
+                let (from, to) = (sides.0.max(ends.0), sides.1.min(ends.1));
+                let most = (a / cos.abs()).min(b / sin.abs());
+                (0.5 * (from + to), (0.5 * (to - from)).max(0.5 * most))
+            }
+        }
+    }
+}
+
+/// Width of the track an upright tool leaves at a given pressure, in meters.
 pub fn track_width(tool: &Tool, pressure: f64) -> f64 {
-    2.0 * radius(tool, pressure)
+    2.0 * Outline::new(tool, pressure, &Hold::default()).across
 }
 
-/// How far the contact reaches along the direction of travel, in meters.
+/// How far the contact of an upright tool reaches along the direction of travel, in meters.
 pub fn contact_length(tool: &Tool, pressure: f64) -> f64 {
-    2.0 * half_length(tool, pressure)
+    2.0 * Outline::new(tool, pressure, &Hold::default()).along
 }
 
-pub fn half_length(tool: &Tool, pressure: f64) -> f64 {
-    match tool.shape {
-        Shape::Round => radius(tool, pressure),
-        Shape::Flat => FLAT_LENGTH * radius(tool, pressure),
-    }
+/// Half the length of the contact where the hairs lie on their side, pressed fully, in
+/// meters. Long thin brushes bend before they lie down whole.
+fn lying(tool: &Tool) -> f64 {
+    (LIES * tool.hair_length).min(LONGEST_LYING * tool.width)
 }
 
-/// Farthest the contact ever reaches from its middle, in meters.
-pub fn farthest(tool: &Tool) -> f64 {
+/// Farthest the contact ever reaches from its middle along a mark, in meters.
+pub fn farthest(tool: &Tool, mark: &Mark) -> f64 {
     let longest = 1.0 + tool.ragged;
+    let lying = if mark.lean.is_some() {
+        lying(tool)
+    } else {
+        0.0
+    };
     match tool.shape {
-        Shape::Round => 0.5 * tool.width * longest,
-        Shape::Flat => 0.5 * tool.width * longest * FLAT_LENGTH.hypot(1.0),
+        Shape::Round => (0.5 * tool.width).max(lying) * longest,
+        Shape::Flat => {
+            let thick = FLAT_LENGTH.max(lying / (0.5 * tool.width));
+            0.5 * tool.width * longest * thick.hypot(1.0)
+        }
     }
-}
-
-/// Half the width of the contact at a given pressure, in meters.
-pub fn radius(tool: &Tool, pressure: f64) -> f64 {
-    0.5 * tool.width * spread(tool, pressure)
 }
 
 /// Width of the contact as a fraction of its full width.
@@ -204,20 +390,21 @@ pub fn press(
 ) {
     footprint.cells.clear();
     footprint.total = 0.0;
-    let radius = radius(tool, pose.pressure);
-    let spread = spread(tool, pose.pressure);
+    footprint.ring.clear();
+    let outline = Outline::new(tool, pose.pressure, &pose.hold);
+    let (radius, half_length) = (outline.across, outline.along);
+    // How far the hairs spread, against the tool's full width.
+    let spread = radius / (0.5 * tool.width);
+    let rough = 1.0 - ROUGHS * pose.hold.pulls();
+    let (ragged, groove_depth) = (tool.ragged * rough, (tool.groove_depth * rough).min(1.0));
     let clumps = mix(seed, 1);
     let strays = mix(seed, 8);
     let center = |v: f64| (v / cell).floor() as i64;
-    let half_length = half_length(tool, pose.pressure);
     let lined = ease((0.5 * pose.traveled / half_length).min(1.0));
     footprint.lined = lined;
     let print = mix(seed, 2);
-    let reach = match tool.shape {
-        Shape::Round => radius,
-        Shape::Flat => radius.hypot(half_length),
-    };
-    let reach = (reach * (1.0 + tool.ragged) / cell).ceil() as i64;
+    let outside = if pose.drags { 0.0 } else { SWELLS.0 };
+    let reach = ((outline.farthest() * (1.0 + ragged) + outside) / cell).ceil() as i64;
     let sides = [3, 4].map(|k| {
         let wave = |k: i64, length: f64| smooth(mix(seed, k), pose.traveled / length, 0.5) - 0.5;
         1.3 * wave(k, WAVER_LENGTH) + 0.7 * wave(k + 10, WAVER_LENGTH / 5.0)
@@ -251,14 +438,14 @@ pub fn press(
             // Tips differ in length, in tufts and hair by hair, so neither end of
             // the contact is a clean curve, nor are its sides quite straight. A
             // tool only set down leaves an uneven blot.
-            let (ahead_of, aside_of) = if tool.ragged > 0.0 {
+            let (ahead_of, aside_of) = if ragged > 0.0 {
                 let blot = if lined < 1.0 {
                     let out = BLOT_LOBES * offset / offset.hypot().max(cell);
                     BLOT * (2.0 * smooth(mix(seed, 7), out.x, out.y) - 1.0)
                 } else {
                     0.0
                 };
-                let of = |dab: f64, line: f64| 1.0 + tool.ragged * (dab + (line - dab) * lined);
+                let of = |dab: f64, line: f64| 1.0 + ragged * (dab + (line - dab) * lined);
                 let tip = strip.tips[usize::from(ahead < 0.0)];
                 (
                     of(blot + fringe * tip, tip),
@@ -267,17 +454,44 @@ pub fn press(
             } else {
                 (1.0, 1.0)
             };
+            // In the tool's own axes.
+            let [a, b] = outline.half;
+            let (long, wide) = outline.own(ahead / ahead_of, aside / aside_of);
             let edge = match tool.shape {
-                Shape::Round => fade(
-                    (ahead / ahead_of).hypot(aside / aside_of) / radius,
-                    tool.edge,
-                ),
+                Shape::Round => fade(long.hypot(wide * (a / b)) / a, tool.edge),
                 Shape::Flat => {
-                    let across = aside.abs() / aside_of / radius;
-                    let along = ahead.abs() / ahead_of / half_length;
+                    let across = wide.abs() / b;
+                    let along = long.abs() / a;
                     fade(across, tool.edge) * fade(along, FRONT)
                 }
             };
+            if !pose.drags {
+                // How far outside the hairs it lies, where they touch half as firmly as in
+                // the middle.
+                let out = match tool.shape {
+                    Shape::Round => {
+                        (long.hypot(wide * (a / b)) - a * (1.0 - 0.5 * tool.edge))
+                            * (b / a).min(1.0)
+                    }
+                    Shape::Flat => (wide.abs() - b * (1.0 - 0.5 * tool.edge))
+                        .max(long.abs() - a * (1.0 - 0.5 * FRONT)),
+                };
+                let high = if out > 0.0 {
+                    1.0 - out / SWELLS.0
+                } else {
+                    (1.0 + out / SWELLS.1.min(0.25 * outline.narrowest()))
+                        .max(0.0)
+                        .powi(2)
+                };
+                if high > 0.0 {
+                    let way = BLOT_LOBES * offset / offset.hypot().max(cell);
+                    let uneven = 0.7 * smooth(mix(seed, 22), way.x, way.y)
+                        + 0.3 * smooth(mix(seed, 24), 3.0 * way.x, 3.0 * way.y);
+                    let uneven = (3.0 * uneven - 1.5).clamp(-1.0, 1.0);
+                    let part = high * (1.0 + LOPSIDED * uneven);
+                    footprint.ring.push((x, y, part));
+                }
+            }
             if edge <= 0.0 {
                 continue;
             }
@@ -289,14 +503,20 @@ pub fn press(
             // parts of the track are almost smooth.
             let clump = smooth(clumps, across / CLUMP, along);
             let groove = smooth(seed, across + DRIFT * clump, along);
-            let depth = tool.groove_depth * (1.0 - UNEVENNESS * ease(clump));
+            let depth = groove_depth * (1.0 - UNEVENNESS * ease(clump));
             let spot = if lined < 1.0 {
                 let [x, y] = [offset.x, offset.y].map(|v| v / tool.groove_spacing / SPOT);
-                SPOT_DEPTH * tool.groove_depth * smooth(print, x, y)
+                SPOT_DEPTH * groove_depth * smooth(print, x, y)
             } else {
                 0.0
             };
             let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
+            let share = if pose.drags {
+                share
+            } else {
+                let [x, y] = [offset.x, offset.y].map(|v| v / PEAKS.0);
+                share * (1.0 + PEAKS.1 * (2.0 * smooth(mix(seed, 23), x, y) - 1.0))
+            };
             let stray = smooth(strays, aside / spread / (STRAY_WIDTH * tool.width), along) - 0.5;
             let (bundle, next, mingled) = bundles.at((across + WANDER * (2.0 * clump - 1.0))
                 * tool.groove_spacing
@@ -309,16 +529,9 @@ pub fn press(
             } else {
                 1.0
             };
-            // From -1 at the back to 1 at the front. Near the sides of a round tool
-            // the parts would be shorter than the way between presses, and the
-            // paint laid in beads.
-            let place = match tool.shape {
-                Shape::Round => {
-                    let half = (radius * radius - aside * aside).max(0.0).sqrt();
-                    ahead / half.max(0.5 * radius)
-                }
-                Shape::Flat => ahead / half_length,
-            };
+            // From -1 at the back to 1 at the front.
+            let (middle, half) = outline.length(aside);
+            let place = (ahead - middle) / half;
             let section = (0.5 * (place + 1.0) * SECTIONS as f64).max(0.0) as usize;
             let (mut furrow, mut heaped) = (0.0, kurbo::Point::ZERO);
             // The last thing they do as they pass, so more and more toward the back.
@@ -358,13 +571,15 @@ pub fn press(
             }
         }
     }
+    let whole: f64 = footprint.ring.iter().map(|cell| cell.2).sum();
+    footprint.ring.iter_mut().for_each(|cell| cell.2 /= whole);
     for (side, rim) in footprint.rims.iter_mut().enumerate() {
         rim.clear();
         if !pose.drags {
             continue;
         }
         // Where the hairs touch half as firmly as in the middle.
-        let wavers = 1.0 + tool.ragged * WAVER * sides[1 - side] * lined;
+        let wavers = 1.0 + ragged * WAVER * sides[1 - side] * lined;
         let reached = radius * wavers * (1.0 - 0.5 * tool.edge);
         let uneven = smooth(mix(seed, 20 + side as i64), pose.traveled / SPILLS.0, 0.5) - 0.5;
         // The ridges rise where the tool sets off and sink to nothing where it stops.

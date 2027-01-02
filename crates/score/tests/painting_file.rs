@@ -216,3 +216,33 @@ fn steps_come_in_the_order_of_the_file() {
         .collect();
     assert_eq!(order, "cmccmc");
 }
+
+#[test]
+fn a_handle_leans_some_way_by_some_degrees() {
+    let with = |lean: &str| {
+        let leaning = mark(0.0).replace(" b:start", &format!(" {lean} b:start"));
+        grown(&[0.0]).replace(&mark(0.0), &leaning)
+    };
+    let text = with("b:tilt=\"0 0, 1 60\" b:lean=\"0 350, 1 370\" b:angle=\"0 -45\"");
+    let painting = parse(&text).unwrap();
+    let lean = painting.marks[1].lean.clone().unwrap();
+    assert_eq!(lean.at(0.5), (30.0, 360.0));
+    let preview = Preview {
+        color: [0; 3],
+        width: 0.01,
+        round: true,
+        bare: false,
+    };
+    let written = append(&grown(&[]), &[(painting.marks[1].clone(), preview)]);
+    let read = parse(&written).unwrap().marks[1].clone();
+    assert_eq!(read.lean, Some(lean));
+    assert_eq!(read.angle.unwrap().at(0.3), -45.0);
+    assert!(problem(&with("b:angle=\"0 flat\"")).contains("angle must read"));
+
+    assert!(problem(&with("b:tilt=\"0 30\"")).contains("both or neither"));
+    assert!(problem(&with("b:lean=\"0 30\"")).contains("both or neither"));
+    for bad in ["0 81", "0 -1", "0.5 10, 0.2 10", "0 steep"] {
+        let text = with(&format!("b:tilt=\"{bad}\" b:lean=\"0 0\""));
+        assert!(problem(&text).contains("tilt and lean must read"), "{bad}");
+    }
+}

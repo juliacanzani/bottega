@@ -1,7 +1,7 @@
 //! Wet paint under the brush: what it lifts, carries and lays down again.
 
 use bottega_engine::{Canvas, Kind, Library, Performance, perform};
-use bottega_score::{Painting, parse};
+use bottega_score::{Angle, Lean, Painting, parse};
 
 const DAY: f64 = 86400.0;
 const DOWN: &str = "M 0.03 0.006 v 0.028";
@@ -188,8 +188,15 @@ fn no_paint_is_made_or_lost() {
         ("M 0.03 0.01 v 0.02", "", 0.0, 1, 0.0),
         ("M 0.04 0.01 v 0.02", "", 0.0, 1, 0.0),
         ("M 0.01 0.01 L 0.05 0.03", "", 0.0, 1, 0.0),
+        ("M 0.02 0.016 h 0", "", 0.0, 1, 0.0),
+        ("M 0.04 0.016 h 0", "titanium-white 1", 2e-7, 3, 0.0),
     ];
-    let painting = painting("round-hog", 2e-4, &strokes);
+    let mut painting = painting("round-hog", 2e-4, &strokes);
+    // Some of them with the brush on its side.
+    for mark in painting.marks.iter_mut().skip(2).step_by(2) {
+        let way = Angle::new(vec![(0.0, 60.0)]).unwrap();
+        mark.lean = Lean::new(vec![(0.0, 70.0)], way);
+    }
     let library = library();
     let mut performance = Performance::new(&painting.header, &library).unwrap();
     for mark in &painting.marks {
@@ -197,7 +204,7 @@ fn no_paint_is_made_or_lost() {
     }
     let held: f64 = performance.brushes().used().map(|(_, h)| h.volume()).sum();
     let total = performance.canvas().paint_volume() + held;
-    assert!((total / 4e-7 - 1.0).abs() < 1e-4, "{total}");
+    assert!((total / 6e-7 - 1.0).abs() < 1e-4, "{total}");
 }
 
 #[test]
@@ -495,4 +502,52 @@ fn oil_alone_can_be_laid() {
     for (bare, under) in bare.into_iter().zip(under) {
         assert!((under / bare - 1.0).abs() < 0.03, "{under} against {bare}");
     }
+}
+
+const DAB: &str = "M 0.03 0.02 h 0";
+
+/// Mean thickness in the middle of a dab and in a band at its rim, in meters.
+fn middle_and_rim(canvas: &Canvas) -> (f64, f64) {
+    let mut sums = [(0.0, 0.0); 2];
+    for index in 0..canvas.columns * canvas.rows {
+        let (x, y) = (index % canvas.columns, index / canvas.columns);
+        let [x, y] = [x, y].map(|k| (k as f64 + 0.5) * canvas.cell);
+        let away = (x - 0.03).hypot(y - 0.02);
+        let band = match away {
+            away if away < 0.003 => 0,
+            away if (0.0042..0.0062).contains(&away) => 1,
+            _ => continue,
+        };
+        sums[band].0 += f64::from(canvas.thickness(index));
+        sums[band].1 += 1.0;
+    }
+    let [middle, rim] = sums.map(|(sum, count)| sum / count);
+    (middle, rim)
+}
+
+#[test]
+fn a_dab_squeezes_soft_paint_out_to_its_rim_and_stiff_paint_less() {
+    let dab = |paint: &str| {
+        let strokes = [(DAB, paint, 3e-7, 1, 0.0)];
+        let (canvas, _) = run(&painting("round-hog", 1e-4, &strokes));
+        let (middle, rim) = middle_and_rim(&canvas);
+        rim / middle
+    };
+    let (stiff, soft) = (
+        dab("titanium-white 1"),
+        dab("titanium-white 1, linseed-oil 2"),
+    );
+    assert!(soft > 1.3 * stiff, "{soft} {stiff}");
+}
+
+#[test]
+fn a_dab_keeps_its_color_on_wet_paint() {
+    let under = ("M 0.01 0.02 h 0.04", "ultramarine 1", 3e-7, 1, 0.0);
+    let (canvas, _) = run(&painting(
+        "round-hog",
+        1e-4,
+        &[under, (DAB, "titanium-white 1", 3e-7, 2, 0.0)],
+    ));
+    let [red, _, blue] = color(&canvas, 0.03, 0.02);
+    assert!(red > 0.5 * blue, "{red} {blue}");
 }

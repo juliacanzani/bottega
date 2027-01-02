@@ -85,11 +85,19 @@ fn write_mark(out: &mut String, mark: &Mark, preview: &Preview, blends_written: 
         ),
     };
     let pressure = pairs(mark.pressure.stops.iter().copied());
+    let lean = mark.lean.as_ref().map_or(String::new(), |lean| {
+        let [tilt, toward] =
+            [&lean.tilt, &lean.toward.stops].map(|stops| pairs(stops.iter().copied()));
+        format!(" b:tilt=\"{tilt}\" b:lean=\"{toward}\"")
+    });
+    let angle = mark.angle.as_ref().map_or(String::new(), |angle| {
+        format!(" b:angle=\"{}\"", pairs(angle.stops.iter().copied()))
+    });
     write!(
         out,
         "  <path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"{}\" \
          stroke-linejoin=\"round\"{}\n    b:tool=\"{}\"{}{pigments} b:load=\"{:e}\" \
-         b:pressure=\"{pressure}\"{}{} b:start=\"{}\"/>\n",
+         b:pressure=\"{pressure}\"{lean}{angle}{}{} b:start=\"{}\"/>\n",
         micrometers(&mark.path).to_svg(),
         hex(preview.color),
         round(preview.width, 1e6),
