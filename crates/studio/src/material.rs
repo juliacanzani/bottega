@@ -94,8 +94,9 @@ impl<'a> Material<'a> {
             "look" => (
                 format!(
                     "See the drawing as it stands, or a part of it up close. It can be blurred as \
-                     by squinting. Lights: {}.",
-                    names(&self.library.lights)
+                     by squinting. Lights: {}. The sheen light is placed so that graphite \
+                     shines, as when you tilt a sheet.",
+                    self.lights().join(", ")
                 ),
                 &[][..],
             ),
@@ -199,7 +200,11 @@ impl Performer for Material<'_> {
     }
 
     fn lights(&self) -> Vec<&str> {
-        self.library.lights.keys().map(String::as_str).collect()
+        let lights = self.library.lights.iter();
+        lights
+            .filter(|(_, light)| self.draws() || !light.drawings)
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 
     fn look(&self, view: &View) -> Result<Picture, String> {
@@ -360,7 +365,7 @@ impl Performer for Material<'_> {
             "look" => format!(
                 "See the painting as it stands, with the relief of its paint, or a part of it \
                  up close. It can be shown in grays, or blurred as by squinting. Lights: {}.",
-                names(&self.library.lights)
+                self.lights().join(", ")
             ),
             "probe" => "Measure the paint in a region: thickness, cover, color and how wet it is."
                 .to_owned(),

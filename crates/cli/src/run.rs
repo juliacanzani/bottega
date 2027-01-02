@@ -205,16 +205,14 @@ pub fn run(order: &Order) -> Result<()> {
     fs::write(folder.join("run.toml"), &text)?;
     print!("{text}");
     if painted {
-        let picture = painting.with_extension("png");
-        crate::render(
-            &painting,
-            &picture,
-            None,
-            STANDARD_LIGHT,
-            None,
-            None,
-            &order.configs,
-        )?;
+        let show = |picture: &str, light: &str| {
+            let picture = folder.join(picture);
+            crate::render(&painting, &picture, None, light, None, None, &order.configs)
+        };
+        show("painting.png", STANDARD_LIGHT)?;
+        if library.media[&order.medium].is_dry() {
+            show("sheen.png", "sheen")?;
+        }
     }
     Ok(())
 }

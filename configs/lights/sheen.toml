@@ -1,0 +1,9 @@
+# A lamp near the sheet, so that graphite mirrors it in one pool of light and stays dark
+# around it, as in photographs of pencil drawings (D111). They are taken dark enough that
+# the shine is brighter than the paper, and so is this. Set by eye.
+azimuth = 335
+elevation = 82
+distance = 0.75
+ambient = 0.25
+exposure = 0.55
+drawings = true

@@ -213,6 +213,10 @@ pub struct Surface {
     pub springs: f64,
     #[serde(default)]
     pub stiff: f64,
+    /// Whether it mirrors no light where it is bare. Otherwise it mirrors as the medium
+    /// does.
+    #[serde(default)]
+    pub matte: bool,
 }
 
 impl Surface {
@@ -243,6 +247,21 @@ pub struct Light {
     pub elevation: f32,
     /// Share of the light that comes from everywhere, 0 to 1.
     pub ambient: f32,
+    /// How far the lamp is from the middle of the picture, in lengths of its longer side.
+    /// 0 if it is so far that it shines on all of it at one angle.
+    #[serde(default)]
+    pub distance: f32,
+    /// How bright the picture is taken. 1 shows flat paint in its own color, and less
+    /// leaves room for what shines brighter than white paper.
+    #[serde(default = "one")]
+    pub exposure: f32,
+    /// Whether it is meant for drawings only.
+    #[serde(default)]
+    pub drawings: bool,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 /// A color written as `#rrggbb` in sRGB and held as linear reflectance.
@@ -430,6 +449,8 @@ impl Library {
                 let above = light.elevation > 0.0 && light.elevation <= 90.0;
                 check(&name, "elevation", above)?;
                 check(&name, "ambient", within_one(f64::from(light.ambient)))?;
+                check(&name, "distance", light.distance >= 0.0)?;
+                check(&name, "exposure", light.exposure > 0.0)?;
                 self.lights.insert(name, light);
             }
         }

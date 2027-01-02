@@ -354,15 +354,29 @@ fn coverage(corners: [Band; 4], sample: impl Fn(f64, f64) -> Band) -> Band {
 struct Paper {
     seed: u64,
     slope: Vec2,
+    center: Vec2,
+    parallax: f64,
+    exposure: f32,
 }
 
 impl Paper {
     fn new(header: &Header, light: &Light) -> Self {
         let (s, c) = light.azimuth.to_radians().sin_cos();
         let rake = (1.0 - light.ambient) / light.elevation.to_radians().tan().max(0.2);
+        // For a near lamp, the horizontal light direction also depends
+        // on where the fiber sits relative to the center of the sheet.
+        let height = f64::from(light.distance * light.elevation.to_radians().sin())
+            * header.width.max(header.height);
         Self {
             seed: header.seed,
             slope: Vec2::new(s as f64, -c as f64) * rake as f64,
+            center: Vec2::new(header.width, header.height) * 0.5,
+            parallax: if height > 0.0 {
+                f64::from(1.0 - light.ambient) / height
+            } else {
+                0.0
+            },
+            exposure: light.exposure,
         }
     }
 
@@ -380,7 +394,9 @@ impl Paper {
         // Some fibers take little pigment, exposing part of the sheet.
         let pores = smooth(self.seed, p.x * 1300.0, p.y * 1100.0) - 0.5;
         let bare = 0.55 * (g.x + g.y + 0.5 * pores - 0.28).max(0.0).powi(2) as f32;
-        let light = (1.0 + 0.18 * (g.x + g.y) + 0.13 * self.slope.dot(g) + 0.10 * pores) as f32;
+        let slope = self.slope - (p - self.center) * self.parallax;
+        let light =
+            (1.0 + 0.18 * (g.x + g.y) + 0.13 * slope.dot(g) + 0.10 * pores) as f32 * self.exposure;
         std::array::from_fn(|i| light * (ink[i] + bare * (paper[i] - ink[i])))
     }
 }

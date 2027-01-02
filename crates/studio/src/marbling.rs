@@ -85,7 +85,12 @@ impl Performer for Marbled<'_> {
     }
 
     fn lights(&self) -> Vec<&str> {
-        self.library.lights.keys().map(String::as_str).collect()
+        self.library
+            .lights
+            .iter()
+            .filter(|(_, light)| !light.drawings)
+            .map(|(name, _)| name.as_str())
+            .collect()
     }
 
     fn look(&self, view: &View) -> Result<Picture, String> {
@@ -199,7 +204,7 @@ impl Performer for Marbled<'_> {
             ),
             PREVIEW => "See a trial print of this passage without changing the bath. Free.".to_owned(),
             MIX => "See each mixed ink at full strength and at quarter coverage over paper and black. Free.".to_owned(),
-            "look" => format!("See a print of the bath or a close-up. Available lights are {}.", names(&self.library.lights)),
+            "look" => format!("See a print of the bath or a close-up. Available lights are {}.", self.lights().join(", ")),
             "probe" => "Measure the average sRGB color of a region of the print.".to_owned(),
             "wait" => "Advance the clock. The ink on the bath stays still.".to_owned(),
             CHOOSE | "clean" => return supplies(self.library, tool, kit),

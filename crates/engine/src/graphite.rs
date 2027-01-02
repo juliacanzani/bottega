@@ -21,6 +21,15 @@ const FULL_FORCE: f64 = 3.2;
 const SPREADS: f64 = 6.6;
 /// Light that solid graphite gives back. Strokes of 8B measured 4.8%.
 const GRAPHITE: Band = [0.048, 0.048, 0.050];
+/// Share of light that a flake of graphite mirrors head on, from its optical constants
+/// (Djurisic and Li, 1999).
+pub(crate) const MIRRORS: f32 = 0.32;
+/// How far flakes tilt where graphite covers all of the paper, as a root mean square
+/// slope times the square root of 2. Fitted to what was measured of 8B strokes: 16 to 23
+/// units of gloss at 60 degrees, and no more than 4.8% of the light from 45 degrees.
+pub(crate) const FLAT: f32 = 0.175;
+/// The same where it covers hardly any, and flakes cling to single fibers. By eye.
+pub(crate) const LOOSE: f32 = 0.3;
 /// How much higher the rim of a worn point sits than its middle, in meters. By eye.
 const DOME: f64 = 1.4e-5;
 /// How a free hand strays: how far to each side, as a standard deviation, and over what
