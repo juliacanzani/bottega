@@ -22,6 +22,7 @@ filmed marks with Bottega renders and recommends changes to the simulator.
 | [particles-in-porous-surfaces.md](particles-in-porous-surfaces.md) | A particle-laden liquid meeting a porous surface: wicking, filtration, pore structure, sizing, pressure-driven penetration, spread, staining | 6,600 |
 | [dry-particles-on-rough-surfaces.md](dry-particles-on-rough-surfaces.md) | Dry media with no liquid: how a stick sheds material, where particles land, what holds them, how force moves or removes them | 6,400 |
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
+| [leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md) | Three gaps in the leveling note: how paint regains stiffness after shear, measured yield stress for colors other than white and for different loadings, and methods that level a yield-stress film on a height map (including claude-paint's) | 6,500 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
 | [color-mixing.md](color-mixing.md) | Studio advice on mixing oil colors, and which of it holds in this engine, measured; how the pigments were fitted | 900 |
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
@@ -50,6 +51,10 @@ read, and a list of what was not found or not accessible.
 - `yield-stress-and-leveling.md` was compiled separately, from six PDFs
   supplied for reading, with no delegated passes. Earlier files point to it
   where it supersedes a "not accessible" entry.
+- `leveling-recovery-colors-and-methods.md` was compiled separately, by one
+  delegated pass, from open copies found online. Many of its numbers were read
+  by eye from figures and are marked so. A sample of its figures was
+  re-checked against the saved texts and code afterward; the file lists which.
 - Sources were read as full text where accessible. Every file states per
   source whether it was read in full, in part, as an abstract only, or not
   reached.
@@ -92,11 +97,19 @@ Fluid
 - No graphics paper found that applies a Bingham or Herschel–Bulkley law to a
   canvas height field.
 - Van Laerhoven and Van Reeth 2005: not accessible; secondary only.
-- Measured rheology of artists' oil paint: one study (Salvant Plisson et al.
-  2014), now read; white paints only, figures not viewed.
+- Measured rheology of artists' oil paint: Salvant Plisson et al. 2014 (white
+  paints only, figures not viewed) and Ranquet's work on ultramarine and lead
+  white (values mostly read from figures).
 - Weidner 2020 (leveling of a drying film): manuscript read in part; its
   yield stresses stop at about 0.04 Pa, far below the 4–540 Pa measured for
   artists' white oil paints.
+- Recovery of yield stress over time after shear in artists' oil paint: not
+  found. Nearest data are for carbon black in linseed varnish and for printing
+  inks; see `leveling-recovery-colors-and-methods.md`.
+- Measured rheology of earth, cadmium, cobalt or phthalocyanine oil paints,
+  and of pigmented oil paint thinned with solvent: not found.
+- A published solver joining a 2D height field, surface tension, a yield
+  stress and structure recovery: not found.
 - Orchard 1962, Overdiep 1986, Eley's review, Kristiansen 1992, Seeler et al.
   2017, You et al. 2013: not obtained.
 
