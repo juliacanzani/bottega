@@ -1,10 +1,11 @@
-//! The height of the bare support: a primed plain weave, the tooth of paper, or both.
+//! The height of the bare support: a primed plain weave, the ribs and the tooth of
+//! paper, or several of these.
 
 use std::f64::consts::PI;
 
 use rayon::prelude::*;
 
-use crate::config::Surface;
+use crate::config::{Laid, Surface};
 use crate::noise::{DEVIATION, mix, smooth, unit};
 
 /// How far threads wander from straight, in thread widths, at full
@@ -25,6 +26,9 @@ pub fn support(
     cell: f64,
 ) -> (Vec<f32>, f64) {
     let mut heights = weave(surface, seed, columns, rows, cell);
+    if let Some(laid) = &surface.laid {
+        add_ribs(laid, &mut heights, columns, cell, seed);
+    }
     let fine = add_tooth(surface, &mut heights, columns, cell, seed);
     (heights, fine)
 }
@@ -63,6 +67,40 @@ fn weave(surface: &Surface, seed: u64, columns: usize, rows: usize, cell: f64) -
 /// Rounded cross-section of a thread, `t` thread widths from its middle.
 fn thread(t: f64) -> f64 {
     (PI * t).cos().max(0.0).sqrt()
+}
+
+/// How far a rib wanders from straight, as a share of the distance between ribs, and over
+/// how many of those. By eye.
+const WAVES: (f64, f64) = (0.35, 25.0);
+/// Least height of a rib, as a share of the highest. By eye.
+const FAINT: f64 = 0.5;
+/// How broad a rib down the sheet is, as a share of the distance between those across it, and
+/// how high against them. By eye.
+const TIED: (f64, f64) = (0.8, 0.7);
+
+/// Adds the ribs of laid paper to the height of each cell.
+fn add_ribs(laid: &Laid, heights: &mut [f32], columns: usize, cell: f64, seed: u64) {
+    let seed = mix(seed, 0x006c_6169_6464);
+    let (wander, length) = WAVES;
+    let (broad, tall) = TIED;
+    let lines = heights.par_chunks_mut(columns.max(1)).enumerate();
+    lines.for_each(|(row, line)| {
+        for (column, height) in line.iter_mut().enumerate() {
+            // Counted in ribs.
+            let u = (column as f64 + 0.5) * cell * laid.ribs;
+            let v = (row as f64 + 0.5) * cell * laid.ribs;
+            let noise = |of, u: f64, v: f64| smooth(mix(seed, of), u, v);
+            let across = v + wander * (noise(1, u / length, v / 4.0) - 0.5);
+            // Pulp lay more thickly in some places than in others.
+            let pulp = FAINT + (1.0 - FAINT) * noise(2, u / 12.0, v / 3.0);
+            let rib = 0.5 + 0.5 * (2.0 * PI * across).cos();
+            let apart = laid.chains * laid.ribs;
+            let down = u + wander * (noise(3, u / apart, v / length) - 0.5);
+            let off = (down - (down / apart).round() * apart) / broad;
+            let tied = tall * (-0.5 * off * off * 4.0).exp();
+            *height += (laid.high * pulp * rib.max(tied)) as f32;
+        }
+    });
 }
 
 /// Adds the tooth of paper to the height of each cell, and returns how much of it is

@@ -1,0 +1,14 @@
+# A square stick of the Conté kind. No hardness was found for it. That, the worn corner and
+# the length that lies down are by eye, as for a stick broken in two.
+hardness = 15e6
+point = 1.5e-3
+edge = 2.5e-2
+
+# Parts by weight, by eye. Such sticks are pigment, clay and a cellulose gum, and some have a
+# little oil (research/other-media.md).
+[lead]
+clay = 45
+wax = 10
+
+[lead.pigments]
+burnt-sienna = 45

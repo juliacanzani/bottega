@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use bottega_engine::{Kind, Library, Medium, STANDARD_LIGHT, VERSION, grid};
 use bottega_score::{Header, MATERIAL, check_append_only, parse};
 use bottega_studio::{Kit, Region, Studio, View, light, performer, play, png, serve};
@@ -61,6 +61,9 @@ enum Command {
         /// Width and height in millimeters, such as 300x400 [default: the medium's own]
         #[arg(long, value_parser = size)]
         size: Option<[f64; 2]>,
+        /// What to work on, by its name in configs/surfaces [default: the medium's own]
+        #[arg(long)]
+        surface: Option<String>,
         /// What the painter has to work with [default: the medium's usual kit]
         #[arg(long)]
         kit: Option<PathBuf>,
@@ -115,6 +118,9 @@ enum Command {
         /// Width and height in millimeters, such as 300x400 [default: the medium's own]
         #[arg(long, value_parser = size)]
         size: Option<[f64; 2]>,
+        /// What to work on, by its name in configs/surfaces [default: the medium's own]
+        #[arg(long)]
+        surface: Option<String>,
         /// What the painter has to work with [default: the medium's usual kit]
         #[arg(long)]
         kit: Option<PathBuf>,
@@ -187,12 +193,14 @@ fn main() -> Result<()> {
             medium,
             seed,
             size,
+            surface,
             kit,
             no_constraints,
             configs,
         } => {
             let kit = (!no_constraints).then(|| kit.unwrap_or_else(|| usual_kit(&medium)));
-            studio(&file, turns, medium, seed, size, kit.as_deref(), &configs)
+            let sheet = Sheet { size, surface };
+            studio(&file, turns, medium, seed, sheet, kit.as_deref(), &configs)
         }
         Command::Flow {
             file,
@@ -227,6 +235,7 @@ fn main() -> Result<()> {
             no_die,
             medium,
             size,
+            surface,
             kit,
             no_constraints,
         } => run::run(&run::Order {
@@ -246,6 +255,7 @@ fn main() -> Result<()> {
             kit: (!no_constraints).then(|| kit.unwrap_or_else(|| usual_kit(&medium))),
             medium,
             size,
+            surface,
             program,
         }),
         Command::Critique {
@@ -276,6 +286,7 @@ fn make_folder(file: &Path) -> std::io::Result<()> {
 fn usual_kit(medium: &str) -> PathBuf {
     PathBuf::from(match medium {
         "graphite" => "kits/pencils.toml",
+        "conte" => "kits/conte.toml",
         _ => "kits/standard.toml",
     })
 }
@@ -283,7 +294,8 @@ fn usual_kit(medium: &str) -> PathBuf {
 /// The instructions of a run that names no others.
 fn usual_instructions(medium: &str) -> Vec<PathBuf> {
     let files: &[&str] = match medium {
-        "graphite" => &["instructions/drawer.md"],
+        "graphite" => &["instructions/drawer.md", "instructions/pencils.md"],
+        "conte" => &["instructions/drawer.md", "instructions/conte.md"],
         _ => &[
             "instructions/painter.md",
             "instructions/painter-handbook.md",
@@ -305,12 +317,18 @@ fn read_kit(file: &Path, library: &Library, medium: &str) -> Result<Kit> {
         .map_err(|problem| anyhow::anyhow!("{}: {problem}", file.display()))
 }
 
+/// What a picture is made on, where that is not left to the medium.
+struct Sheet {
+    size: Option<[f64; 2]>,
+    surface: Option<String>,
+}
+
 fn studio(
     file: &Path,
     turns: u32,
     medium: String,
     seed: u64,
-    size: Option<[f64; 2]>,
+    sheet: Sheet,
     kit: Option<&Path>,
     configs: &Path,
 ) -> Result<()> {
@@ -320,11 +338,23 @@ fn studio(
     let kit = kit
         .map(|file| read_kit(file, library, &medium))
         .transpose()?;
-    let [width, height] = size.map_or(config.sheet, |sides| sides.map(|side| side / 1e3));
+    let support = sheet
+        .surface
+        .unwrap_or_else(|| config.default_surface.clone());
+    if !library.surfaces.contains_key(&support) {
+        let names: Vec<_> = library.surfaces.keys().map(String::as_str).collect();
+        bail!(
+            "there is no surface named {support}; there are {}",
+            names.join(", ")
+        );
+    }
+    let [width, height] = sheet
+        .size
+        .map_or(config.sheet, |sides| sides.map(|side| side / 1e3));
     let header = Header {
         engine: VERSION.to_owned(),
         performer: MATERIAL.to_owned(),
-        support: config.default_surface.clone(),
+        support,
         medium,
         seed,
         constraints: kit.is_some(),
