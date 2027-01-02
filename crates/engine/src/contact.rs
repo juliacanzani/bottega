@@ -5,6 +5,7 @@
 //! uneven clumps. A tool that is only set down leaves the print of its
 //! tip, and the hairs draw lines as it travels. The deformation table replaces it.
 
+use rayon::prelude::*;
 use std::f64::consts::FRAC_PI_2;
 
 use bottega_score::Mark;
@@ -135,11 +136,32 @@ pub struct Cell {
     pub heaped: kurbo::Point,
 }
 
+/// Whole rows of cells under the tool, which a processor core can work on by itself.
+#[derive(Default)]
+pub struct Strip {
+    /// Its first row.
+    pub from: i64,
+    pub cells: Vec<Cell>,
+}
+
+/// Cells in a strip, near enough. Smaller contacts are not worth sharing out.
+const STRIP: i64 = 4096;
+
+/// Does some work for each item, on several cores if there is more than one. The results
+/// come in order, so that they never depend on how many cores there are.
+pub fn each<T: Send, R: Send>(items: Vec<T>, work: impl Fn(T) -> R + Sync + Send) -> Vec<R> {
+    if items.len() > 1 {
+        items.into_par_iter().map(work).collect()
+    } else {
+        items.into_iter().map(work).collect()
+    }
+}
+
 /// Share of the paint each cell under the tool receives.
 #[derive(Default)]
 pub struct Footprint {
-    /// They may lie outside the canvas.
-    pub cells: Vec<Cell>,
+    /// The cells it touches, row by row. They may lie outside the canvas.
+    pub strips: Vec<Strip>,
     /// Sum of the shares if every bundle touched.
     pub total: f64,
     /// From 0 where the tool is only set down to 1 once its hairs draw lines.
@@ -371,7 +393,7 @@ pub fn around(place: kurbo::Point, cell: f64) -> [(i64, i64, f64); 4] {
 }
 
 /// The hairs at one place across the tool.
-struct Strip {
+struct Hairs {
     /// How much longer or shorter than the mean they are behind and ahead, from
     /// 1 to -1.
     tips: [f64; 2],
@@ -388,8 +410,6 @@ pub fn press(
     seed: u64,
     footprint: &mut Footprint,
 ) {
-    footprint.cells.clear();
-    footprint.total = 0.0;
     footprint.ring.clear();
     let outline = Outline::new(tool, pose.pressure, &pose.hold);
     let (radius, half_length) = (outline.across, outline.along);
@@ -414,7 +434,7 @@ pub fn press(
     let fringe = FRINGE[usize::from(tool.shape == Shape::Flat)];
     // To the corners of the square that is looked at below.
     let most = 3 * reach + 4;
-    let strips: Vec<Strip> = (-most..=most)
+    let hairs: Vec<Hairs> = (-most..=most)
         .map(|k| {
             let hair = k as f64 * finest / spread / tool.groove_spacing;
             let drift = pose.traveled / GAP_LENGTH;
@@ -422,154 +442,171 @@ pub fn press(
                 let tuft = smooth(end, hair / CLUMP, drift);
                 0.9 * tuft + 1.1 * smooth(mix(end, 1), 1.6 * hair, drift) - 1.0
             };
-            Strip {
+            Hairs {
                 tips: [tip(mix(seed, 5)), tip(mix(seed, 6))],
                 hair: smooth(print, hair, drift),
             }
         })
         .collect();
     let (column, row) = (center(pose.at.x), center(pose.at.y));
-    for y in row - reach..=row + reach {
-        for x in column - reach..=column + reach {
-            let offset =
-                kurbo::Point::new((x as f64 + 0.5) * cell, (y as f64 + 0.5) * cell) - pose.at;
-            let (ahead, aside) = (pose.heading.dot(offset), pose.heading.cross(offset));
-            let strip = &strips[((aside / finest).round() as i64 + most) as usize];
-            // Tips differ in length, in tufts and hair by hair, so neither end of
-            // the contact is a clean curve, nor are its sides quite straight. A
-            // tool only set down leaves an uneven blot.
-            let (ahead_of, aside_of) = if ragged > 0.0 {
-                let blot = if lined < 1.0 {
-                    let out = BLOT_LOBES * offset / offset.hypot().max(cell);
-                    BLOT * (2.0 * smooth(mix(seed, 7), out.x, out.y) - 1.0)
+    let side = 2 * reach + 1;
+    let count = (side * side / STRIP).clamp(1, side);
+    footprint.strips.resize_with(count as usize, Strip::default);
+    let strips = footprint.strips.iter_mut().zip(0..).collect();
+    let fill = |(strip, k): (&mut Strip, i64)| {
+        let [from, to] = [k, k + 1].map(|k| row - reach + side * k / count);
+        strip.from = from;
+        strip.cells.clear();
+        let (mut total, mut ring) = (0.0, Vec::new());
+        for y in from..to {
+            for x in column - reach..=column + reach {
+                let offset =
+                    kurbo::Point::new((x as f64 + 0.5) * cell, (y as f64 + 0.5) * cell) - pose.at;
+                let (ahead, aside) = (pose.heading.dot(offset), pose.heading.cross(offset));
+                let hairs = &hairs[((aside / finest).round() as i64 + most) as usize];
+                // Tips differ in length, in tufts and hair by hair, so neither end of
+                // the contact is a clean curve, nor are its sides quite straight. A
+                // tool only set down leaves an uneven blot.
+                let (ahead_of, aside_of) = if ragged > 0.0 {
+                    let blot = if lined < 1.0 {
+                        let out = BLOT_LOBES * offset / offset.hypot().max(cell);
+                        BLOT * (2.0 * smooth(mix(seed, 7), out.x, out.y) - 1.0)
+                    } else {
+                        0.0
+                    };
+                    let of = |dab: f64, line: f64| 1.0 + ragged * (dab + (line - dab) * lined);
+                    let tip = hairs.tips[usize::from(ahead < 0.0)];
+                    (
+                        of(blot + fringe * tip, tip),
+                        of(blot, WAVER * sides[usize::from(aside < 0.0)]),
+                    )
+                } else {
+                    (1.0, 1.0)
+                };
+                // In the tool's own axes.
+                let [a, b] = outline.half;
+                let (long, wide) = outline.own(ahead / ahead_of, aside / aside_of);
+                let edge = match tool.shape {
+                    Shape::Round => fade(long.hypot(wide * (a / b)) / a, tool.edge),
+                    Shape::Flat => {
+                        let across = wide.abs() / b;
+                        let along = long.abs() / a;
+                        fade(across, tool.edge) * fade(along, FRONT)
+                    }
+                };
+                if !pose.drags {
+                    // How far outside the hairs it lies, where they touch half as firmly as in
+                    // the middle.
+                    let out = match tool.shape {
+                        Shape::Round => {
+                            (long.hypot(wide * (a / b)) - a * (1.0 - 0.5 * tool.edge))
+                                * (b / a).min(1.0)
+                        }
+                        Shape::Flat => (wide.abs() - b * (1.0 - 0.5 * tool.edge))
+                            .max(long.abs() - a * (1.0 - 0.5 * FRONT)),
+                    };
+                    let high = if out > 0.0 {
+                        1.0 - out / SWELLS.0
+                    } else {
+                        (1.0 + out / SWELLS.1.min(0.25 * outline.narrowest()))
+                            .max(0.0)
+                            .powi(2)
+                    };
+                    if high > 0.0 {
+                        let way = BLOT_LOBES * offset / offset.hypot().max(cell);
+                        let uneven = 0.7 * smooth(mix(seed, 22), way.x, way.y)
+                            + 0.3 * smooth(mix(seed, 24), 3.0 * way.x, 3.0 * way.y);
+                        let uneven = (3.0 * uneven - 1.5).clamp(-1.0, 1.0);
+                        let part = high * (1.0 + LOPSIDED * uneven);
+                        ring.push((x, y, part));
+                    }
+                }
+                if edge <= 0.0 {
+                    continue;
+                }
+                // Hairs spread with the tool, so a groove belongs to a place on the
+                // tool and not to a distance from its middle.
+                let across = aside / spread / tool.groove_spacing;
+                let along = (pose.traveled + ahead) / GROOVE_LENGTH;
+                // Hairs clump, so grooves drift sideways, lie closer or wider, and
+                // parts of the track are almost smooth.
+                let clump = smooth(clumps, across / CLUMP, along);
+                let groove = smooth(seed, across + DRIFT * clump, along);
+                let depth = groove_depth * (1.0 - UNEVENNESS * ease(clump));
+                let spot = if lined < 1.0 {
+                    let [x, y] = [offset.x, offset.y].map(|v| v / tool.groove_spacing / SPOT);
+                    SPOT_DEPTH * groove_depth * smooth(print, x, y)
                 } else {
                     0.0
                 };
-                let of = |dab: f64, line: f64| 1.0 + ragged * (dab + (line - dab) * lined);
-                let tip = strip.tips[usize::from(ahead < 0.0)];
-                (
-                    of(blot + fringe * tip, tip),
-                    of(blot, WAVER * sides[usize::from(aside < 0.0)]),
-                )
-            } else {
-                (1.0, 1.0)
-            };
-            // In the tool's own axes.
-            let [a, b] = outline.half;
-            let (long, wide) = outline.own(ahead / ahead_of, aside / aside_of);
-            let edge = match tool.shape {
-                Shape::Round => fade(long.hypot(wide * (a / b)) / a, tool.edge),
-                Shape::Flat => {
-                    let across = wide.abs() / b;
-                    let along = long.abs() / a;
-                    fade(across, tool.edge) * fade(along, FRONT)
-                }
-            };
-            if !pose.drags {
-                // How far outside the hairs it lies, where they touch half as firmly as in
-                // the middle.
-                let out = match tool.shape {
-                    Shape::Round => {
-                        (long.hypot(wide * (a / b)) - a * (1.0 - 0.5 * tool.edge))
-                            * (b / a).min(1.0)
-                    }
-                    Shape::Flat => (wide.abs() - b * (1.0 - 0.5 * tool.edge))
-                        .max(long.abs() - a * (1.0 - 0.5 * FRONT)),
-                };
-                let high = if out > 0.0 {
-                    1.0 - out / SWELLS.0
+                let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
+                let share = if pose.drags {
+                    share
                 } else {
-                    (1.0 + out / SWELLS.1.min(0.25 * outline.narrowest()))
-                        .max(0.0)
-                        .powi(2)
+                    let [x, y] = [offset.x, offset.y].map(|v| v / PEAKS.0);
+                    share * (1.0 + PEAKS.1 * (2.0 * smooth(mix(seed, 23), x, y) - 1.0))
                 };
-                if high > 0.0 {
-                    let way = BLOT_LOBES * offset / offset.hypot().max(cell);
-                    let uneven = 0.7 * smooth(mix(seed, 22), way.x, way.y)
-                        + 0.3 * smooth(mix(seed, 24), 3.0 * way.x, 3.0 * way.y);
-                    let uneven = (3.0 * uneven - 1.5).clamp(-1.0, 1.0);
-                    let part = high * (1.0 + LOPSIDED * uneven);
-                    footprint.ring.push((x, y, part));
+                let stray =
+                    smooth(strays, aside / spread / (STRAY_WIDTH * tool.width), along) - 0.5;
+                let (bundle, next, mingled) = bundles.at((across + WANDER * (2.0 * clump - 1.0))
+                    * tool.groove_spacing
+                    / (0.5 * tool.width)
+                    + 4.0 * STRAY * stray);
+                total += share;
+                let touch = if pose.drags {
+                    let of = |bundle| bundles.contact(bundle, hairs.hair, pose.pressure);
+                    of(bundle) * (1.0 - mingled) + of(next) * mingled
+                } else {
+                    1.0
+                };
+                // From -1 at the back to 1 at the front.
+                let (middle, half) = outline.length(aside);
+                let place = (ahead - middle) / half;
+                let section = (0.5 * (place + 1.0) * SECTIONS as f64).max(0.0) as usize;
+                let (mut furrow, mut heaped) = (0.0, kurbo::Point::ZERO);
+                // The last thing they do as they pass, so more and more toward the back.
+                if pose.drags && place < 0.0 {
+                    furrow = (-2.0 * place).min(1.0)
+                        * lined
+                        * edge.min(touch)
+                        * depth
+                        * (1.5 * groove - 0.5).max(0.0);
+                    if furrow > 0.0 {
+                        let beside = |by: f64| smooth(seed, across + DRIFT * clump + by, along);
+                        let side = if beside(ASIDE) < beside(-ASIDE) {
+                            1.0
+                        } else {
+                            -1.0
+                        };
+                        let normal = kurbo::Vec2::new(-pose.heading.y, pose.heading.x);
+                        // At least one cell away.
+                        let by = (ASIDE * tool.groove_spacing * spread).max(cell);
+                        heaped = pose.at + offset + normal * (side * by);
+                    }
                 }
-            }
-            if edge <= 0.0 {
-                continue;
-            }
-            // Hairs spread with the tool, so a groove belongs to a place on the
-            // tool and not to a distance from its middle.
-            let across = aside / spread / tool.groove_spacing;
-            let along = (pose.traveled + ahead) / GROOVE_LENGTH;
-            // Hairs clump, so grooves drift sideways, lie closer or wider, and
-            // parts of the track are almost smooth.
-            let clump = smooth(clumps, across / CLUMP, along);
-            let groove = smooth(seed, across + DRIFT * clump, along);
-            let depth = groove_depth * (1.0 - UNEVENNESS * ease(clump));
-            let spot = if lined < 1.0 {
-                let [x, y] = [offset.x, offset.y].map(|v| v / tool.groove_spacing / SPOT);
-                SPOT_DEPTH * groove_depth * smooth(print, x, y)
-            } else {
-                0.0
-            };
-            let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
-            let share = if pose.drags {
-                share
-            } else {
-                let [x, y] = [offset.x, offset.y].map(|v| v / PEAKS.0);
-                share * (1.0 + PEAKS.1 * (2.0 * smooth(mix(seed, 23), x, y) - 1.0))
-            };
-            let stray = smooth(strays, aside / spread / (STRAY_WIDTH * tool.width), along) - 0.5;
-            let (bundle, next, mingled) = bundles.at((across + WANDER * (2.0 * clump - 1.0))
-                * tool.groove_spacing
-                / (0.5 * tool.width)
-                + 4.0 * STRAY * stray);
-            footprint.total += share;
-            let touch = if pose.drags {
-                let of = |bundle| bundles.contact(bundle, strip.hair, pose.pressure);
-                of(bundle) * (1.0 - mingled) + of(next) * mingled
-            } else {
-                1.0
-            };
-            // From -1 at the back to 1 at the front.
-            let (middle, half) = outline.length(aside);
-            let place = (ahead - middle) / half;
-            let section = (0.5 * (place + 1.0) * SECTIONS as f64).max(0.0) as usize;
-            let (mut furrow, mut heaped) = (0.0, kurbo::Point::ZERO);
-            // The last thing they do as they pass, so more and more toward the back.
-            if pose.drags && place < 0.0 {
-                furrow = (-2.0 * place).min(1.0)
-                    * lined
-                    * edge.min(touch)
-                    * depth
-                    * (1.5 * groove - 0.5).max(0.0);
-                if furrow > 0.0 {
-                    let beside = |by: f64| smooth(seed, across + DRIFT * clump + by, along);
-                    let side = if beside(ASIDE) < beside(-ASIDE) {
-                        1.0
-                    } else {
-                        -1.0
-                    };
-                    let normal = kurbo::Vec2::new(-pose.heading.y, pose.heading.x);
-                    // At least one cell away.
-                    let by = (ASIDE * tool.groove_spacing * spread).max(cell);
-                    heaped = pose.at + offset + normal * (side * by);
+                if touch > 0.0 {
+                    strip.cells.push(Cell {
+                        column: x,
+                        row: y,
+                        share,
+                        bundle,
+                        section: section.min(SECTIONS - 1),
+                        forward: place.clamp(-1.0, 1.0),
+                        beside: (next, mingled),
+                        place: (pose.traveled + ahead, aside / spread),
+                        touch,
+                        furrow,
+                        heaped,
+                    });
                 }
-            }
-            if touch > 0.0 {
-                footprint.cells.push(Cell {
-                    column: x,
-                    row: y,
-                    share,
-                    bundle,
-                    section: section.min(SECTIONS - 1),
-                    forward: place.clamp(-1.0, 1.0),
-                    beside: (next, mingled),
-                    place: (pose.traveled + ahead, aside / spread),
-                    touch,
-                    furrow,
-                    heaped,
-                });
             }
         }
+        (total, ring)
+    };
+    footprint.total = 0.0;
+    for (total, ring) in each(strips, fill) {
+        footprint.total += total;
+        footprint.ring.extend(ring);
     }
     let whole: f64 = footprint.ring.iter().map(|cell| cell.2).sum();
     footprint.ring.iter_mut().for_each(|cell| cell.2 /= whole);

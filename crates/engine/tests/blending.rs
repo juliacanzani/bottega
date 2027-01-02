@@ -20,7 +20,8 @@ fn library() -> Library {
         "round-hog",
         "small-round-hog",
         "flat-hog",
-        "soft-blender"
+        "soft-blender",
+        "large-soft-blender"
     );
     add!(Kind::Medium, "media", "oil");
     add!(Kind::Surface, "surfaces", "primed-canvas");
@@ -274,6 +275,33 @@ fn a_soft_brush_evens_out_an_edge_and_loses_no_paint() {
     let (sharp, soft) = (steepest(&before), steepest(&after));
     assert!(soft < 0.6 * sharp, "{soft} against {sharp}");
     let total = (after.paint_volume() + held) / before.paint_volume();
+    assert!((total - 1.0).abs() < 1e-3, "{total}");
+}
+
+#[test]
+fn a_wide_brush_paints_the_same_on_one_core_or_many_and_loses_no_paint() {
+    let strokes = [
+        ("M 0.01 0.012 h 0.04", "ultramarine 1", 3e-7, 2, 0.0),
+        ("M 0.01 0.026 h 0.04", "titanium-white 1", 3e-7, 3, 0.0),
+    ];
+    let mut painting = painting("round-hog", 2e-4, &strokes);
+    let before = run(&painting).0.paint_volume();
+    let mut blend = painting.marks[0].clone();
+    (blend.tool, blend.brush) = ("large-soft-blender".to_owned(), Some(1));
+    (blend.pigments, blend.load) = (Vec::new(), 0.0);
+    blend.path = bottega_score::BezPath::from_svg("M 0.027 0.014 L 0.033 0.024").unwrap();
+    painting.marks.push(blend);
+    let on = |cores| {
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(cores).build();
+        pool.unwrap().install(|| run(&painting))
+    };
+    let ((one, held), (many, _)) = (on(1), on(3));
+    for index in 0..one.columns * one.rows {
+        assert_eq!(one.thickness(index), many.thickness(index));
+        assert_eq!(one.color(index), many.color(index));
+    }
+    assert!(held > 0.0);
+    let total = (one.paint_volume() + held) / before;
     assert!((total - 1.0).abs() < 1e-3, "{total}");
 }
 
