@@ -1345,3 +1345,48 @@ fn a_pencil_preview_is_about_as_dark_as_the_drawing() {
     }
     assert!(mean(&after, 160) > mean(&after, 760) + 20);
 }
+
+#[test]
+fn dense_graphite_shines_under_the_sheen_light_and_light_lines_hardly_do() {
+    let mut painter = Painter::start_with(20, &DRAWING);
+    let shaded = |tool: &str, left: u32, pressure: f64| {
+        let strokes: Vec<Value> = (0..50)
+            .map(|index| {
+                let y = 20.0 + 0.3 * f64::from(index);
+                json!({ "points": [[left, y], [left + 20, y]], "pressure": pressure })
+            })
+            .collect();
+        json!({ "tool": tool, "strokes": strokes })
+    };
+    let passage = json!({ "passage": [shaded("hb", 10, 0.15), shaded("6b", 60, 1.0)] });
+    let drawn = painter.call("paint", passage);
+    assert!(!drawn.failed, "{}", drawn.text);
+    let mut mean = |light: &str, left: u32, top: u32| {
+        let region = json!({ "left": left + 5, "top": top, "width": 8, "height": 8 });
+        let seen = painter.call("look", json!({ "light": light, "region": region }));
+        let mut reader = png::Decoder::new(std::io::Cursor::new(seen.picture.unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        pixels.iter().map(|&v| f64::from(v)).sum::<f64>() / pixels.len() as f64
+    };
+    // Against the bare paper beside it, which each light shows at a brightness of its own.
+    let mut against = |light: &str, left: u32| mean(light, left, 23) / mean(light, left, 60);
+    let [faint, dense] = [10, 60].map(|left| against("sheen", left) / against("standard", left));
+    assert!(
+        dense > 2.0 && (0.9..1.1).contains(&faint),
+        "{dense} {faint}"
+    );
+    // From elsewhere it stays black: 8B gives back 4.8%, which is 61 in sRGB.
+    let black = mean("standard", 60, 23);
+    assert!(black < 75.0, "{black}");
+
+    let mut oil = Painter::start(2);
+    let refused = oil.call("look", json!({ "light": "sheen" }));
+    assert!(
+        refused.failed && refused.text.contains("no light named sheen"),
+        "{}",
+        refused.text
+    );
+}
