@@ -134,7 +134,7 @@ pub struct Group {
     #[serde(default)]
     pub blend: Option<bool>,
     /// How far the handle leans from upright, in degrees from 0 to 80. Give it together
-    /// with lean, or leave both out to hold the brush upright. Leaned well over, from about
+    /// with lean, or leave both out to hold the tool upright. Of a brush leaned well over, from about
     /// 45, the hairs lie on their side: the touch grows longer the way the handle leans, and
     /// narrower across that.
     #[serde(default)]
@@ -292,7 +292,11 @@ impl Passage {
             let pencil = find_pencil(&group.tool, header, library, kit)
                 .map_err(|problem| format!("passage[{index}].tool: {problem}"))?;
             if let Some(pencil) = pencil {
-                group.strokes = strokes(&|_| Reach::even(0.5e3 * pencil.point))?;
+                let held = group
+                    .held(None)
+                    .map_err(|problem| format!("passage[{index}]{problem}"))?;
+                let ways = fill.directions.angles();
+                group.strokes = strokes(&|_| held.reach(|hold| pencil.touches(hold), &ways))?;
                 continue;
             }
             let kind = kit.map_or(Ok(group.tool.clone()), |kit| {
@@ -306,10 +310,16 @@ impl Passage {
                 )
             })?;
             let held = group
-                .held(tool)
+                .held(Some(tool))
                 .map_err(|problem| format!("passage[{index}]{problem}"))?;
             let ways = fill.directions.angles();
-            group.strokes = strokes(&|pressure| held.reach(tool, pressure, &ways))?;
+            group.strokes = strokes(&|pressure| {
+                if held.upright() {
+                    Reach::even(0.5e3 * track_width(tool, pressure))
+                } else {
+                    held.reach(|hold| Outline::new(tool, pressure, hold), &ways)
+                }
+            })?;
         }
         Ok(passage)
     }
@@ -350,16 +360,14 @@ impl Held {
         self.lean.is_none() && self.angle.is_none()
     }
 
-    /// How far the brush reaches in strokes that go these ways, in degrees.
-    fn reach(&self, tool: &Tool, pressure: f64, ways: &[f64]) -> Reach {
-        if self.upright() {
-            return Reach::even(0.5e3 * track_width(tool, pressure));
-        }
+    /// How far a tool reaches in strokes that go these ways, in degrees, by its outline
+    /// for a way of holding it.
+    fn reach(&self, outline: impl Fn(&Hold) -> Outline, ways: &[f64]) -> Reach {
         let mut reach = Reach::even(0.0);
         for way in ways {
             let heading = Vec2::from_angle(way.to_radians());
             let hold = Hold::at(self.lean.as_ref(), self.angle.as_ref(), 0.0, heading);
-            let outline = Outline::new(tool, pressure, &hold);
+            let outline = outline(&hold);
             reach.aside = reach.aside.max(1e3 * outline.across);
             for place in outline.places(heading) {
                 reach.farthest = reach.farthest.max(1e3 * place.hypot());
@@ -383,9 +391,25 @@ fn mean_width(mark: &Mark, tool: &Tool, pressure: f64) -> f64 {
     widths.sum::<f64>() / count
 }
 
+/// How much of its track a pencil covers, and the width of that track in meters, on average
+/// along a mark.
+fn mean_track(mark: &Mark, pencil: &Pencil, pressure: f64) -> (f64, f64) {
+    let steps = steps(mark, pencil.point);
+    let (mut covers, mut width) = (0.0, 0.0);
+    for (_, heading, position) in &steps {
+        let hold = Hold::at(mark.lean.as_ref(), None, *position, *heading);
+        let touches = pencil.touches(&hold);
+        covers += pencil.covers(pressure, &touches);
+        width += 2.0 * touches.across;
+    }
+    let count = steps.len().max(1) as f64;
+    (covers / count, width / count)
+}
+
 impl Group {
-    /// How the painter holds the brush, or what is wrong with it.
-    fn held(&self, tool: &Tool) -> Result<Held, String> {
+    /// How the painter holds the brush, or the pencil if there is none, or what is wrong
+    /// with it.
+    fn held(&self, tool: Option<&Tool>) -> Result<Held, String> {
         let lean = match (self.tilt, self.lean) {
             (None, None) => None,
             (Some(tilt), Some(lean)) => {
@@ -405,7 +429,10 @@ impl Group {
             }
         };
         let angle = match self.angle {
-            Some(_) if tool.shape == Shape::Round => {
+            Some(_) if tool.is_none() => {
+                return Err(".angle: leave it out; a pencil has no edge to turn".to_owned());
+            }
+            Some(_) if tool.is_some_and(|tool| tool.shape == Shape::Round) => {
                 return Err(
                     ".angle: leave it out; a round brush has no edge to turn, and only a flat \
                      one does"
@@ -451,7 +478,7 @@ impl Group {
                 names(&library.tools)
             ));
         };
-        let held = self.held(tool)?;
+        let held = self.held(Some(tool))?;
         let own = self.strokes.iter().any(|stroke| stroke.paint.is_some());
         let bare = self.pigments.is_empty() && !own && self.load == 0.0;
         let blends = match self.blend {
@@ -575,11 +602,7 @@ impl Group {
                 ": a pencil takes no paint; leave out pigments, paints, load and blend".to_owned(),
             );
         }
-        if self.tilt.is_some() || self.lean.is_some() || self.angle.is_some() {
-            return Err(
-                ": a pencil is only held upright so far; leave out tilt, lean and angle".to_owned(),
-            );
-        }
+        let held = self.held(None)?;
         let paper = library.surfaces[&header.support].color.linear;
         let strokes = self.strokes.iter().enumerate();
         strokes
@@ -595,14 +618,15 @@ impl Group {
                     load: 0.0,
                     pressure,
                     blends: false,
-                    lean: None,
+                    lean: held.lean.clone(),
                     angle: None,
                     ruled: self.ruled,
                     start,
                 };
+                let (covers, width) = mean_track(&mark, pencil, mean);
                 let preview = Preview {
-                    color: to_bytes(pencil.shade(mean, paper)),
-                    width: pencil.point,
+                    color: to_bytes(pencil.shade(covers, paper)),
+                    width,
                     round: true,
                     bare: false,
                 };

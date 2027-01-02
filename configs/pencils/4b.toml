@@ -1,6 +1,8 @@
 # Hardness measured (Archambault and others, 2026). The point is by eye.
 hardness = 117e6
 point = 7.0e-4
+# From 2 mm for 9H to 4 mm for 8B, as Sousa and Buchanan have it.
+core = 3.6e-3
 
 # Parts by weight, as pencil makers told Sousa and Buchanan (2000).
 [lead]

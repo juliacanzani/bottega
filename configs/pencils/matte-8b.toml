@@ -3,6 +3,8 @@
 # are by eye, a little past 6B.
 hardness = 40e6
 point = 9.0e-4
+# From 2 mm for 9H to 4 mm for 8B, as Sousa and Buchanan have it.
+core = 4.0e-3
 
 # Parts by weight of Faber-Castell's matte 8B (US patent 12,152,158), with 4 of gum and
 # about 17 of the 10 to 25 of wax that it soaks up.

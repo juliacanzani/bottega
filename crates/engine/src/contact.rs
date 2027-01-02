@@ -291,8 +291,66 @@ impl Outline {
         }
     }
 
+    /// An ellipse, by half its size the way it points and across that, in meters. It points
+    /// `toward`, in radians from the direction of travel.
+    pub(crate) fn ellipse([a, b]: [f64; 2], toward: f64) -> Self {
+        // A circle is the same from every side.
+        let (sin, cos) = if a == b { (0.0, 1.0) } else { toward.sin_cos() };
+        Self {
+            half: [a, b],
+            turned: (cos, sin),
+            along: (a * cos).hypot(b * sin),
+            across: (a * sin).hypot(b * cos),
+            shape: Shape::Round,
+        }
+    }
+
+    /// Half its size one way times half its size the other, in square meters.
+    pub(crate) fn product(&self) -> f64 {
+        self.half[0] * self.half[1]
+    }
+
+    /// The same ellipse with its rim farther out all around, in meters, or farther in.
+    pub(crate) fn grown(&self, by: f64) -> Self {
+        let half = self.half.map(|half| (half + by).max(0.1 * half));
+        Self { half, ..*self }
+    }
+
+    /// How far out a place lies in an ellipse, given from its middle along and across the
+    /// direction of travel: 0 there and 1 at the rim. Then how far it is inside the rim, in
+    /// meters.
+    pub(crate) fn within(&self, along: f64, aside: f64) -> (f64, f64) {
+        let ([a, b], (cos, sin)) = (self.half, self.turned);
+        let (u, v) = (along * cos + aside * sin, aside * cos - along * sin);
+        let out = (u / a).hypot(v / b);
+        if out <= 0.0 {
+            return (0.0, a.min(b));
+        }
+        let steep = (u / (a * a)).hypot(v / (b * b)) / out;
+        (out, (1.0 - out) / steep)
+    }
+
+    /// How far an ellipse reaches up and down the canvas from its middle, in meters, for a
+    /// tool that heads some way. Then where it lies at a place down from its middle: how far
+    /// right of that, and how far to either side.
+    pub(crate) fn rows(&self, heading: Vec2) -> (f64, impl Fn(f64) -> (f64, f64) + use<>) {
+        let ([a, b], (cos, sin)) = (self.half, self.turned);
+        // The way it points on the canvas.
+        let way = Vec2::new(
+            heading.x * cos - heading.y * sin,
+            heading.y * cos + heading.x * sin,
+        );
+        let tall = (way.x * b).hypot(way.y * a);
+        let slant = way.x * way.y * (a * a - b * b) / (tall * tall);
+        let at = move |down: f64| {
+            let share = (1.0 - (down / tall).powi(2)).max(0.0).sqrt();
+            (down * slant, a * b / tall * share)
+        };
+        (tall, at)
+    }
+
     /// Farthest it reaches from its middle, in meters.
-    fn farthest(&self) -> f64 {
+    pub(crate) fn farthest(&self) -> f64 {
         match self.shape {
             Shape::Round => self.half[0].max(self.half[1]),
             Shape::Flat => self.half[1].hypot(self.half[0]),

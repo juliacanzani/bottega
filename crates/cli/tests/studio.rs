@@ -1463,6 +1463,49 @@ fn a_pencil_preview_is_about_as_dark_as_the_drawing() {
 }
 
 #[test]
+fn a_leaning_pencil_shades_broadly_and_its_preview_shows_it() {
+    let mut painter = Painter::start_with(8, &DRAWING);
+    let shaded = |more: Value| {
+        let mut group = json!({ "tool": "4b", "strokes": [
+            { "points": [[10, 40], [90, 40]], "pressure": 1 },
+        ] });
+        group
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        json!({ "passage": [group] })
+    };
+    // How far from the line there is lead, in rows of the preview.
+    let broad = |file: &[u8]| {
+        let gray = |y| (300..700).map(|x| pixel(file, x, y)[1]).sum::<i32>() / 400;
+        let paper = gray(200);
+        (300..500).filter(|&y| gray(y) < paper - 4).count()
+    };
+    let leaning = shaded(json!({ "tilt": 78, "lean": 90 }));
+    let [upright, side] = [shaded(json!({})), leaning.clone()]
+        .map(|passage| broad(&painter.call("preview", passage).picture.unwrap()));
+    assert!(side > 6 * upright && upright > 0, "{side} {upright}");
+    let drawn = painter.call("paint", leaning);
+    assert!(!drawn.failed, "{}", drawn.text);
+    assert!(
+        painter
+            .painting()
+            .contains("b:tilt=\"0 78\" b:lean=\"0 90\"")
+    );
+    for (more, wrong) in [
+        (json!({ "tilt": 30 }), "give both or neither"),
+        (json!({ "angle": 30 }), "a pencil has no edge"),
+    ] {
+        let refused = painter.call("paint", shaded(more));
+        assert!(
+            refused.failed && refused.text.contains(wrong),
+            "{}",
+            refused.text
+        );
+    }
+}
+
+#[test]
 fn dense_graphite_shines_under_the_sheen_light_and_light_lines_hardly_do() {
     let mut painter = Painter::start_with(20, &DRAWING);
     let shaded = |tool: &str, left: u32, pressure: f64| {

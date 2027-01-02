@@ -5,10 +5,13 @@
 //! `research/graphite-saturation-sheen-and-grooves.md`.
 
 use bottega_score::Mark;
+use kurbo::{Point, Vec2};
 use serde::Deserialize;
+use std::f64::consts::FRAC_PI_2;
 
 use crate::canvas::Canvas;
 use crate::config::Surface;
+use crate::contact::{Hold, Outline};
 use crate::noise::{DEVIATION, mix, smooth};
 use crate::optics::Band;
 use crate::perform::Route;
@@ -65,6 +68,11 @@ const WAX: Part = Part {
 pub(crate) const FLAT: f32 = 0.175;
 /// The same where it covers hardly any, and flakes cling to single fibers. By eye.
 pub(crate) const LOOSE: f32 = 0.3;
+/// Half the angle of the cone that a pencil is sharpened to, in radians. Derwent pencils
+/// measured 27 degrees from side to side.
+const CONE: f64 = 0.5 * 27.0 * std::f64::consts::PI / 180.0;
+/// How much lighter a hand presses a pencil that lies on its side, as a share. By eye.
+const LIGHTER: f64 = 0.3;
 /// How much higher the rim of a worn point sits than its middle, in meters. By eye.
 const DOME: f64 = 1.4e-5;
 /// How a free hand strays: how far to each side, as a standard deviation, and over what
@@ -94,6 +102,9 @@ pub struct Pencil {
     pub hardness: f64,
     /// Width of the worn point where it touches, in meters. Soft leads wear broader.
     pub point: f64,
+    /// Thickness of the lead before it is sharpened, in meters. The cone that it is
+    /// sharpened to can lie on the paper along its whole side.
+    pub core: f64,
     /// What the lead is made of, which sets how black it is and how much it shines.
     pub lead: Lead,
 }
@@ -161,20 +172,61 @@ impl Lead {
 }
 
 impl Pencil {
+    /// The part of the lead that touches, for a way of holding it. A lead wears flat where
+    /// it is held, so this is a slice through its cone, as far up the cone as the slice
+    /// that makes the worn point of an upright one.
+    pub fn touches(&self, hold: &Hold) -> Outline {
+        let radius = 0.5 * self.point;
+        // The side of the cone lies on the paper from here on.
+        let lies = FRAC_PI_2 - CONE;
+        let tilt = hold.tilt.min(lies - 1.0e-3);
+        if tilt <= 0.0 {
+            return Outline::ellipse([radius; 2], 0.0);
+        }
+        let long =
+            0.5 * radius * CONE.cos() * (1.0 / (tilt + CONE).cos() + 1.0 / (tilt - CONE).cos());
+        let side = 0.5 * self.side();
+        let long = long.min(side.max(radius));
+        let narrow = (1.0 - (tilt.sin() / CONE.cos()).powi(2)).max(0.0).sqrt();
+        // A worn lead is flat along its side too, at least as wide as its point.
+        let across = (long * narrow).max(radius);
+        Outline::ellipse([long, across], hold.toward)
+    }
+
+    /// Length of the side of its cone, in meters.
+    pub fn side(&self) -> f64 {
+        0.5 * self.core / CONE.sin()
+    }
+
     /// Share of a fresh track that one pass covers, at a pressure from 0 to 1.
-    pub fn covers(&self, pressure: f64) -> f64 {
-        (SPREADS * self.bears(pressure) / self.hardness).min(MOST)
+    ///
+    /// For an upright point that was measured. Of a leaning one more lead touches, and more
+    /// comes off: as much from each part of it, but for the lighter hand.
+    pub fn covers(&self, pressure: f64, touches: &Outline) -> f64 {
+        let radius = 0.5 * self.point;
+        let upright = SPREADS * self.bears(pressure) / self.hardness;
+        // A spot is rubbed for as long as the lead is the way it goes.
+        let rubbed = touches.product() / (touches.across * radius);
+        (upright * rubbed * self.eased(touches)).min(MOST)
     }
 
-    /// How the middle of a fresh track looks over a color, at a pressure from 0 to 1.
-    pub fn shade(&self, pressure: f64, beneath: Band) -> Band {
-        seen(self.covers(pressure) as f32, self.lead.color(), beneath)
-    }
-
-    /// Mean pressure beneath the point, in pascals.
+    /// Mean pressure beneath an upright point, in pascals.
     fn bears(&self, pressure: f64) -> f64 {
         let radius = 0.5 * self.point;
         pressure * FULL_FORCE / (std::f64::consts::PI * radius * radius)
+    }
+
+    /// How hard a hand presses the lead for a way of holding it, as a share of how it
+    /// presses an upright one.
+    fn eased(&self, touches: &Outline) -> f64 {
+        let radius = 0.5 * self.point;
+        let lies = (touches.farthest() - radius) / (0.5 * self.side() - radius);
+        1.0 - LIGHTER * lies.clamp(0.0, 1.0)
+    }
+
+    /// How the middle of a fresh track looks over a color, where a share of it is covered.
+    pub fn shade(&self, covers: f64, beneath: Band) -> Band {
+        seen(covers as f32, self.lead.color(), beneath)
     }
 }
 
@@ -215,18 +267,19 @@ impl Canvas {
         let strays = |of: i64, (far, length): (f64, f64), at: f64| {
             (smooth(mix(seed, of), at / length, 0.5) - 0.5) * far / DEVIATION
         };
+        let hold = |position: f64, heading| {
+            let held = Hold::at(mark.lean.as_ref(), None, position, heading);
+            pencil.touches(&held)
+        };
         let free = if mark.ruled { 0.0 } else { 1.0 };
         let route = Route::new(mark, self.cell);
         let look = pencil.lead.look();
         let steps = (route.length / (0.5 * self.cell)).ceil().max(1.0);
         let step = route.length / steps;
-        // Mean length of a round contact along the way it goes. A dot is one pass.
-        let along = 0.25 * std::f64::consts::PI * pencil.point;
-        let part = if step > 0.0 { step / along } else { 1.0 };
         let mut touched = Vec::new();
         let now = mark.start as f32;
         // Far enough from the mark before to be another pass.
-        self.graphite().gone += 2.0 * pencil.point;
+        self.graphite().gone += 2.0 * pencil.point.max(pencil.side());
         for index in 0..steps as usize {
             let position = (index as f64 + 0.5) / steps;
             let traveled = position * route.length;
@@ -237,13 +290,13 @@ impl Canvas {
                 let (at, heading) = route.at(traveled);
                 let aside = heading.turn_90();
                 let drift = strays(1, STRAYS[0], traveled) + strays(2, STRAYS[1], traveled);
+                let touches = hold(position, heading);
                 let radius = 0.5 * pencil.point;
-                let [left, right] =
-                    [3, 4].map(|side| radius * (1.0 + strays(side, CRUMBLES, traveled)));
+                let [left, right] = [3, 4].map(|side| radius * strays(side, CRUMBLES, traveled));
                 let at = at + aside * (free * drift + 0.5 * (right - left));
-                let radius = 0.5 * (left + right);
-                self.under_point((at.x, at.y), radius, now, &mut touched);
-                self.rub(pencil, look, pressure, part, &mut touched);
+                let rim = touches.grown(0.5 * (left + right));
+                self.under_point(at, heading, &rim, now, &mut touched);
+                self.rub(pencil, look, pressure, &touches, step, &mut touched);
             }
         }
     }
@@ -252,29 +305,37 @@ impl Canvas {
     /// not.
     fn under_point(
         &mut self,
-        (x, y): (f64, f64),
-        radius: f64,
+        at: Point,
+        heading: Vec2,
+        rim: &Outline,
         now: f32,
         touched: &mut Vec<Touched>,
     ) {
         let cell = self.cell;
-        let span = |at: f64, cells: usize| {
-            let from = ((at - radius) / cell - 1.0).max(0.0) as usize;
-            let to = ((at + radius) / cell + 1.0).clamp(0.0, cells as f64) as usize;
+        let (x, y) = (at.x, at.y);
+        let span = |middle: f64, half: f64, cells: usize| {
+            let from = ((middle - half) / cell - 1.0).max(0.0) as usize;
+            let to = ((middle + half) / cell + 1.0).clamp(0.0, cells as f64) as usize;
             from..to
         };
+        // A cell reaches a little past its middle.
+        let (tall, lies) = rim.grown(cell).rows(heading);
         touched.clear();
-        for row in span(y, self.rows) {
-            for column in span(x, self.columns) {
+        for row in span(y, tall, self.rows) {
+            let (right, half) = lies((row as f64 + 0.5) * cell - y);
+            for column in span(x + right, half, self.columns) {
                 let (dx, dy) = (
                     (column as f64 + 0.5) * self.cell - x,
                     (row as f64 + 0.5) * self.cell - y,
                 );
-                let out = dx.hypot(dy);
-                let inside = ((radius - out) / self.cell + 0.5).clamp(0.0, 1.0);
+                let (out, deep) = rim.within(
+                    dx * heading.x + dy * heading.y,
+                    dy * heading.x - dx * heading.y,
+                );
+                let inside = (deep / self.cell + 0.5).clamp(0.0, 1.0);
                 let at = row * self.columns + column;
                 if inside > 0.0 && self.close(at, now) {
-                    let out = (out / radius).min(1.0);
+                    let out = out.min(1.0);
                     let height = f64::from(self.support[at] + self.thickness(at));
                     touched.push(Touched {
                         at,
@@ -289,26 +350,37 @@ impl Canvas {
         }
     }
 
-    /// Rubs lead off on the cells beneath the point, and presses them down, for `part`
-    /// of a pass.
+    /// Rubs lead off on the cells beneath the point, and presses them down, on a step of
+    /// the way, in meters, or for a dot.
     fn rub(
         &mut self,
         pencil: &Pencil,
         look: [f32; 4],
         pressure: f64,
-        part: f64,
+        touches: &Outline,
+        step: f64,
         touched: &mut [Touched],
     ) {
-        rest(touched, pencil.bears(pressure), &self.graphite().gives);
+        // Each part of a leaning lead meets the paper as hard as an upright point does, but
+        // for the lighter hand. Only the whole force dents it, and that is spread out.
+        let radius = 0.5 * pencil.point;
+        let spread = touches.product() / (radius * radius);
+        let mean = pencil.eased(touches) * pencil.bears(pressure);
+        rest(touched, mean, &self.graphite().gives);
+        // The part of a pass that this is, by the mean length of the contact along the way
+        // it goes. A dot is one pass.
+        let along = 0.5 * std::f64::consts::PI * touches.product() / touches.across;
+        let part = if step > 0.0 { step / along } else { 1.0 };
+        let pass = 3.0 * touches.along;
         // Lead comes off by how hard each spot is pressed.
-        shed(touched, pencil.covers(pressure));
+        shed(touched, pencil.covers(pressure, touches));
         for cell in touched.iter() {
             let bare = self.thickness(cell.at) <= 0.0;
             let layer = self.graphite();
             let covered = &mut layer.covered[cell.at];
             let gone = layer.gone as f32;
             let (began, before) = &mut layer.passes[cell.at];
-            if gone - *began > 1.5 * pencil.point as f32 {
+            if gone - *began > pass as f32 {
                 (*began, *before) = (gone, *covered);
             }
             // Within a pass, touch adds up. One pass lands on another by chance.
@@ -325,7 +397,7 @@ impl Canvas {
                 continue;
             }
             let before = layer.dented[cell.at];
-            let dent = self.surface.dent(cell.bears) as f32;
+            let dent = self.surface.dent(cell.bears / spread) as f32;
             if dent > before {
                 self.graphite().dented[cell.at] = dent;
                 self.support[cell.at] -= dent - before;
@@ -423,6 +495,9 @@ impl Gives {
     }
 }
 
+/// How closely it is worked out how far the point goes down, in meters.
+const CLOSE: f64 = 1.0e-9;
+
 /// Presses the point down until the surface beneath it pushes back with a mean
 /// pressure. Each spot gives way on its own.
 fn rest(touched: &mut [Touched], mean: f64, gives: &Gives) {
@@ -431,16 +506,40 @@ fn rest(touched: &mut [Touched], mean: f64, gives: &Gives) {
     let reach = gives.step * ENTRIES as f64;
     let mut low = heights().fold(f64::INFINITY, f64::min) - reach;
     let mut high = heights().fold(f64::NEG_INFINITY, f64::max) - gives.first;
-    for _ in 0..16 {
-        let level = 0.5 * (low + high);
+    // What the surface pushes back too much and too little, as a root, which is closer to a
+    // straight line.
+    let over = |level: f64| {
         let met: f64 = touched
             .iter()
             .map(|cell| cell.inside * gives.bears(cell.height - level, cell.dented))
             .sum();
-        if met > wanted {
-            low = level;
+        met.sqrt() - wanted.sqrt()
+    };
+    let (mut much, mut little) = (None, None);
+    let mut last = 0.0;
+    for _ in 0..16 {
+        let level = match (much, little) {
+            // Where a line between the two meets it, or the middle if they are far apart.
+            (Some(much), Some(little)) => low + (high - low) * much / (much - little),
+            _ => 0.5 * (low + high),
+        };
+        let met = over(level);
+        if met > 0.0 {
+            (low, much) = (level, Some(met));
+            // An end that stays put twice counts for less, or it would hold the line back.
+            if last > 0.0 {
+                little = little.map(|little: f64| 0.5 * little);
+            }
         } else {
+            (high, little) = (level, Some(met));
+            if last < 0.0 {
+                much = much.map(|much: f64| 0.5 * much);
+            }
+        }
+        last = met;
+        if met.abs() < 1.0e-4 * wanted.sqrt() || high - low < CLOSE {
             high = level;
+            break;
         }
     }
     for cell in touched {

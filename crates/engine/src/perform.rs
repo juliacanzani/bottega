@@ -48,8 +48,6 @@ pub enum PerformError {
     Unknown { kind: &'static str, name: String },
     #[error("{0} is a pencil and takes no paint")]
     Loaded(String),
-    #[error("{0} cannot lean yet; leave out tilt and lean")]
-    Upright(String),
     #[error("{0} is round and has no edge to hold at an angle; leave out angle")]
     Edgeless(String),
     #[error("the canvas would need {0:.0} million cells; use a larger cell")]
@@ -107,9 +105,6 @@ impl<'a> Performance<'a> {
         if let Some(pencil) = self.library.pencils.get(&mark.tool) {
             if !mark.pigments.is_empty() {
                 return Err(PerformError::Loaded(mark.tool.clone()));
-            }
-            if mark.lean.is_some() {
-                return Err(PerformError::Upright(mark.tool.clone()));
             }
             if mark.angle.is_some() {
                 return Err(PerformError::Edgeless(mark.tool.clone()));

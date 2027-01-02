@@ -784,7 +784,7 @@ condition: what is on it, and its shape. A brush's shape does not change during 
 The point of a pencil will, and sharpening then fits beside cleaning.
 
 These two come next, ahead of raised edges and the rest of setting (Julia). Pencils need a lean too, to
-shade with the side of the lead, so the file has them for both, and the engine refuses a leaning pencil until pencils can do it.
+shade with the side of the lead, so the file has them for both (D123).
 
 **How a held brush touches,** built in `contact.rs`. The contact is an ellipse, or a rectangle for a flat, which
 may be turned against the path. Its bundles share its width across the path, and it gives up paint by that width.
@@ -807,7 +807,7 @@ across the brush. Each is a pull request with pictures for Julia first:
    empty brush can blend, and gets dirty from what it lifts (D84).
 3. Bundles: uneven strips with their own reach, contact and paint, and rotation.
 4. `b:angle`, `b:tilt` and `b:lean`: the engine performs them. The studio offers them for a group of strokes (D122), previews the outline the held brush
-   sweeps, and the painter's instructions tell when to use them. Pencils cannot lean yet.
+   sweeps, and the painter's instructions tell when to use them. Pencils lean too, see milestone 6.
 5. Bend that lags on lifting, and light strokes that skim the tops of ridges.
 
 Generated strokes (D80) come after step 3. Flow, the rest of setting, and gloss follow.
@@ -987,7 +987,7 @@ named:
 | 1. Pencil on paper | **Built, see below.** A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
 | 2. Sheen | **Built, see below.** Early, because graphite without it reads as gray paint (D110). |
 | 3. Layers | Tooth fills and flattens, so each pass adds less, and soft over hard skates. |
-| 4. Tip | Held upright or on its side, and blunting as it wears. |
+| 4. Tip | Held upright or on its side: **built, see below.** Blunting as it wears is left. |
 | 5. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
 
 **As built in `crates/engine/src/graphite.rs`** (`examples/pencils.svg` shows every ordinary grade):
@@ -1047,6 +1047,24 @@ black it is and how much it shines follow from that.
 - A matte 8B joins the kit. Its hardness is by eye, and ordinary grades take the recipes that pencil makers
   gave Sousa and Buchanan.
 - Lead rubbed over lead hides it, as far as the newer one touches. By eye, until layers are built.
+
+**The side of the lead, as built (D123).** `b:tilt` and `b:lean` work for pencils as for brushes, and painters
+give them for a group of strokes.
+
+- A pencil is sharpened to a cone, which measured 27 degrees on Derwent pencils. A lead wears flat where it is
+  held, so what touches is a slice through that cone, as far up as the slice that makes the worn point of an
+  upright one. So the touch follows from the tilt: half again as long at 45 degrees, twice and a half at 60,
+  five times at 70, and from 76 the whole side lies down.
+- The side is as long as the thickness of the lead makes it, 6 mm for a 2H and 8 for a 6B. Leads go from 2 mm
+  for 9H to 4 for 8B, as pencil makers told Sousa and Buchanan.
+- Much more lead comes off than from the point, as more of it touches (Julia): each part of the side meets the
+  paper as hard as a point would, but for a hand that is up to 30% lighter when it lies down. So one stroke with the
+  side lays 5 to 10 times as much, over a track that much broader. Measured wear goes with force and not with area,
+  but that was on small worn tips, and would leave the side far too pale.
+- The paper is dented only by the force of the whole hand spread over the side, so hardly at all.
+- By eye: how much lighter the hand gets, and that a worn side is at least as wide as the point. That the lead has
+  already worn to the way it is held is a simplification until points blunt.
+- The middle of the touch follows the path, as for brushes.
 
 Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to
 match, since nobody gives the angle at which a mark turns from dark to bright.

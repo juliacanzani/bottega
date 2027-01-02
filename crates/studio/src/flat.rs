@@ -167,7 +167,7 @@ impl Sheet {
             return Ok(());
         }
         // Drawn in grays that stand for its thickness.
-        let gray = |position: f64| {
+        let gray = |position: f64, _| {
             let next = laid.partition_point(|&(at, _)| at <= position);
             let (_, thick) = laid[next.saturating_sub(1)];
             [(thick / thickest * 255.0).round() as u8; 3]
@@ -202,16 +202,25 @@ impl Sheet {
 
     /// Draws a line of a pencil, as dark as it will be without the tooth of the paper.
     fn pencil(&mut self, mark: &Mark, pencil: &Pencil) -> Result<(), String> {
-        // Drawn in grays that stand for the pressure.
-        let gray = |position: f64| [(mark.pressure.at(position) * 255.0).round() as u8; 3];
-        let shapes = draw(mark, |_, _| Tip::Round(pencil.point), gray);
+        let touches =
+            |position, along| pencil.touches(&Hold::at(mark.lean.as_ref(), None, position, along));
+        let tip = |position, along| match mark.lean {
+            Some(_) => Tip::Held(touches(position, along).places(along)),
+            None => Tip::Round(pencil.point),
+        };
+        // Drawn in grays that stand for the share covered.
+        let gray = |position: f64, along| {
+            let covers = pencil.covers(mark.pressure.at(position), &touches(position, along));
+            [(covers * 255.0).round() as u8; 3]
+        };
+        let shapes = draw(mark, tip, gray);
         self.each(
             mark,
-            pencil.point,
+            pencil.point.max(pencil.side()),
             &shapes,
             |covered, [gray, ..], color, _, _| {
-                let pressure = f64::from(gray) / 255.0;
-                blend(color, pencil.shade(pressure, *color), covered);
+                let covers = f64::from(gray) / 255.0;
+                blend(color, pencil.shade(covers, *color), covered);
             },
         )
     }
@@ -221,7 +230,7 @@ impl Sheet {
         let shapes = draw(
             mark,
             |position, along| tip(mark, tool, position, along),
-            |_| shown,
+            |_, _| shown,
         );
         self.each(
             mark,
@@ -544,7 +553,11 @@ fn around(mut places: Vec<Point>) -> Vec<Point> {
 /// Draws a mark as short pieces, each the outline the tool sweeps there. `tip` is given
 /// a place from 0 to 1 along the mark and the way it goes there. `color` is given such
 /// places too.
-fn draw(mark: &Mark, tip: impl Fn(f64, Vec2) -> Tip, color: impl Fn(f64) -> [u8; 3]) -> String {
+fn draw(
+    mark: &Mark,
+    tip: impl Fn(f64, Vec2) -> Tip,
+    color: impl Fn(f64, Vec2) -> [u8; 3],
+) -> String {
     let mut svg = String::new();
     let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
     let mut traveled = 0.0;
@@ -568,7 +581,7 @@ fn draw(mark: &Mark, tip: impl Fn(f64, Vec2) -> Tip, color: impl Fn(f64) -> [u8;
             } else {
                 (z - a).normalize()
             };
-            let [r, g, b] = color(position);
+            let [r, g, b] = color(position, along);
             let color = format!("#{r:02x}{g:02x}{b:02x}");
             let mut line = |a: Point, z: Point, width: f64, cap: &str| {
                 write!(

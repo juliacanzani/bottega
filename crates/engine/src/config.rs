@@ -375,6 +375,7 @@ impl Library {
                 let pencil: Pencil = read(&name, toml)?;
                 check(&name, "hardness", pencil.hardness > 0.0)?;
                 check(&name, "point", pencil.point > 0.0)?;
+                check(&name, "core", pencil.core > 0.0)?;
                 check(&name, "lead", pencil.lead.holds())?;
                 self.pencils.insert(name, pencil);
             }
