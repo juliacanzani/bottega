@@ -78,15 +78,30 @@ pub struct Tool {
     pub remnant: f64,
 }
 
-/// What the material is. Will own flow, wicking and setting.
+/// Shared sheet defaults and the physical model for a medium.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Medium {
     pub default_surface: String,
     /// Width and height of a new picture, in meters.
     pub sheet: [f64; 2],
     /// Side of one cell of a new picture, in meters.
     pub cell: f64,
+    #[serde(flatten)]
+    pub model: Model,
+}
+
+/// Each model accepts only its own fields, keeping the original flat configs valid.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum Model {
+    Layers(Layers),
+    Marbling(crate::Marbling),
+}
+
+/// Material deposited in layers directly on a solid support.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Layers {
     /// Of the binder, which sets how much light the surface mirrors.
     pub refractive_index: f32,
     /// Of the paint surface below the size of a cell, 0 to 1.
@@ -110,15 +125,25 @@ pub struct Medium {
 }
 
 impl Medium {
-    /// Whether nothing in it is ever wet, as in a drawing.
-    pub fn is_dry(&self) -> bool {
-        self.touch_dry <= 0.0
+    /// The color of a fresh mixture in this medium.
+    pub fn mixture_color(&self, pigments: &[(String, f64)], library: &Library) -> [u8; 3] {
+        match &self.model {
+            Model::Layers(_) => library.mixture_color(pigments),
+            Model::Marbling(bath) => to_bytes(bath.mixture(pigments, library)),
+        }
     }
 
+    /// Whether nothing in it is ever wet, as in a drawing.
+    pub fn is_dry(&self) -> bool {
+        matches!(&self.model, Model::Layers(layers) if layers.touch_dry <= 0.0)
+    }
+}
+
+impl Layers {
     /// How wet paint still is, from 1 to 0, by its age in seconds and its
     /// thickness in meters.
     pub(crate) fn wetness(&self, age: f32, thickness: f32) -> f32 {
-        if self.is_dry() {
+        if self.touch_dry <= 0.0 {
             return 0.0;
         }
         let dry = self.touch_dry * (thickness / 1.0e-4).powf(self.drying_power);
@@ -372,9 +397,17 @@ impl Library {
             }
             Kind::Medium => {
                 let medium: Medium = read(&name, toml)?;
-                check(&name, "refractive_index", medium.refractive_index >= 1.0)?;
-                check(&name, "roughness", within_one(f64::from(medium.roughness)))?;
-                check(&name, "surface_tension", medium.surface_tension >= 0.0)?;
+                match &medium.model {
+                    Model::Layers(layers) => {
+                        check(&name, "refractive_index", layers.refractive_index >= 1.0)?;
+                        check(&name, "roughness", within_one(f64::from(layers.roughness)))?;
+                        check(&name, "surface_tension", layers.surface_tension >= 0.0)?;
+                    }
+                    Model::Marbling(bath) => bath.validate().map_err(|field| ConfigError {
+                        name: name.clone(),
+                        problem: format!("{field} is out of range"),
+                    })?,
+                }
                 self.media.insert(name, medium);
             }
             Kind::Pigment => {

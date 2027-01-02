@@ -50,6 +50,40 @@ mean pressure. The studio's own preview follows the pressure along the mark
 instead, so it can show a tapering mark's true edges. The validator does not compare them, because it does not read
 configs.
 
+## Marbling
+
+Set `b:medium="marbling"` on a brush score or pass `--medium marbling`
+to `render` to try it without changing the file. The override keeps the
+sheet dimensions, cell size, seed and marks. Coordinates are on the finished
+sheet, with the bath extending past its edges. Marks act in file order even
+at the same time. Pencils cannot work the bath.
+
+| Mark | What happens in the bath |
+|---|---|
+| Loaded dab | A circular spot spreads at the point. The volume released from the brush sets its area. A second dab at the same point makes the first into a ring. |
+| Loaded path | Drops fall along the path with seeded spacing and scatter. Then the tip draws through the ink. |
+| Empty path | A stylus pulls nearby ink in its direction. A short or turning stroke also displaces ink to the sides. |
+| Empty flat brush, edge to edge | A row of fine teeth follows the path. The supplied comb has five teeth per inch. |
+| Empty soft blender at least 30 mm wide, edge to edge | A coarse rake follows the path. The supplied pegs are 50.8 mm apart. |
+
+For either full sweep, draw the path of one tooth from one edge to the
+opposite edge or beyond. It can wave while advancing along its chord.
+Reversing direction within the same path makes it a single stylus.
+Pressure controls the pull. Zero pressure throughout leaves the bath
+untouched. A numbered brush may still have ink in it. Clean it before
+combing. The [example](../examples/nonpareil.svg) labels the three stages.
+
+The [bath config](../configs/media/marbling.toml) sets the paper, inks,
+spreading thickness, tool speed, kinematic viscosity and tooth dimensions.
+Within a brush, pigment shares mix by optical density. Liquid in the mix
+concentrates the color toward the center of each drop. Separate drops keep
+distinct edges. The final print catches the grain of the paper.
+
+Marbling runs on the CPU. `preview` shows a print of the draft, `look`
+accepts a region and light, and `probe` gives mean color under the standard
+light. The bath stays still between passes and ignores `b:blends`. See the
+[physical model and limits](../research/paper-marbling.md).
+
 ## Brushes that stay dirty
 
 Two optional additions, since engine 0.5.1. Files without them stay valid and look

@@ -44,6 +44,8 @@ const MOST_CELLS: f64 = 1.0e8;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PerformError {
+    #[error("the medium {0} does not use {1}")]
+    WrongModel(String, &'static str),
     #[error("there is no {kind} named {name}")]
     Unknown { kind: &'static str, name: String },
     #[error("{0} is a pencil and takes no paint")]
@@ -81,7 +83,13 @@ impl<'a> Performance<'a> {
     /// Sets up the bare support.
     pub fn new(header: &Header, library: &'a Library) -> Result<Self, PerformError> {
         let surface = find(&library.surfaces, "surface", &header.support)?;
-        let medium = find(&library.media, "medium", &header.medium)?;
+        let crate::Model::Layers(medium) = &find(&library.media, "medium", &header.medium)?.model
+        else {
+            return Err(PerformError::WrongModel(
+                header.medium.clone(),
+                "a layered canvas",
+            ));
+        };
         let grid = grid(header)?;
         Ok(Self {
             library,
@@ -119,13 +127,7 @@ impl<'a> Performance<'a> {
             self.canvas.draw(mark, pencil, seed);
             return Ok(());
         }
-        let tool = find(&self.library.tools, "tool", &mark.tool)?;
-        if mark.angle.is_some() && tool.shape == Shape::Round {
-            return Err(PerformError::Edgeless(mark.tool.clone()));
-        }
-        for (name, _) in &mark.pigments {
-            find(&self.library.pigments, "pigment", name)?;
-        }
+        let tool = brush_for(self.library, mark)?;
         let paint = self.brushes.load(mark, tool);
         let pigments = paint.shares.iter();
         let pigments = pigments
@@ -194,9 +196,7 @@ impl<'a> Performance<'a> {
 
     /// Cleans brushes. Changes nothing if one is of a kind that does not exist.
     pub fn clean(&mut self, cleaning: &Cleaning) -> Result<(), PerformError> {
-        for (tool, _) in &cleaning.brushes {
-            find(&self.library.tools, "tool", tool)?;
-        }
+        check_cleaning(self.library, cleaning)?;
         self.brushes.clean(cleaning);
         Ok(())
     }
@@ -232,7 +232,26 @@ pub fn perform(painting: &Painting, library: &Library) -> Result<Canvas, Perform
     Ok(performance.canvas)
 }
 
-fn find<'a, T>(
+/// Validate the whole mark before changing any numbered brush.
+pub(crate) fn brush_for<'a>(library: &'a Library, mark: &Mark) -> Result<&'a Tool, PerformError> {
+    let tool = find(&library.tools, "tool", &mark.tool)?;
+    if mark.angle.is_some() && tool.shape == Shape::Round {
+        return Err(PerformError::Edgeless(mark.tool.clone()));
+    }
+    for (name, _) in &mark.pigments {
+        find(&library.pigments, "pigment", name)?;
+    }
+    Ok(tool)
+}
+
+pub(crate) fn check_cleaning(library: &Library, cleaning: &Cleaning) -> Result<(), PerformError> {
+    for (tool, _) in &cleaning.brushes {
+        find(&library.tools, "tool", tool)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn find<'a, T>(
     from: &'a std::collections::BTreeMap<String, T>,
     kind: &'static str,
     name: &str,
@@ -368,7 +387,7 @@ pub fn laid_along(mark: &Mark, tool: &Tool, cell: f64) -> Vec<(f64, f64)> {
 
 /// Empties a brush along a mark. Calls `gives` with each press and the share of the
 /// load it gives up, and returns the share left.
-fn empty(
+pub(crate) fn empty(
     mark: &Mark,
     tool: &Tool,
     route: &Route,
@@ -391,9 +410,9 @@ fn empty(
 }
 
 /// One press of the tool.
-struct Touch {
+pub(crate) struct Touch {
     /// Distance from the start of the mark, in meters.
-    traveled: f64,
+    pub(crate) traveled: f64,
     pressure: f64,
     hold: Hold,
     /// How far the tool drags before the next press, in meters. A dab counts as
@@ -495,6 +514,10 @@ impl Route {
         });
         let length = points.last().map_or(0.0, |p| p.0);
         Self { points, length }
+    }
+
+    pub(crate) fn vertices(&self) -> impl Iterator<Item = Point> + '_ {
+        self.points.iter().map(|&(_, point)| point)
     }
 
     /// Position and direction at a distance along the path.

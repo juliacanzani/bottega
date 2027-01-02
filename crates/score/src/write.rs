@@ -130,7 +130,7 @@ fn pairs<T: std::fmt::Display>(pairs: impl Iterator<Item = (T, f64)>) -> String 
 }
 
 /// The path with every coordinate rounded to a micrometer.
-fn micrometers(path: &BezPath) -> BezPath {
+pub fn micrometers(path: &BezPath) -> BezPath {
     let near = |p: Point| Point::new(round(p.x, 1e6), round(p.y, 1e6));
     path.elements()
         .iter()

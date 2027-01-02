@@ -11,7 +11,7 @@ mod write;
 pub use append::check_append_only;
 pub use kurbo::BezPath;
 pub use parse::parse;
-pub use write::{Preview, SEE_THROUGH, append, append_cleaning, new_file};
+pub use write::{Preview, SEE_THROUGH, append, append_cleaning, micrometers, new_file};
 
 /// Performs the files that do not name a performer: paint and other physical media.
 pub const MATERIAL: &str = "material";
@@ -126,6 +126,11 @@ impl Pressure {
         let within = |v: f64| (0.0..=1.0).contains(&v);
         let valid = rising(&stops) && stops.iter().all(|&(_, v)| within(v));
         valid.then_some(Self { stops })
+    }
+
+    /// Whether the brush is lifted along the whole path.
+    pub fn is_zero(&self) -> bool {
+        self.stops.iter().all(|&(_, pressure)| pressure == 0.0)
     }
 
     /// Pressure at a position along the path, straight between stops and flat

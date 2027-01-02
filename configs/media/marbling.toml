@@ -1,0 +1,30 @@
+# A print taken from a viscous marbling bath. SI units throughout.
+# The estimates and the measurements needed to replace them are in
+# research/paper-marbling.md.
+default_surface = "drawing-paper"
+sheet = [0.32, 0.2]
+cell = 0.000125
+paper = "#f3e8cf"
+film = 0.000022       # effective wet thickness after spreading
+viscosity = 0.0004    # kinematic viscosity of the size, m^2/s
+speed = 0.035         # tool speed, m/s
+comb_pitch = 0.00508  # five teeth per inch
+rake_pitch = 0.0508   # two inches between pegs
+comb_tine = 0.004     # effective hydrodynamic size, not the wire gauge
+rake_tine = 0.011
+comb_width = 0.0007   # wet contact across a pin
+rake_width = 0.00476  # wet contact across a peg
+
+# Reflectances after printing. The colors are chosen by eye.
+[inks]
+linseed-oil = "#efdfbf"
+titanium-white = "#fbefce"
+ivory-black = "#22212a"
+ultramarine = "#344971"
+phthalo-blue = "#0d5759"
+cadmium-red = "#c44732"
+alizarin-crimson = "#78222f"
+cadmium-yellow = "#f4bb40"
+yellow-ochre = "#d89029"
+burnt-sienna = "#ad4829"
+burnt-umber = "#633529"

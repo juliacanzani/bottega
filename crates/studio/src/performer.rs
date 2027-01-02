@@ -2,11 +2,12 @@
 //! [`Performer`], so a new one is one more implementation and a line in [`performer`].
 
 use bottega_engine::{
-    Area, Brushes, Library, PerformError, Picture, RenderError, STANDARD_LIGHT, Shares,
+    Area, Brushes, Library, Model, PerformError, Picture, RenderError, STANDARD_LIGHT, Shares,
 };
 use bottega_score::{Cleaning, Header, MATERIAL, Mark, Painting, Step};
 
 use crate::kit::Kit;
+use crate::marbling::Marbled;
 use crate::material::Material;
 use crate::view::Swatch;
 
@@ -26,7 +27,10 @@ pub fn performer<'a>(
     library: &'a Library,
 ) -> Result<Box<dyn Performer + 'a>, PerformerError> {
     match &*header.performer {
-        MATERIAL => Ok(Box::new(Material::new(header, library)?)),
+        MATERIAL => match library.media.get(&header.medium).map(|m| &m.model) {
+            Some(Model::Marbling(_)) => Ok(Box::new(Marbled::new(header, library)?)),
+            _ => Ok(Box::new(Material::new(header, library)?)),
+        },
         name => Err(PerformerError::Unknown(name.to_owned())),
     }
 }
@@ -54,6 +58,9 @@ pub trait Performer: Send {
     /// Marks drawn quickly over things as they stand at a time on the paint clock,
     /// without performing them. Each comes with what it is really made with.
     fn draft(&self, marks: &[(Mark, Shares)], now: f64, longest: u32) -> Result<Picture, String>;
+
+    /// How a preview differs from committing the passage.
+    fn draft_description(&self) -> &'static str;
 
     /// What a part of the picture measures, at a time on the paint clock.
     fn probe(&self, area: Area, now: f64) -> String;

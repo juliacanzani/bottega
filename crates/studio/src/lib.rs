@@ -9,6 +9,7 @@ mod fill;
 mod flat;
 mod kit;
 mod log;
+mod marbling;
 mod material;
 mod mixes;
 mod passage;

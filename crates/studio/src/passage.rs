@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::{Library, Pencil, Shape, to_bytes, track_width};
+use bottega_engine::{Library, Model, Pencil, Shape, to_bytes, track_width};
 use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
 use kurbo::{CubicBez, ParamCurve, ParamCurveArclen, Point, Rect, Shape as _, Vec2};
 use schemars::JsonSchema;
@@ -354,7 +354,16 @@ impl Group {
         };
         let own = self.strokes.iter().any(|stroke| stroke.paint.is_some());
         let bare = self.pigments.is_empty() && !own && self.load == 0.0;
+        let medium = &library.media[&header.medium];
+        let marbling = matches!(medium.model, Model::Marbling(_));
         let blends = match self.blend {
+            Some(_) if marbling => {
+                return Err(
+                    ".blend: leave it out for marbling, where separate drops stay distinct"
+                        .to_owned(),
+                );
+            }
+            None if marbling => false,
             Some(_) if header.constraints => {
                 return Err(
                     ".blend: leave it out; here paint blends while it is wet and \
@@ -410,7 +419,7 @@ impl Group {
                 let color = if bare {
                     NO_PAINT
                 } else {
-                    library.mixture_color(&pigments)
+                    medium.mixture_color(&pigments, library)
                 };
                 let mark = Mark {
                     path,

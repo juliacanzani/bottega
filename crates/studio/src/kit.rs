@@ -185,17 +185,17 @@ pub fn color(paint: &Shares, library: &Library) -> [u8; 3] {
 }
 
 /// One line on the brushes that are not clean.
-pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library) -> String {
+pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library, medium: &Medium) -> String {
     let used: Vec<String> = brushes
         .used()
         .map(|((tool, number), held)| {
             if held.recipe.is_empty() {
-                let lifted = describe(&held.mixed(), library);
+                let lifted = describe(&held.mixed(), library, medium);
                 return format!("{tool} {number}: {lifted}, lifted from the canvas");
             }
             let paint = mixes
                 .name_of(&held.recipe)
-                .unwrap_or_else(|| describe(&held.recipe, library));
+                .unwrap_or_else(|| describe(&held.recipe, library, medium));
             let other = held.other();
             let other = if other >= TRACE {
                 format!(", {:.0}% other paint", (other * 100.0).max(1.0))
@@ -213,10 +213,10 @@ pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library) -> String {
 }
 
 /// A color without a name: the pigment if there is one, or how it looks.
-fn describe(recipe: &Shares, library: &Library) -> String {
+fn describe(recipe: &Shares, library: &Library, medium: &Medium) -> String {
     match &recipe[..] {
         [(pigment, _)] => pigment.clone(),
-        _ => hex(library.mixture_color(recipe)),
+        _ => hex(medium.mixture_color(recipe, library)),
     }
 }
 

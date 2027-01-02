@@ -207,7 +207,7 @@ pub fn run(order: &Order) -> Result<()> {
     if painted {
         let show = |picture: &str, light: &str| {
             let picture = folder.join(picture);
-            crate::render(&painting, &picture, light, None, None, &order.configs)
+            crate::render(&painting, &picture, None, light, None, None, &order.configs)
         };
         show("painting.png", STANDARD_LIGHT)?;
         if library.media[&order.medium].is_dry() {

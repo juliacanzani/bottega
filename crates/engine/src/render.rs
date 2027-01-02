@@ -9,6 +9,8 @@ use crate::picture::Picture;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {
+    #[error("a marbling bath cannot be lit as a layered canvas")]
+    WrongModel,
     #[error("no graphics device to render with: {0}")]
     NoDevice(String),
     #[error(
@@ -85,6 +87,9 @@ impl Renderer {
         medium: &Medium,
         light: &Light,
     ) -> Result<Picture, RenderError> {
+        let crate::Model::Layers(medium) = &medium.model else {
+            return Err(RenderError::WrongModel);
+        };
         let surface = canvas.surface();
         let bytes: &[u8] = bytemuck::cast_slice(&surface);
         let limits = self.device.limits();

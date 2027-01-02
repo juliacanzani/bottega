@@ -565,6 +565,79 @@ fn look_shows_what_render_writes() {
 }
 
 #[test]
+fn marbling_preview_matches_the_print_and_the_saved_score() {
+    let mut painter = Painter::start_with(20, &["--medium", "marbling", "--size", "80x60"]);
+    let tools = painter.request("tools/list", json!({}));
+    let paint = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "paint")
+        .unwrap();
+    assert!(paint["description"].as_str().unwrap().contains("comb"));
+    assert!(!paint["inputSchema"].to_string().contains("\"blend\""));
+    assert!(!painter.call("choose_tubes", tubes()).failed);
+    let mixes = painter.call("mix", json!({"mixes": {"blue": {"ultramarine": 1}}}));
+    assert!(mixes.text.contains("#344971"), "{}", mixes.text);
+    let mut drop = stroke(json!([[40, 30]]));
+    drop["passage"][0]["blend"] = json!(true);
+    assert!(painter.call("preview", drop.clone()).failed);
+    drop["passage"][0].as_object_mut().unwrap().remove("blend");
+    let first = painter.call("paint", drop);
+    assert!(!first.failed, "{}", first.text);
+    let before = painter.call("look", json!({})).picture.unwrap();
+    assert!(painter.call("look", json!({"light": "sheen"})).failed);
+    let saved = painter.painting();
+    let mut passage = stroke(json!([[16, 18], [27, 33], [62, 25]]));
+    passage["passage"][0]["pigments"] = json!({"yellow-ochre": 1});
+    passage["passage"].as_array_mut().unwrap().push(json!({
+        "tool": "flat-hog 1",
+        "strokes": [{"points": [[0, 30], [80, 30]], "pressure": 0.04}],
+    }));
+    let trial = painter.call("preview", passage);
+    assert!(!trial.failed, "{}", trial.text);
+    assert_eq!(painter.painting(), saved);
+    assert!(painter.call("look", json!({})).picture.unwrap() == before);
+    let painted = painter.call("paint", json!({"passage": [{"previewed": [0, 1]}]}));
+    assert!(!painted.failed, "{}", painted.text);
+    let after = painter.call("look", json!({})).picture.unwrap();
+    assert!(after != before);
+    assert!(
+        trial.picture.unwrap() == after,
+        "the trial and the print differ"
+    );
+    assert!(
+        painter
+            .call("probe", json!({}))
+            .text
+            .contains("Average color")
+    );
+    let lit = painter
+        .call("look", json!({"light": "raking"}))
+        .picture
+        .unwrap();
+    assert!(lit != after);
+    let render = run(&[
+        "render",
+        painter.file.to_str().unwrap(),
+        "--light",
+        "raking",
+    ]);
+    assert!(
+        render.status.success(),
+        "{}",
+        String::from_utf8_lossy(&render.stderr)
+    );
+    assert!(fs::read(painter.file.with_extension("png")).unwrap() == lit);
+    assert!(
+        !painter
+            .call("clean", json!({"brushes": ["round-hog 1"]}))
+            .failed
+    );
+    assert!(painter.call("look", json!({})).picture.unwrap() == after);
+}
+
+#[test]
 fn a_named_mix_works_like_a_pigment() {
     let mut painter = Painter::start(20);
     let passage = |mixes: Value, pigments: Value| {

@@ -31,6 +31,9 @@ enum Command {
         /// Where to write the picture [default: the file's name with .png]
         #[arg(short, long)]
         out: Option<PathBuf>,
+        /// Perform the same marks with another medium, leaving the SVG unchanged
+        #[arg(long)]
+        medium: Option<String>,
         /// Name of the light to see it under
         #[arg(long, default_value = STANDARD_LIGHT)]
         light: String,
@@ -173,13 +176,22 @@ fn main() -> Result<()> {
         Command::Render {
             file,
             out,
+            medium,
             light,
             region,
             longest,
             configs,
         } => {
             let out = out.unwrap_or_else(|| file.with_extension("png"));
-            render(&file, &out, &light, region, longest, &configs)
+            render(
+                &file,
+                &out,
+                medium.as_deref(),
+                &light,
+                region,
+                longest,
+                &configs,
+            )
         }
         Command::Studio {
             file,
@@ -211,7 +223,7 @@ fn main() -> Result<()> {
                 return Ok(());
             }
             let picture = file.with_extension("png");
-            render(&file, &picture, STANDARD_LIGHT, None, None, &configs)
+            render(&file, &picture, None, STANDARD_LIGHT, None, None, &configs)
         }
         Command::Run {
             prompt,
@@ -284,6 +296,7 @@ fn usual_kit(medium: &str) -> PathBuf {
 fn usual_instructions(medium: &str) -> Vec<PathBuf> {
     let files: &[&str] = match medium {
         "graphite" => &["instructions/drawer.md"],
+        "marbling" => &["instructions/marbling.md"],
         _ => &[
             "instructions/painter.md",
             "instructions/painter-handbook.md",
@@ -375,12 +388,19 @@ fn region(text: &str) -> Result<Region, String> {
 fn render(
     file: &Path,
     out: &Path,
+    medium: Option<&str>,
     under: &str,
     region: Option<Region>,
     longest: Option<u32>,
     configs: &Path,
 ) -> Result<()> {
-    let painting = parse(&read(file)?).with_context(|| file.display().to_string())?;
+    let mut painting = parse(&read(file)?).with_context(|| file.display().to_string())?;
+    if out.exists() && out.canonicalize()? == file.canonicalize()? {
+        anyhow::bail!("the output would overwrite the painting file");
+    }
+    if let Some(medium) = medium {
+        painting.header.medium = medium.to_owned();
+    }
     let header = &painting.header;
     // Versions that differ only in the last number give the same picture (D52).
     let minor = |version: &str| version.rsplit_once('.').map(|(minor, _)| minor.to_owned());
