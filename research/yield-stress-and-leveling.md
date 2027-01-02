@@ -8,6 +8,10 @@ These notes fill items that [fluid.md](fluid.md) lists as not accessible
 Balmforth et al. 2014) and add one paper not previously found (Herson et al.
 2026). A sixth paper, on pencil cores, is noted at the end.
 
+A later pass on recovery after shear, colors other than white, and height-map
+methods is in
+[leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md).
+
 ## How to read these notes
 
 - `[read]`: seen in the paper's text.
