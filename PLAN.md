@@ -803,7 +803,8 @@ across the brush. Each is a pull request with pictures for Julia first:
    dries by the clock. Paint left on the brush stays there for its next mark. An
    empty brush can blend, and gets dirty from what it lifts (D84).
 3. Bundles: uneven strips with their own reach, contact and paint, and rotation.
-4. `b:angle`, `b:tilt` and `b:lean`: the engine performs them. The studio and the painter's instructions come next.
+4. `b:angle`, `b:tilt` and `b:lean`: the engine performs them. The studio offers them for a group of strokes (D122), previews the outline the held brush
+   sweeps, and the painter's instructions tell when to use them. Pencils cannot lean yet.
 5. Bend that lags on lifting, and light strokes that skim the tops of ridges.
 
 Generated strokes (D80) come after step 3. Flow, the rest of setting, and gloss follow.
@@ -1157,6 +1158,8 @@ keeps its number and points at its decision.
     as a tool like any other. It lifts some and leaves a trace, and the file stays append-only.
 39. **Does a blunting tip come with the first pencils?** Default: no, in step 4.
 40. **How does a still picture show sheen?** Answered: D111.
+41. **May a painter turn or tip the brush within one stroke?** The file can hold it, as stops along the
+    mark. Default: not yet. A group has one hold (D122), and painters' notes will tell whether that is too little.
 
 ## Maybe later
 

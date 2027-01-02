@@ -24,7 +24,7 @@ pub use canvas::Canvas;
 pub use config::{
     ConfigError, Film, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
 };
-pub use contact::{contact_length, track_width};
+pub use contact::{Hold, Outline, contact_length, farthest, track_width};
 pub use graphite::{Lead, Pencil};
 pub use perform::{PerformError, Performance, grid, laid_along, perform};
 pub use picture::{Area, Picture};

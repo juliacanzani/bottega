@@ -5,13 +5,14 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::{Library, Pencil, Shape, to_bytes, track_width};
-use bottega_score::{BezPath, Header, Mark, Pressure, Preview};
+use bottega_engine::{Hold, Library, Outline, Pencil, Shape, Tool, to_bytes, track_width};
+use bottega_score::{Angle, BezPath, Header, Lean, MOST_TILT, Mark, Pressure, Preview};
 use kurbo::{CubicBez, ParamCurve, ParamCurveArclen, Point, Rect, Shape as _, Vec2};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, de::Error};
 
-use crate::fill::Fill;
+use crate::fill::{Fill, Reach};
+use crate::flat::steps;
 use crate::kit::{Kit, pencils};
 use crate::mixes::{Mixes, Recipe};
 
@@ -132,6 +133,22 @@ pub struct Group {
     /// dry. Strokes cover if you leave it out, and always blend without paint.
     #[serde(default)]
     pub blend: Option<bool>,
+    /// How far the handle leans from upright, in degrees from 0 to 80. Give it together
+    /// with lean, or leave both out to hold the brush upright. Leaned well over, from about
+    /// 45, the hairs lie on their side: the touch grows longer the way the handle leans, and
+    /// narrower across that.
+    #[serde(default)]
+    pub tilt: Option<f64>,
+    /// Which way the handle leans, in degrees on the canvas: 0 right, 90 down, 180 left, -90
+    /// up. It stays so however the strokes turn. Leaning the way a stroke goes pulls
+    /// the hairs along smoothly; against it pushes them and is rougher.
+    #[serde(default)]
+    pub lean: Option<f64>,
+    /// Only for a flat brush: the way its edge lies, in degrees on the canvas. 0 is level and
+    /// 90 upright. It stays so however the strokes turn, so a stroke along the edge is thin
+    /// and one across it broad. Without it the edge stays across the path.
+    #[serde(default)]
+    pub angle: Option<f64>,
     /// True to draw the strokes along a ruler. Without it lines wander a little, as a
     /// hand does.
     #[serde(default)]
@@ -151,7 +168,7 @@ pub struct Stroke {
     /// from the top left corner. A round brush leaves round ends and reaches
     /// half its width past every point on all sides, the ends included: to
     /// stop paint at an edge, stop the points half a width short of it. A flat
-    /// brush is always held across its path: it reaches half its width to
+    /// brush is held across its path unless the group gives an angle: it reaches half its width to
     /// either side, and its ends are square and reach only an eighth of its
     /// width past the last point. Points may lie off the canvas, which is how to
     /// cover it to its border, by as much as the canvas is wide or high. The line between them is
@@ -268,14 +285,14 @@ impl Passage {
                 ));
             }
             let canvas = [header.width, header.height].map(|side| side * 1e3);
-            let strokes = |reach: &dyn Fn(f64) -> f64| {
+            let strokes = |reach: &dyn Fn(f64) -> Reach| {
                 fill.strokes(reach, canvas, &name, header.seed)
                     .map_err(|problem| format!("passage[{index}].fill{problem}"))
             };
             let pencil = find_pencil(&group.tool, header, library, kit)
                 .map_err(|problem| format!("passage[{index}].tool: {problem}"))?;
             if let Some(pencil) = pencil {
-                group.strokes = strokes(&|_| 0.5e3 * pencil.point)?;
+                group.strokes = strokes(&|_| Reach::even(0.5e3 * pencil.point))?;
                 continue;
             }
             let kind = kit.map_or(Ok(group.tool.clone()), |kit| {
@@ -288,7 +305,11 @@ impl Passage {
                     group.tool
                 )
             })?;
-            group.strokes = strokes(&|pressure| 0.5e3 * track_width(tool, pressure))?;
+            let held = group
+                .held(tool)
+                .map_err(|problem| format!("passage[{index}]{problem}"))?;
+            let ways = fill.directions.angles();
+            group.strokes = strokes(&|pressure| held.reach(tool, pressure, &ways))?;
         }
         Ok(passage)
     }
@@ -318,7 +339,85 @@ impl Passage {
     }
 }
 
+/// How a brush is held for the strokes of a group.
+struct Held {
+    lean: Option<Lean>,
+    angle: Option<Angle>,
+}
+
+impl Held {
+    fn upright(&self) -> bool {
+        self.lean.is_none() && self.angle.is_none()
+    }
+
+    /// How far the brush reaches in strokes that go these ways, in degrees.
+    fn reach(&self, tool: &Tool, pressure: f64, ways: &[f64]) -> Reach {
+        if self.upright() {
+            return Reach::even(0.5e3 * track_width(tool, pressure));
+        }
+        let mut reach = Reach::even(0.0);
+        for way in ways {
+            let heading = Vec2::from_angle(way.to_radians());
+            let hold = Hold::at(self.lean.as_ref(), self.angle.as_ref(), 0.0, heading);
+            let outline = Outline::new(tool, pressure, &hold);
+            reach.aside = reach.aside.max(1e3 * outline.across);
+            for place in outline.places(heading) {
+                reach.farthest = reach.farthest.max(1e3 * place.hypot());
+            }
+        }
+        reach
+    }
+}
+
+/// Width of the track a mark leaves, in meters, on average where its brush is held.
+fn mean_width(mark: &Mark, tool: &Tool, pressure: f64) -> f64 {
+    if mark.lean.is_none() && mark.angle.is_none() {
+        return track_width(tool, pressure);
+    }
+    let steps = steps(mark, 0.5 * tool.width);
+    let count = steps.len().max(1) as f64;
+    let widths = steps.into_iter().map(|(_, heading, position)| {
+        let hold = Hold::at(mark.lean.as_ref(), mark.angle.as_ref(), position, heading);
+        2.0 * Outline::new(tool, pressure, &hold).across
+    });
+    widths.sum::<f64>() / count
+}
+
 impl Group {
+    /// How the painter holds the brush, or what is wrong with it.
+    fn held(&self, tool: &Tool) -> Result<Held, String> {
+        let lean = match (self.tilt, self.lean) {
+            (None, None) => None,
+            (Some(tilt), Some(lean)) => {
+                if !(0.0..=MOST_TILT).contains(&tilt) {
+                    return Err(format!(
+                        ".tilt: must be from 0, upright, to {MOST_TILT} degrees"
+                    ));
+                }
+                let toward = around("lean", lean)?;
+                Lean::new(vec![(0.0, tilt)], toward)
+            }
+            _ => {
+                return Err(
+                    ": tilt says how far the handle leans and lean which way; give both or neither"
+                        .to_owned(),
+                );
+            }
+        };
+        let angle = match self.angle {
+            Some(_) if tool.shape == Shape::Round => {
+                return Err(
+                    ".angle: leave it out; a round brush has no edge to turn, and only a flat \
+                     one does"
+                        .to_owned(),
+                );
+            }
+            Some(angle) => Some(around("angle", angle)?),
+            None => None,
+        };
+        Ok(Held { lean, angle })
+    }
+
     fn marks(
         &self,
         header: &Header,
@@ -352,6 +451,7 @@ impl Group {
                 names(&library.tools)
             ));
         };
+        let held = self.held(tool)?;
         let own = self.strokes.iter().any(|stroke| stroke.paint.is_some());
         let bare = self.pigments.is_empty() && !own && self.load == 0.0;
         let blends = match self.blend {
@@ -420,12 +520,12 @@ impl Group {
                     load: self.load / 1e9,
                     pressure,
                     blends,
-                    lean: None,
-                    angle: None,
+                    lean: held.lean.clone(),
+                    angle: held.angle.clone(),
                     ruled: false,
                     start,
                 };
-                let width = track_width(tool, mean);
+                let width = mean_width(&mark, tool, mean);
                 let round = tool.shape == Shape::Round;
                 Ok((
                     mark,
@@ -448,6 +548,9 @@ impl Group {
             pigments,
             load,
             blend,
+            tilt: _,
+            lean: _,
+            angle: _,
             ruled: _,
             strokes,
             fill,
@@ -470,6 +573,11 @@ impl Group {
         if painted || !self.pigments.is_empty() || self.load != 0.0 || self.blend.is_some() {
             return Err(
                 ": a pencil takes no paint; leave out pigments, paints, load and blend".to_owned(),
+            );
+        }
+        if self.tilt.is_some() || self.lean.is_some() || self.angle.is_some() {
+            return Err(
+                ": a pencil is only held upright so far; leave out tilt, lean and angle".to_owned(),
             );
         }
         let paper = library.surfaces[&header.support].color.linear;
@@ -502,6 +610,14 @@ impl Group {
             })
             .collect()
     }
+}
+
+/// A direction on the canvas that a field gives for a whole stroke.
+fn around(field: &str, degrees: f64) -> Result<Angle, String> {
+    Some(degrees)
+        .filter(|degrees| degrees.abs() <= 360.0)
+        .and_then(|degrees| Angle::new(vec![(0.0, degrees)]))
+        .ok_or_else(|| format!(".{field}: must be from -360 to 360 degrees"))
 }
 
 /// The pencil of a name, or None where there are brushes and no pencils.
@@ -758,9 +874,11 @@ mod tests {
 
     #[test]
     fn a_fill_keeps_its_strokes_when_groups_gain_fields() {
-        let group = |ruled: bool| -> Group {
+        let group = |fields: bool| -> Group {
+            let hold = fields.then_some(30.0);
             serde_json::from_value(serde_json::json!({
-                "tool": "hb", "ruled": ruled, "strokes": [],
+                "tool": "hb", "ruled": fields, "strokes": [],
+                "tilt": hold, "lean": hold, "angle": hold,
             }))
             .unwrap()
         };

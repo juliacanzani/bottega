@@ -6,9 +6,9 @@
 //! tip, and the hairs draw lines as it travels. The deformation table replaces it.
 
 use rayon::prelude::*;
-use std::f64::consts::FRAC_PI_2;
+use std::f64::consts::{FRAC_PI_2, TAU};
 
-use bottega_score::Mark;
+use bottega_score::{Angle, Lean, Mark};
 use kurbo::Vec2;
 
 use crate::bundle::Bundles;
@@ -175,6 +175,9 @@ pub struct Footprint {
     pub ring: Vec<(i64, i64, f64)>,
 }
 
+/// Places that stand for the outline of a round contact.
+const ROUND: usize = 32;
+
 /// How a tool is held at one place of a mark, in radians against the direction of travel.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Hold {
@@ -187,14 +190,15 @@ pub struct Hold {
 }
 
 impl Hold {
-    /// At a position from 0 to 1 along a mark that heads some way there.
-    pub fn at(mark: &Mark, position: f64, heading: Vec2) -> Self {
+    /// At a position from 0 to 1 along a mark that heads some way there, where the handle
+    /// may lean and the edge of a flat tool may be held at an angle.
+    pub fn at(lean: Option<&Lean>, angle: Option<&Angle>, position: f64, heading: Vec2) -> Self {
         let way = heading.atan2();
-        let (tilt, toward) = mark.lean.as_ref().map_or((0.0, way), |lean| {
+        let (tilt, toward) = lean.map_or((0.0, way), |lean| {
             let (tilt, toward) = lean.at(position);
             (tilt.to_radians(), toward.to_radians())
         });
-        let turned = mark.angle.as_ref().map_or(0.0, |angle| {
+        let turned = angle.map_or(0.0, |angle| {
             angle.at(position).to_radians() - way - FRAC_PI_2
         });
         Self {
@@ -273,6 +277,26 @@ impl Outline {
             Shape::Round => self.half[0].max(self.half[1]),
             Shape::Flat => self.half[1].hypot(self.half[0]),
         }
+    }
+
+    /// Places around it, in meters from its middle on the canvas, for a tool that heads
+    /// some way. Joined up, they enclose it closely.
+    pub fn places(&self, heading: Vec2) -> Vec<Vec2> {
+        let [a, b] = self.half;
+        let own: Vec<(f64, f64)> = match self.shape {
+            Shape::Round => (0..ROUND)
+                .map(|index| {
+                    let (sin, cos) = (TAU * index as f64 / ROUND as f64).sin_cos();
+                    (a * cos, b * sin)
+                })
+                .collect(),
+            Shape::Flat => vec![(a, b), (-a, b), (-a, -b), (a, -b)],
+        };
+        let (cos, sin) = self.turned;
+        let sideways = Vec2::new(-heading.y, heading.x);
+        own.into_iter()
+            .map(|(u, v)| heading * (u * cos - v * sin) + sideways * (u * sin + v * cos))
+            .collect()
     }
 
     /// Half the shorter way across it, in meters.

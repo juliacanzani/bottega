@@ -357,6 +357,82 @@ fn a_soft_brush_drags_wet_paint_onto_dry_in_the_preview() {
     assert_eq!(light(&across), before, "dry paint was dragged");
 }
 
+#[test]
+fn a_held_brush_reaches_as_far_in_the_preview_as_on_the_canvas() {
+    let mut painter = Painter::start_with(8, &["--no-constraints"]);
+    let group = |tool: &str, y: f64, hold: Value| {
+        let mut group = json!({
+            "tool": tool,
+            "pigments": { "ivory-black": 1 },
+            "load": 300,
+            "strokes": [{ "points": [[60, y], [140, y]], "pressure": 1 }],
+        });
+        let hold = hold.as_object().unwrap().clone();
+        group.as_object_mut().unwrap().extend(hold);
+        group
+    };
+    // Broad, slanted and edge-on; then lying across the stroke and along it.
+    let draft = json!({ "passage": [
+        group("flat-hog", 40.0, json!({})),
+        group("flat-hog", 80.0, json!({ "angle": 30 })),
+        group("flat-hog", 120.0, json!({ "angle": 0 })),
+        group("round-hog", 160.0, json!({ "tilt": 80, "lean": 90 })),
+        group("round-hog", 200.0, json!({ "tilt": 80, "lean": 0 })),
+    ] });
+    // Dark pixels down the middle of each stroke, at 3 to a millimeter.
+    let widths = |picture: &[u8]| {
+        [40, 80, 120, 160, 200].map(|y: usize| {
+            let rows = 3 * (y - 18)..3 * (y + 18);
+            rows.filter(|&row| pixel(picture, 300, row)[1] < 128)
+                .count() as i32
+        })
+    };
+    let preview = painter.call("preview", draft.clone());
+    assert!(!preview.failed, "{}", preview.text);
+    let drawn = widths(&preview.picture.unwrap());
+    let [broad, slanted, thin, wide, narrow] = drawn;
+    assert!(
+        broad > slanted && slanted > thin && thin > 0 && wide > narrow,
+        "{drawn:?}"
+    );
+
+    assert!(!painter.call("paint", draft).failed);
+    let painted = widths(&painter.call("look", json!({})).picture.unwrap());
+    for (drawn, painted) in drawn.iter().zip(painted) {
+        assert!(
+            (drawn - painted).abs() <= 4,
+            "{drawn} drawn, {painted} painted"
+        );
+    }
+    let painting = painter.painting();
+    assert!(painting.contains("b:tilt=\"0 80\" b:lean=\"0 90\""));
+    assert!(painting.contains("b:angle=\"0 30\""));
+
+    for (tool, hold, field) in [
+        ("round-hog", json!({ "angle": 30 }), "passage[0].angle"),
+        ("round-hog", json!({ "tilt": 30 }), "give both or neither"),
+        (
+            "round-hog",
+            json!({ "tilt": 85, "lean": 0 }),
+            "passage[0].tilt",
+        ),
+        ("flat-hog", json!({ "angle": 400 }), "passage[0].angle"),
+        (
+            "flat-hog",
+            json!({ "tilt": 30, "lean": -400 }),
+            "passage[0].lean",
+        ),
+    ] {
+        let wrong = json!({ "passage": [group(tool, 40.0, hold)] });
+        let refused = painter.call("preview", wrong);
+        assert!(
+            refused.failed && refused.text.contains(field),
+            "{}",
+            refused.text
+        );
+    }
+}
+
 fn stroke(points: Value) -> Value {
     json!({ "passage": [{
         "tool": "round-hog 1",
