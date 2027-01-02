@@ -16,13 +16,17 @@ methods is in
 
 - `[read]`: seen in the paper's text.
 - `[read, reconstructed]`: the formula was garbled by text extraction and has
-  been rebuilt; the entry says how it was checked.
+  been rebuilt; the entry says how it was checked. None remains: both such
+  formulas were later confirmed on the typeset page.
 - `[as extracted]`: a value or table cell whose layout was damaged in
   extraction; the reading given is the most direct one and may be wrong.
 - No figure in any of these papers was viewed when the notes were compiled.
-  Three figures of Salvant Plisson et al. (3, 4 and 5) were viewed later; their
-  values are tagged `[read, from figure]`, were read by eye and are
-  approximate. Values that appear only in other figures are not recorded.
+  Some pages were viewed later as images: figures 3 to 6 and equations 1 and 2
+  of Salvant Plisson et al.; the derivation and numerics of Weidner; one
+  figure and one equation of Balmforth et al.; the equations of Herson et al.
+  Values tagged `[read, from figure]` were read by eye and are approximate.
+  Formulas tagged `[read, from page]` were read from the typeset page.
+  Values that appear only in other figures are not recorded.
 - Unit conversions (dyne/cm² to Pa, cm to µm) are marked "converted".
 
 ---
@@ -155,16 +159,39 @@ lead white and much less important for pigments such as vine black or umber".
   110 Pa. The high yield stress of zinc white "is not preserved when zinc white
   is mixed with another pigment, even when present in minor amount".
 - Lead white mixtures: "around 4–7 Pa" whatever the cobalt blue content.
+- Fig. 6, all at 40 vol% pigment; the fraction is cobalt blue's share of the
+  pigment [read, from figure]:
 
-**Leveling estimate.** [read, reconstructed]
+| Paint | Yield stress |
+|---|---|
+| Lead white alone | about 5 Pa |
+| Lead white with 1/40, 1/8, 1/4 cobalt blue | about 4, 7, 5 Pa |
+| Cobalt blue alone | about 40 Pa |
+| Zinc white with 1/4 cobalt blue | about 47 Pa |
+| Zinc white with 1/8 cobalt blue | about 90 Pa |
+| Zinc white with 1/40 cobalt blue | about 110 Pa |
+| Zinc white alone | about 210 Pa |
+
+- On the oil's influence, citing earlier literature: "it is particularly true
+  in the case of lead white and much less important for pigments such as vine
+  black or umber". [read]
+- Pigment densities used (Table 1): zinc white 5.6, lead white 6.5, cobalt
+  blue 4.3 (g/cm³); linseed oil 0.93 g/cm³. [read]
+
+**Leveling estimate.** [read, from page]
 
 - The paper's Eq. 1 is Orchard's general expression for the decay of roughness
-  amplitude (garbled in extraction; see section 3 for the solution).
+  amplitude: `a = a₀ · exp[ −(π·γ/λ) · f(2πh/λ) · ∫(1/η) dt ]`, with λ the
+  wavelength, h the layer thickness, γ the surface tension and η the
+  viscosity. The integral over time allows a viscosity that changes with time.
 - Its Eq. 2 gives the maximum shear stress, which is the yield stress that
-  leaves a brushmark of depth d: `τ = 4π³ · σ · d · h / λ³`, with σ the
-  surface tension, h the layer thickness and λ the brushmark spacing. The
-  extracted text reads only "4 3 dh / 3"; the form above reproduces both of
-  the paper's worked examples (below) to two figures.
+  leaves a brushmark of depth d: `f = 4π³ · γ · d · h / λ³`, with γ the
+  surface tension, h the layer thickness and λ the brushmark spacing. This
+  was first rebuilt from garbled text and later confirmed on the typeset
+  page. (The tables below write it with τ and σ.)
+- On time dependence: "we neglect the viscosity time dependence of our paint:
+  it obviously exists, but can be neglected regarding the average values and
+  as a matter of comparison." [read]
 - Assumptions stated: gravity neglected; "evaporation effect is not relevant
   for oil paint"; time dependence of viscosity neglected; small amplitude
   (d ≪ λ) and thin film (h ≪ λ). The paper cites Kristiansen (1992) for the
@@ -200,7 +227,8 @@ DOI 10.1007/s11998-019-00260-z.
 
 Read: the author's manuscript dated 22 September 2019. Abstract, introduction,
 symbol list, parameter values, results passages found by keyword, and
-conclusions. The derivation of the flux regimes was not read through.
+conclusions. The derivation (manuscript pages 7 to 13) and the numerics and
+static condition (pages 17 and 18) were read later from page images.
 
 **Model.** [read]
 
@@ -214,6 +242,51 @@ conclusions. The derivation of the flux regimes was not read through.
   follows from continuity.
 - Solved by finite differences, with high-order derivatives treated implicitly,
   "allowing for large time steps".
+
+**Derivation.** [read, from page]
+
+- Stress law: `τ = ±τ₀ + K·(u_y)ⁿ` where |τ| > τ₀; rigid where |τ| ≤ τ₀. K
+  varies with resin concentration; τ₀ is held constant.
+- Boundary conditions: no slip at the substrate; shear stress at the free
+  surface equal to the surface tension gradient σ_x; pressure at the surface
+  `p ≈ −σ·h_xx`.
+- Driving term: `P′ = σ·h_xxx + σ_x·h_xx + ρg·sin θ − ρg·h_x·cos θ`.
+- Shear stress through the depth: `τ = P′·(h − y) + σ_x`. It is linear in y,
+  so a rigid "slug" can lie at the top, in the middle or at the bottom of the
+  film, or fill it.
+- The levels where τ = −τ₀ and τ = +τ₀: `Y₁ = h + (σ_x + τ₀)/P′` and
+  `Y₂ = h + (σ_x − τ₀)/P′`.
+- A table of nine cases, by where Y₁ and Y₂ fall against 0 and h, selects
+  which fluxes apply: no slug (Q = Q_f), slug on top (Q₁ + Q₂), slug in the
+  middle (Q₁ + Q₂ + Q₃), slug on the bottom (Q₃), or all slug (Q = 0).
+- Flux of the sheared layer under a slug:
+  `Q₁ = [n/(2n+1)] · (P′/K)^(1/n) · [h + (σ_x ± τ₀)/P′]^(2+1/n)`.
+  The other fluxes (Eqs. 14 to 21) are of the same kind and are not copied
+  here.
+- With no surface tension gradient (σ_x = 0) the slug is always at the top and
+  the yielded depth is `h − τ₀/|P′|`: the same yield surface as in Balmforth,
+  Ghadge & Myers 2007 and Shemilt et al. 2022 (see
+  [leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md)).
+  [arithmetic]
+- Height equation: `h_t = −Q_x − E`, with E the evaporation rate.
+- Viscosity against resin concentration c: `K = B₀·exp[c/(k_a − k_b·c)]`
+  (attributed to Patton). Surface tension is linear in c.
+- Starting shape: half a cosine wave, `h = h₀ + A·cos(πx/L)`, with zero slope
+  and zero flux at both ends.
+
+**Numerics and rest state.** [read, from page]
+
+- Finite differences in one dimension. P′ is evaluated implicitly, giving "a
+  penta-diagonal system of equations which must be solved at each time step".
+- Convergence was checked by halving the point spacing and cutting the time
+  step tenfold.
+- Where the slug lies "is not know before hand but is part of the solution
+  method".
+- The film is at rest everywhere when (nondimensional)
+  `h·|h_xxx − (ρgL²/σ₀)·h_x| < (h₀²/L²)·τ₀` holds at every point.
+- Characteristic time for the parameter set below: 4527 s. Initial amplitude
+  1.414 times the film thickness.
+- No thixotropy: the yield stress does not change with time.
 
 **Background given in the introduction.** [read]
 
@@ -245,7 +318,7 @@ considered by Overdiep". [read; conversions added]
 | Evaporation rate | 1.3 × 10⁻⁶ cm/s |
 | Yield stress, cases without evaporation | 0.0 to 0.405 dyne/cm² (0 to 0.0405 Pa, converted); nondimensional 0.0 to 0.003 |
 
-The initial amplitude is given as a multiple of the film thickness. [as extracted]
+The initial amplitude is 1.414 times the mean film thickness. [read, from page]
 
 **Findings.** [read]
 
@@ -309,7 +382,9 @@ Mechanics* 46, 121–146 (2014). DOI 10.1146/annurev-fluid-010313-141424.
 
 Read: abstract; the openings of sections 2.1 and 5; section 2.3 (thin-film
 and lubrication theories); part of section 4.2 (free-surface flows and
-slumps). Sections 3 and the rest of 4 not read.
+slumps). Sections 3.1, 3.3, 3.4 and 3.5 and all of 4.2 were read later; Fig. 4
+and Eq. 4 were viewed as page images. Sections 3.2 (in part), 3.6, 4.1, 4.3
+and 4.4 not read.
 
 - Definition: "if the material is not sufficiently stressed, it behaves like a
   solid, but once the yield stress is exceeded, the material flows like a
@@ -330,10 +405,39 @@ slumps). Sections 3 and the rest of 4 not read.
   eventually grinds to a halt. The shape of the final deposit therefore
   reflects the yield stress." [read]
 - Final shape of a shallow axisymmetric deposit on a horizontal plane:
-  `h(r) = sqrt( 2·τY·(R − r) / (ρ·g) )`, with R the maximum radius. The
-  square root was lost in extraction and is restored from the dimensions.
-  [read, reconstructed]
-- A Carbopol slump test in the paper implies a yield stress of about 50 Pa. [read]
+  `h(r) = sqrt( 2·τY·(R − r) / (ρ·g) )`, with R the maximum radius. First
+  restored from the dimensions, later confirmed on the typeset page.
+  [read, from page]
+- From the deposit's volume V: `τY = ρ·g·V² / (128·π²·R⁵)`. [as extracted]
+- A Carbopol slump test in the paper implies a yield stress of about 50 Pa,
+  against about 30 Pa from rheometry, "suggesting a problem with the shallow
+  approximation". [read]
+- Two yield stresses are defined: static, "the stress above which unyielded
+  fluid begins to flow", and dynamic, "the stress below which yielded fluid
+  stops flowing". In most materials the static one is slightly higher. [read]
+- Below the yield stress, flows are not steady: the shear rate keeps falling
+  as t^−n, with n between 0.6 and 1, over "durations as long as days". "The
+  relevant yield stress to consider in a problem may be dictated by the
+  timescale of the problem itself." [read]
+- Thixotropy "characterizes many yield-stress fluids, including muds, paints,
+  and food products". It "implies that the static yield stress increases with
+  the resting time and is potentially much higher than the dynamic yield
+  stress". Flow stops abruptly at the dynamic yield stress. [read]
+- Fig. 4, a bentonite suspension (not paint) [read, from figure]: static yield
+  stress about 50, 62 and 86 Pa after resting 100, 300 and 900 s. In a stress
+  ramp the falling branch sits at about 22–30 Pa where the rising branch is
+  at about 45–60 Pa.
+- How thixotropy is usually modeled: the parameters of a standard law depend
+  on a structure variable with its own evolution equation, "containing terms
+  representing structuration and destructuration". If the fluid keeps ageing
+  at low stress and the viscosity diverges when fully structured, "an
+  effective yield stress then emerges, even if the constitutive law is taken
+  to be purely viscous". [read]
+- Thixotropic suspensions show "a purely viscous behavior (with nonmeasurable
+  elasticity) during flow: Solid-like elastic behavior emerges only when flow
+  halts". [read]
+- Listed among open problems: "the interplay between yield stress and surface
+  tension should be studied". [read]
 - Thixotropy: "a great many" yield-stress fluids "deviate from this ideal
   rheology". A thixotropic material is one "with a microstructure that slowly
   builds up" at rest. [read]
@@ -374,7 +478,10 @@ pigments move and mix without restraint inside the fluid." [read]
   the height gradient from gravity normal to the canvas plus a custom normal
   force; a surface tension term in the gradient of the Laplacian of h; and
   in-plane gravity. Inserting it into mass conservation gives a fourth-order
-  equation for h. The formulas were garbled in extraction.
+  equation for h. As typeset [read, from page]:
+  - mean velocity: `⟨v⟩ = (h²/3µ)·[ (ρ·g_z + f_z)·∇h + γ·∇∇²h + ρ·g_xy ]`
+  - height: `∂h/∂t = (ρ/3µ)·∇·[ h³·( −(γ/ρ)·∇∇²h − (g_z + f_z/ρ)·∇h − g_xy ) ]`
+  The second follows from the first through `∂h/∂t = −∇·(h·⟨v⟩)`.
 - New term: a "custom force along the normal direction of the plane" that
   "acts as a cohesive force on the fluid (the opposite of a spread)" and
   "tends to create longer dripping patterns". It models "the hydrophobic
@@ -392,6 +499,20 @@ pigments move and mix without restraint inside the fluid." [read]
 **Numerics.** [read]
 
 - Explicit scheme on staggered grids, based on Vantzos et al. 2018.
+- Each cell's change is the sum of four fluxes across its edges. A flux across
+  an edge is the mobility there times the difference, between the two cells,
+  of the Laplacian of h (five-point stencil) and of h, plus the in-plane
+  gravity term. [read, from page]
+- Mobility between two cells of heights h₁ and h₂: the authors tried
+  `((h₁ + h₂)/2)³` and `(h₁³ + h₂³)/2`, and found the first "to generally
+  produce longer drips". Both stay nonzero when one cell is dry, so paint can
+  flow onto dry cells. Walls are made by cancelling the flux across an edge.
+  [read, from page]
+- Each step is split into passes over non-overlapping pairs of cells (a
+  "domino" pattern, after Vantzos et al.); four passes in random order are
+  used in place of eight. [read, from page]
+- Limits on each flux: the change must not take a cell below zero, and must
+  stay below `h_max − h`. [read, from page]
 - That method's regularization "introduces bias that hinders the emergence of
   dripping fingers"; this paper instead "mitigates the instabilities by
   clamping the flux".
@@ -459,10 +580,10 @@ contents by grade) did not extract; its values are not recorded.
 
 | Name | Formula | Symbols | Validity stated | Source |
 |---|---|---|---|---|
-| Yield stress that leaves a brushmark | τ = 4π³·σ·d·h / λ³ | σ surface tension; d mark depth; h layer thickness; λ mark spacing | d ≪ λ, h ≪ λ; gravity neglected; accurate when a/h < 0.2 | Salvant Plisson et al. [read, reconstructed] |
+| Yield stress that leaves a brushmark | τ = 4π³·σ·d·h / λ³ | σ surface tension; d mark depth; h layer thickness; λ mark spacing | d ≪ λ, h ≪ λ; gravity neglected; accurate when a/h < 0.2 | Salvant Plisson et al. [read, from page] |
 | Leveling relaxation time | τ = η·w / (π·γ·f̃) | η viscosity; w wavelength; γ surface tension; f̃ a function of k·h and slip | Newtonian; amplitude ≪ wavelength | Gilormini & Teyssèdre [read] |
 | Same, infinitely thick layer | τ = η·w / (π·γ) | as above | lower bound for finite thickness | Gilormini & Teyssèdre [read] |
-| Final shape of a yield-stress slump | h(r) = sqrt(2·τY·(R − r) / (ρ·g)) | τY yield stress; R final radius; ρ density; g gravity | shallow, axisymmetric, horizontal plane | Balmforth et al. [read, reconstructed] |
+| Final shape of a yield-stress slump | h(r) = sqrt(2·τY·(R − r) / (ρ·g)) | τY yield stress; R final radius; ρ density; g gravity | shallow, axisymmetric, horizontal plane | Balmforth et al. [read, from page] |
 | Capillary length | a = sqrt(γ / (ρ·g)) | γ surface tension; ρ density; g gravity | — | Herson et al. [read] |
 | Capillary number | Ca = µ·u_c / γ | µ viscosity; u_c characteristic speed | — | Herson et al. [read] |
 
@@ -489,14 +610,13 @@ contents by grade) did not extract; its values are not recorded.
 ## Not read or not recovered
 
 - Salvant Plisson et al.: supporting information (SEM images, creep tests);
-  figures 1, 2, 6 and 7; exact cells of Tables 1 and 2.
-- Weidner: the derivation sections; all figures; the published version (the
+  figures 1, 2 and 7; exact cells of Table 2.
+- Weidner: the nondimensional forms (manuscript pages 14 to 16); fluxes Q₂,
+  Q₃ and Q_f in full; all result figures; the published version (the
   manuscript was read).
 - Gilormini & Teyssèdre: sections 3 to 5 in full; the function g̃ in use.
-- Balmforth et al.: section 3 (real constitutive behavior, thixotropy in
-  detail) and most of section 4.
-- Herson et al.: supplemental derivation; validation details; equations as
-  typeset.
+- Balmforth et al.: part of section 3.2; sections 3.6, 4.1, 4.3 and 4.4.
+- Herson et al.: supplemental derivation; validation details.
 - Nuthong: Table 1 values.
 - Still not obtained: Orchard 1962; Overdiep 1986; Eley's review; Kristiansen
   1992; Seeler et al. 2017; You et al. 2013.
