@@ -87,8 +87,9 @@ fn add_tooth(paper: &Surface, heights: &mut [f32], columns: usize, cell: f64, se
         .enumerate()
         .map(|(index, size)| {
             let high = paper.tooth * (size / whole).sqrt() / DEVIATION;
-            // Turned, so that the layers' grids do not line up.
-            let (sin, cos) = (1.1 * (index as f64 + 0.4)).sin_cos();
+            // Turned, so that the layers' grids line up neither with each other nor with
+            // the cells.
+            let (sin, cos) = (0.35 + 0.5 * index as f64).sin_cos();
             (mix(seed, index as i64), sin / size, cos / size, high)
         })
         .collect();

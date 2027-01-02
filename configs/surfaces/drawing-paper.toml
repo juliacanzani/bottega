@@ -2,11 +2,15 @@
 # micrometers of roughness (Kim and others, 2021). No figure was found for artists'
 # papers, so the tooth here is by eye.
 color = "#f4f1e8"
-tooth = 7.0e-6
-grain = 7.0e-4
+tooth = 1.0e-5
+grain = 4.0e-4
 # How deep a pressure dents it for good, in meters for each pascal, and the pressure at
 # which half of the squeeze stays. The first is by eye, against the 21 to 32
 # micrometers measured under ballpoints. The second is the 6 MPa at which one model of
 # paperboard starts to give for good.
 gives = 0.6e-12
 yields = 6.0e6
+# How far it springs back: 13 to 22% of the thickness of handsheets, with a stiffness of
+# 4 to 5 MPa (Kananen and others, 2001). The sheet is taken to be 0.2 mm thick, by eye.
+springs = 3.5e-5
+stiff = 4.5e6

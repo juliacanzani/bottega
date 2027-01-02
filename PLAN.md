@@ -950,9 +950,12 @@ named:
 
 **As built in `crates/engine/src/graphite.rs`** (`examples/pencils.svg` shows every grade):
 
-- The point comes down on the surface until it touches the share of it that was measured for that grade
-  and force, the highest tooth first. Only those places take graphite. Contact adds up within a pass,
-  and one pass lands on another by chance.
+- The point presses into the paper until the paper pushes back with the whole force. Paper springs by a
+  law that was measured (Kananen and others), about 20 µm under a firm point, and stays dented by part of
+  that. Each spot takes lead by how hard it is pressed, and all of them together take the share measured
+  for that grade and force. So a light touch skims the tops of the tooth, and a firm one reaches most of
+  the line. Contact adds up within a pass, and one pass lands on another by chance.
+- The thickness of the sheet, 0.2 mm, and its tooth, bumps of 0.4 mm about 10 µm high, are by eye.
 - The grooves follow from the force over the area of the point. Hard leads dig deeper because their
   points stay narrow. The widths of the points and how far paper gives are by eye; the deepest groove
   comes to about what ballpoints leave.
