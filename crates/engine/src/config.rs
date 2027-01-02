@@ -212,6 +212,18 @@ pub struct ConfigError {
     pub problem: String,
 }
 
+/// How a mixture takes in and scatters light, per meter.
+pub struct Film(Optics);
+
+impl Film {
+    /// Linear color of a layer, its thickness in meters, over a backing.
+    pub fn over(&self, thickness: f32, backing: Band) -> Band {
+        let mut layer = Optics::default();
+        layer.add(&self.0, thickness);
+        layer.over(backing)
+    }
+}
+
 impl Library {
     /// Color in sRGB of a thick layer of a mixture, given pigments and their
     /// parts. Pigments the library does not hold are left out.
@@ -229,15 +241,21 @@ impl Library {
         thickness: f64,
         backing: [u8; 3],
     ) -> [u8; 3] {
+        let backing = backing.map(|v| srgb_to_linear(f32::from(v) / 255.0));
+        to_bytes(self.film(pigments).over(thickness as f32, backing))
+    }
+
+    /// A mixture, given pigments and their parts, ready to be laid at any thickness.
+    /// Pigments the library does not hold are left out.
+    pub fn film(&self, pigments: &[(String, f64)]) -> Film {
         let parts: f64 = pigments.iter().map(|(_, parts)| parts).sum();
         let mut mixture = Optics::default();
         for (name, part) in pigments {
             if let Some(pigment) = self.pigments.get(name) {
-                mixture.add(&pigment.optics(), (part / parts * thickness) as f32);
+                mixture.add(&pigment.optics(), (part / parts) as f32);
             }
         }
-        let backing = backing.map(|v| srgb_to_linear(f32::from(v) / 255.0));
-        to_bytes(mixture.over(backing))
+        Film(mixture)
     }
 
     /// Reads one config and adds it under `name`.

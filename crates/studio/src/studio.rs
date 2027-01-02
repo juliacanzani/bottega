@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use bottega_engine::{
     Brushes, Library, PerformError, Performance, Picture, RenderError, Renderer, STANDARD_LIGHT,
-    to_bytes,
+    Shares, to_bytes,
 };
 use bottega_score::{
     Cleaning, Header, Mark, append, append_cleaning, check_append_only, new_file, parse,
@@ -150,8 +150,8 @@ pub struct Try {
 /// A painting with a passage at its end, and how things would then stand.
 struct Draft {
     text: String,
-    /// The passage's own marks, each with the color it will really have.
-    marks: Vec<(Mark, [u8; 3])>,
+    /// The passage's own marks, each with the paint it is really made with.
+    marks: Vec<(Mark, Shares)>,
     mixes: Mixes,
     brushes: Brushes,
     /// A line for each group that starts in plainly another color than mixed.
@@ -290,8 +290,8 @@ impl Studio {
         )?;
         let caption = format!(
             "Flat preview: the canvas as it is now, without light or relief, with the draft on \
-             top. Edges are where the draft's paint will land; its relief, thinning paint and \
-             paint picked up by a brush are not shown. A soft brush blurs what \
+             top. Edges are where the draft's paint will land; thin paint and glazes show what lies \
+             beneath. Its relief, and paint picked up by a brush, are not shown. A soft brush blurs what \
              is still wet, about as much as it will blend. Other strokes without paint are \
              see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
              again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
@@ -554,7 +554,8 @@ impl Studio {
         let mut marks = passage.marks(header, library, &mixes, kit, self.clock)?;
         let mut brushes = self.performance.brushes().clone();
         let only: Vec<_> = marks.iter().map(|(mark, _)| mark.clone()).collect();
-        let colors = kit::tinted(&mut brushes, &only, &[], library, header.cell);
+        let paints = kit::tinted(&mut brushes, &only, &[], library, header.cell);
+        let colors: Vec<_> = paints.iter().map(|p| kit::color(p, library)).collect();
 
         let mut tints = String::new();
         let mut first = 0;
@@ -578,10 +579,7 @@ impl Studio {
         }
         Ok(Draft {
             text: append(&self.text, &marks),
-            marks: marks
-                .into_iter()
-                .map(|(mark, preview)| (mark, preview.color))
-                .collect(),
+            marks: only.into_iter().zip(paints).collect(),
             mixes,
             brushes,
             tints,
