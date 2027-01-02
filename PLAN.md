@@ -906,8 +906,8 @@ both sets side by side.
 
 ### 6. Graphite, then watercolor
 
-Not built. Starts once the score can be performed by more than one engine (pull request 50), since
-neither shares much physics with oil. What follows is a proposal, and the questions it raises are 36
+Under way. Both are materials in the same engine as oil, on the same surface (D34, D36, D114), so a
+pencil drawing can lie beneath paint. What follows is a proposal, and the questions it raises are 36
 to 39 below.
 
 **Graphite first,** because nothing in it flows, soaks or dries. What the sources give, from

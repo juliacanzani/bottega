@@ -7,7 +7,7 @@ use std::f64::consts::{PI, TAU};
 
 use anyhow::{Result, bail};
 use bottega_engine::{Library, VERSION, track_width};
-use bottega_score::{BezPath, Header, Mark, Pressure, Preview, append, new_file};
+use bottega_score::{BezPath, Header, MATERIAL, Mark, Pressure, Preview, append, new_file};
 use bottega_studio::{Random, hash};
 use kurbo::{Point, Vec2};
 
@@ -207,6 +207,7 @@ pub fn painting(style: Style, changes: &Changes, library: &Library) -> Result<St
     let (width, height, cell) = CANVAS;
     let header = Header {
         engine: VERSION.to_owned(),
+        performer: MATERIAL.to_owned(),
         support,
         medium: medium.to_owned(),
         seed: plan.seed,

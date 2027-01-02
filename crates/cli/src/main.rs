@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
-use bottega_engine::{Kind, Library, Renderer, STANDARD_LIGHT, VERSION, perform};
-use bottega_score::{Header, check_append_only, parse};
-use bottega_studio::{Kit, Region, Studio, look, png, serve};
+use bottega_engine::{Kind, Library, STANDARD_LIGHT, VERSION, grid};
+use bottega_score::{Header, MATERIAL, check_append_only, parse};
+use bottega_studio::{Kit, Region, Studio, View, light, performer, play, png, serve};
 use clap::{Parser, Subcommand};
 
 /// A local studio where AI agents paint with simulated physical media.
@@ -282,6 +282,7 @@ fn studio(
     let (width, height, cell) = CANVAS;
     let header = Header {
         engine: VERSION.to_owned(),
+        performer: MATERIAL.to_owned(),
         support: config.default_surface.clone(),
         medium,
         seed,
@@ -319,7 +320,7 @@ fn region(text: &str) -> Result<Region, String> {
 fn render(
     file: &Path,
     out: &Path,
-    light: &str,
+    under: &str,
     region: Option<Region>,
     longest: Option<u32>,
     configs: &Path,
@@ -335,26 +336,26 @@ fn render(
         );
     }
     let library = library(configs)?;
-    let Some(light) = library.lights.get(light) else {
-        bail!("there is no light named {light}");
-    };
-
-    let started = Instant::now();
-    let canvas = perform(&painting, &library)?;
-    let performed = started.elapsed();
-
-    let medium = &library.media[&header.medium];
     let area = region
         .map(|region| {
             region
-                .area(&canvas)
+                .area(grid(header)?, header.cell)
                 .context("the region lies off the canvas")
         })
         .transpose()?;
-    let renderer = pollster::block_on(Renderer::new())?;
-    let ready = Instant::now();
-    let picture = look(&renderer, &canvas, medium, light, area, longest)?;
-    let lit = ready.elapsed();
+    let mut performer = performer(header, &library)?;
+    light(&*performer, under).map_err(anyhow::Error::msg)?;
+
+    let started = Instant::now();
+    play(&mut *performer, &painting)?;
+    let performed = started.elapsed();
+    let view = View {
+        light: under,
+        area,
+        longest,
+    };
+    let picture = performer.look(&view).map_err(anyhow::Error::msg)?;
+    let lit = started.elapsed() - performed;
     make_folder(out)
         .and_then(|()| fs::write(out, png(&picture)))
         .with_context(|| format!("cannot write {}", out.display()))?;
@@ -367,7 +368,7 @@ fn render(
         painting.marks.len(),
         performed.as_secs_f64() * 1e3,
         lit.as_secs_f64() * 1e3,
-        renderer.device_name,
+        performer.device(),
         started.elapsed().as_secs_f64() * 1e3,
     );
     Ok(())

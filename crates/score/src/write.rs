@@ -3,7 +3,7 @@ use std::fmt::Write;
 use kurbo::{BezPath, PathEl, Point};
 
 use crate::append::END;
-use crate::{Cleaning, Header, Mark, NAMESPACE};
+use crate::{Cleaning, Header, MATERIAL, Mark, NAMESPACE};
 
 /// How a mark looks in the flat preview.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -25,10 +25,14 @@ pub fn new_file(header: &Header, ground: [u8; 3]) -> String {
     let Header { width, height, .. } = header;
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:b=\"{NAMESPACE}\" \
-         viewBox=\"0 0 {width} {height}\"\n  b:engine=\"{}\" b:support=\"{}\" b:medium=\"{}\" \
+         viewBox=\"0 0 {width} {height}\"\n  b:engine=\"{}\"{} b:support=\"{}\" b:medium=\"{}\" \
          b:seed=\"{}\" b:constraints=\"{}\" b:cell=\"{}\">\n  \
          <rect width=\"{width}\" height=\"{height}\" fill=\"{}\"/>\n{END}\n",
         escape(&header.engine),
+        match &*header.performer {
+            MATERIAL => String::new(),
+            name => format!(" b:performer=\"{}\"", escape(name)),
+        },
         escape(&header.support),
         escape(&header.medium),
         header.seed,

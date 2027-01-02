@@ -81,6 +81,18 @@ fn a_light_changes_the_picture_and_not_the_painting() {
 }
 
 #[test]
+fn a_performer_that_does_not_exist_is_refused() {
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("odd.svg");
+    let text = fs::read_to_string(repository().join("examples/one-stroke.svg")).unwrap();
+    let odd = text.replace("b:support", "b:performer=\"theremin\" b:support");
+    fs::write(&file, odd).unwrap();
+    let refused = bottega(&["render", file.to_str().unwrap()]);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("no performer named theremin"));
+}
+
+#[test]
 fn flow_paintings_come_out_as_they_were_kept() {
     let folder = tempfile::tempdir().unwrap();
     // All but the header, which names the engine version.

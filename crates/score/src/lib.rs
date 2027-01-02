@@ -13,6 +13,9 @@ pub use kurbo::BezPath;
 pub use parse::parse;
 pub use write::{Preview, SEE_THROUGH, append, append_cleaning, new_file};
 
+/// Performs the files that do not name a performer: paint and other physical media.
+pub const MATERIAL: &str = "material";
+
 /// Namespace of every attribute the engine reads.
 pub const NAMESPACE: &str = "urn:bottega:painting:1";
 
@@ -26,11 +29,34 @@ pub struct Painting {
     pub cleanings: Vec<Cleaning>,
 }
 
+impl Painting {
+    /// What to perform, in order.
+    pub fn steps(&self) -> impl Iterator<Item = Step<'_>> {
+        let mut cleanings = self.cleanings.iter().peekable();
+        // Cleanings after the last mark come past its end.
+        (0..=self.marks.len()).flat_map(move |index| {
+            let before = std::iter::from_fn(|| cleanings.next_if(|c| c.after <= index));
+            let mut steps: Vec<_> = before.map(Step::Clean).collect();
+            steps.extend(self.marks.get(index).map(Step::Mark));
+            steps
+        })
+    }
+}
+
+/// One thing a painting has done to it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Step<'a> {
+    Mark(&'a Mark),
+    Clean(&'a Cleaning),
+}
+
 /// What is needed to perform the painting, apart from the marks.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Header {
     /// Version of the engine the painting was made with.
     pub engine: String,
+    /// What performs its marks. Media and surfaces are looked up among its own.
+    pub performer: String,
     pub support: String,
     pub medium: String,
     pub seed: u64,
