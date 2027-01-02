@@ -259,9 +259,18 @@ fn perform_mark(
         .control_box()
         .inflate(farthest(tool, mark), farthest(tool, mark));
     canvas.measure_relief(bounds, RELIEF_REACH);
-    for touch in touches(route, mark, tool, canvas.cell) {
+    let touches = touches(route, mark, tool, canvas.cell);
+    let along = |touch: Option<&Touch>| {
+        touch.map_or(0.0, |touch| {
+            Outline::new(tool, touch.pressure, &touch.hold).along
+        })
+    };
+    let caps = [along(touches.first()), along(touches.last())];
+    let last = touches.len().saturating_sub(1);
+    for (index, touch) in touches.into_iter().enumerate() {
         let (at, heading) = route.at(touch.traveled);
         let outline = Outline::new(tool, touch.pressure, &touch.hold);
+        let step = touch.distance.min(route.length - touch.traveled);
         let pose = Pose {
             at,
             heading,
@@ -269,8 +278,11 @@ fn perform_mark(
             hold: touch.hold,
             traveled: touch.traveled,
             remaining: route.length - touch.traveled,
-            step: touch.distance,
+            step,
+            way: [touch.traveled, touch.traveled + step].map(|at| route.smoothly(at, EVENED)),
+            short: (1.0 - route.length / (2.0 * outline.along)).max(0.0),
             drags: route.length > 0.0,
+            ends: [index == 0, index == last],
         };
         press(tool, bundles, &pose, canvas.cell, seed, &mut footprint);
         // This touch's part of what a whole pass over the spot does.
@@ -295,6 +307,14 @@ fn perform_mark(
             pushes: part_of(tool.pushes),
             rides: rides(tool, touch.pressure),
             holds: holds(tool, touch.pressure, outline.narrowest()),
+            squeezes: if mark.load > 0.0 {
+                (1.0 - tool.edge) * (touch.distance / (2.0 * outline.along)).min(1.0)
+            } else {
+                0.0
+            },
+            caps: [-caps[0]..0.0, route.length..route.length + caps[1]],
+            last: index == last,
+            rounds: pose.short * 2.0 * outline.along / (route.length + 2.0 * outline.along),
             cuts: 1.0 - (-part_of(CUT)).exp(),
             half_width: outline.across,
             // A contact that fades out has no side to heap paint against.
@@ -471,6 +491,10 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
     touches
 }
 
+/// Distance to either side over which the way a path goes is evened out, in meters, so that
+/// its straight pieces do not show in the ridges beside it.
+const EVENED: f64 = 0.0015;
+
 /// A path as straight pieces, measured by distance along it.
 pub(crate) struct Route {
     /// Each point, with its distance from the start.
@@ -500,6 +524,22 @@ impl Route {
         });
         let length = points.last().map_or(0.0, |p| p.0);
         Self { points, length }
+    }
+
+    /// Position at a distance along the path, and the direction it takes on the whole from
+    /// `around` before it to as far after.
+    fn smoothly(&self, distance: f64, around: f64) -> (Point, Vec2) {
+        let (at, heading) = self.at(distance);
+        let [before, after] = [distance - around, distance + around]
+            .map(|distance| self.at(distance.clamp(0.0, self.length)).0);
+        let way = after - before;
+        // One that turns right back has none.
+        let way = if way.hypot() > 0.1 * around {
+            way.normalize()
+        } else {
+            heading
+        };
+        (at, way)
     }
 
     /// Position and direction at a distance along the path.
