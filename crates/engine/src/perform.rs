@@ -8,11 +8,8 @@ use kurbo::{PathEl, Point, Vec2};
 use crate::brush::{Brushes, Paint, full_load};
 use crate::bundle::{Bundles, identity, taken_up};
 use crate::canvas::Canvas;
-use crate::config::{Library, Tool};
-use crate::contact::{
-    Footprint, LANES, Pose, SECTIONS, contact_length, farthest, half_length, press, spread,
-    track_width,
-};
+use crate::config::{Library, Shape, Tool};
+use crate::contact::{Footprint, Hold, LANES, Outline, Pose, SECTIONS, farthest, press};
 use crate::force::{Load, Press, Scratch, exchange};
 use crate::level::level;
 use crate::noise::mix;
@@ -49,6 +46,10 @@ pub enum PerformError {
     Unknown { kind: &'static str, name: String },
     #[error("{0} is a pencil and takes no paint")]
     Loaded(String),
+    #[error("{0} cannot lean yet; leave out tilt and lean")]
+    Upright(String),
+    #[error("{0} is round and has no edge to hold at an angle; leave out angle")]
+    Edgeless(String),
     #[error("the canvas would need {0:.0} million cells; use a larger cell")]
     TooLarge(f64),
 }
@@ -105,12 +106,21 @@ impl<'a> Performance<'a> {
             if !mark.pigments.is_empty() {
                 return Err(PerformError::Loaded(mark.tool.clone()));
             }
+            if mark.lean.is_some() {
+                return Err(PerformError::Upright(mark.tool.clone()));
+            }
+            if mark.angle.is_some() {
+                return Err(PerformError::Edgeless(mark.tool.clone()));
+            }
             self.marks += 1;
             let seed = mix(self.seed, i64::from(self.marks));
             self.canvas.draw(mark, pencil, seed);
             return Ok(());
         }
         let tool = find(&self.library.tools, "tool", &mark.tool)?;
+        if mark.angle.is_some() && tool.shape == Shape::Round {
+            return Err(PerformError::Edgeless(mark.tool.clone()));
+        }
         for (name, _) in &mark.pigments {
             find(&self.library.pigments, "pigment", name)?;
         }
@@ -241,14 +251,16 @@ fn perform_mark(
     let bounds = mark
         .path
         .control_box()
-        .inflate(farthest(tool), farthest(tool));
+        .inflate(farthest(tool, mark), farthest(tool, mark));
     canvas.measure_relief(bounds, RELIEF_REACH);
     for touch in touches(route, mark, tool, canvas.cell) {
         let (at, heading) = route.at(touch.traveled);
+        let outline = Outline::new(tool, touch.pressure, &touch.hold);
         let pose = Pose {
             at,
             heading,
             pressure: touch.pressure,
+            hold: touch.hold,
             traveled: touch.traveled,
             remaining: route.length - touch.traveled,
             step: touch.distance,
@@ -258,7 +270,7 @@ fn perform_mark(
         // This touch's part of what a whole pass over the spot does.
         let part_of = |whole: f64| {
             if mark.blends {
-                whole * touch.pressure * touch.distance / contact_length(tool, touch.pressure)
+                whole * touch.pressure * touch.distance / (2.0 * outline.along)
             } else {
                 0.0
             }
@@ -276,9 +288,9 @@ fn perform_mark(
             drags: route.length > 0.0,
             pushes: part_of(tool.pushes),
             rides: rides(tool, touch.pressure),
-            holds: holds(tool, touch.pressure),
+            holds: holds(tool, touch.pressure, outline.narrowest()),
             cuts: 1.0 - (-part_of(CUT)).exp(),
-            half_width: 0.5 * track_width(tool, touch.pressure),
+            half_width: outline.across,
             // A contact that fades out has no side to heap paint against.
             spills: (1.0 - tool.edge) * SPILLS,
         };
@@ -318,10 +330,10 @@ fn bears(tool: &Tool) -> f64 {
 /// A paste between two discs comes to rest when 2 × yield stress × radius / (3 × mean
 /// pressure) is left between them: the pull at each face holds the pressure, which falls
 /// evenly from the middle to the rim.
-fn holds(tool: &Tool, pressure: f64) -> f64 {
+fn holds(tool: &Tool, pressure: f64, radius: f64) -> f64 {
     let hair = 0.25 * PI * tool.hair_width * tool.hair_width;
     let mean = PACKED * bears(tool) * pressure / hair;
-    2.0 * half_length(tool, pressure) / (3.0 * mean)
+    2.0 * radius / (3.0 * mean)
 }
 
 /// Share of its load that a tool still holds after a mark, near enough: how the
@@ -336,7 +348,8 @@ pub fn laid_along(mark: &Mark, tool: &Tool, cell: f64) -> Vec<(f64, f64)> {
     let route = Route::new(mark, cell);
     let mut laid = Vec::new();
     empty(mark, tool, &route, cell, |touch, given| {
-        let covered = track_width(tool, touch.pressure) * touch.distance;
+        let across = Outline::new(tool, touch.pressure, &touch.hold).across;
+        let covered = 2.0 * across * touch.distance;
         let position = if route.length > 0.0 {
             touch.traveled / route.length
         } else {
@@ -376,6 +389,7 @@ struct Touch {
     /// Distance from the start of the mark, in meters.
     traveled: f64,
     pressure: f64,
+    hold: Hold,
     /// How far the tool drags before the next press, in meters. A dab counts as
     /// far as its contact is long.
     distance: f64,
@@ -389,44 +403,54 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
     // How much a tool gives up over a distance. Adds up along a stroke, where
     // the shares it gives up do not.
     let yielded =
-        |pressure: f64, distance: f64| distance * spread(tool, pressure) / tool.release_length;
+        |across: f64, distance: f64| distance * (across / (0.5 * tool.width)) / tool.release_length;
     let mut touches = Vec::new();
-    // Distance along the mark, pressure, and distance dragged.
-    let mut contact: Vec<(f64, f64, f64)> = Vec::new();
+    // Distance along the mark, pressure, how the tool is held, and distance dragged.
+    let mut contact: Vec<(f64, f64, (Hold, Outline), f64)> = Vec::new();
     let mut next = Some(0.0);
     while let Some(traveled) = next {
         let position = if length > 0.0 { traveled / length } else { 0.0 };
         let pressure = mark.pressure.at(position);
-        let step = (PRESS_SPACING * half_length(tool, pressure)).max(cell);
+        let hold = Hold::at(mark, position, route.at(traveled).1);
+        let outline = Outline::new(tool, pressure, &hold);
+        let step = (PRESS_SPACING * outline.along).max(cell);
         next = Some(traveled + step).filter(|&further| further < length);
         if pressure > 0.0 {
             let distance = if length > 0.0 {
                 step.min(length - traveled)
             } else {
-                contact_length(tool, pressure)
+                2.0 * outline.along
             };
-            contact.push((traveled, pressure, distance));
+            contact.push((traveled, pressure, (hold, outline), distance));
         }
         if pressure > 0.0 && next.is_some() {
             continue;
         }
         // The tool has lifted. Touching down gives up paint before any travel,
         // so a contact gives up at least what a dab as firm would.
-        let total: f64 = contact.iter().map(|press| yielded(press.1, press.2)).sum();
+        let total: f64 = contact
+            .iter()
+            .map(|(_, _, (_, outline), distance)| yielded(outline.across, *distance))
+            .sum();
         let dab = contact
             .iter()
-            .map(|press| yielded(press.1, contact_length(tool, press.1)))
+            .map(|(_, _, (_, outline), _)| yielded(outline.across, 2.0 * outline.along))
             .fold(0.0, f64::max);
         let more = if total < dab { dab / total } else { 1.0 };
-        touches.extend(contact.drain(..).map(|(traveled, pressure, distance)| {
-            let distance = distance * more;
-            Touch {
-                traveled,
-                pressure,
-                distance,
-                yielded: yielded(pressure, distance),
-            }
-        }));
+        touches.extend(
+            contact
+                .drain(..)
+                .map(|(traveled, pressure, (hold, outline), distance)| {
+                    let distance = distance * more;
+                    Touch {
+                        traveled,
+                        pressure,
+                        hold,
+                        distance,
+                        yielded: yielded(outline.across, distance),
+                    }
+                }),
+        );
     }
     touches
 }

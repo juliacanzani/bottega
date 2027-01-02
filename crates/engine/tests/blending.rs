@@ -1,7 +1,7 @@
 //! Wet paint under the brush: what it lifts, carries and lays down again.
 
 use bottega_engine::{Canvas, Kind, Library, Performance, perform};
-use bottega_score::{Painting, parse};
+use bottega_score::{Angle, Lean, Painting, parse};
 
 const DAY: f64 = 86400.0;
 const DOWN: &str = "M 0.03 0.006 v 0.028";
@@ -191,7 +191,12 @@ fn no_paint_is_made_or_lost() {
         ("M 0.02 0.016 h 0", "", 0.0, 1, 0.0),
         ("M 0.04 0.016 h 0", "titanium-white 1", 2e-7, 3, 0.0),
     ];
-    let painting = painting("round-hog", 2e-4, &strokes);
+    let mut painting = painting("round-hog", 2e-4, &strokes);
+    // Some of them with the brush on its side.
+    for mark in painting.marks.iter_mut().skip(2).step_by(2) {
+        let way = Angle::new(vec![(0.0, 60.0)]).unwrap();
+        mark.lean = Lean::new(vec![(0.0, 70.0)], way);
+    }
     let library = library();
     let mut performance = Performance::new(&painting.header, &library).unwrap();
     for mark in &painting.marks {

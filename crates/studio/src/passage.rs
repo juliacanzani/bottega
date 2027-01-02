@@ -420,6 +420,8 @@ impl Group {
                     load: self.load / 1e9,
                     pressure,
                     blends,
+                    lean: None,
+                    angle: None,
                     ruled: false,
                     start,
                 };
@@ -485,6 +487,8 @@ impl Group {
                     load: 0.0,
                     pressure,
                     blends: false,
+                    lean: None,
+                    angle: None,
                     ruled: self.ruled,
                     start,
                 };

@@ -770,18 +770,28 @@ follows from the brush, the seed and the order of the marks, so a painting repla
 
 | Attribute | Meaning | Without it |
 |---|---|---|
-| `b:angle` | Angle of a flat to its path, in degrees, as stops like `b:pressure`. 0 is across the path, 90 is edge-on. | 0, as now (D65) |
-| `b:tilt` | Lean of the handle along the path, in degrees, as stops. Above 0 pulls, below 0 pushes. | 0, upright |
+| `b:angle` | The way the edge of a flat lies on the canvas, in degrees, as stops like `b:pressure` (D120). | Across the path (D65) |
+| `b:tilt` and `b:lean` | How far the handle leans from upright, and which way on the canvas, in degrees, as stops. Leaning the way it goes pulls, and against it pushes (D119). | Upright |
 
-Leaning sideways onto the corner of a flat would be a third one. It waits until a
-painter needs it. Older files have none of these and can still be performed.
+The way it leans is measured from the canvas, since a hand keeps its lean while it hatches back and forth or
+goes around a curve. Older files have none of these and can still be performed.
 
 **What is on a tool** is today a record of paint alone. It becomes the tool's
 condition: what is on it, and its shape. A brush's shape does not change during a run.
 The point of a pencil will, and sharpening then fits beside cleaning.
 
 These two come next, ahead of raised edges and the rest of setting (Julia). Pencils need a lean too, to
-shade with the side of the lead, so its direction is settled for both at once.
+shade with the side of the lead, so the file has them for both, and the engine refuses a leaning pencil until pencils can do it.
+
+**How a held brush touches,** built in `contact.rs`. The contact is an ellipse, or a rectangle for a flat, which
+may be turned against the path. Its bundles share its width across the path, and it gives up paint by that width.
+
+- Leaning lays the hairs on their side: up to 0.35 of their length each way, and no more than 1.5 times the
+  brush's width, by the square of the sine of the tilt. Across that a round narrows to 0.7.
+- A flat leaned toward its face gets a longer contact, and leaned along its edge stands on a corner, at 0.35 of its width.
+- Trailing hairs run up to half smoother and pushed ones up to half rougher.
+- **By eye:** all of these numbers. No measurement of a leaning brush was found.
+- **Left:** hairs on their side should skim the tops of the weave and ridges more than they do. That is step 5 below.
 
 **Order.** Pickup goes before flow, as the table above already has it, and before the
 contact step too. Every painter of the trial asked for blending, a prototype shows
@@ -793,7 +803,7 @@ across the brush. Each is a pull request with pictures for Julia first:
    dries by the clock. Paint left on the brush stays there for its next mark. An
    empty brush can blend, and gets dirty from what it lifts (D84).
 3. Bundles: uneven strips with their own reach, contact and paint, and rotation.
-4. `b:angle` and `b:tilt`, with the painter's instructions for them.
+4. `b:angle`, `b:tilt` and `b:lean`: the engine performs them. The studio and the painter's instructions come next.
 5. Bend that lags on lifting, and light strokes that skim the tops of ridges.
 
 Generated strokes (D80) come after step 3. Flow, the rest of setting, and gloss follow.
@@ -1100,9 +1110,7 @@ keeps its number and points at its decision.
 31. **May painters stroke with an empty brush, to blend?** Answered: D84.
 32. **Does a brush have the same hairs in every painting?** Answered: D85.
 33. **Do bundles come before generated strokes?** Answered: D86.
-34. **Is the angle of a flat measured from its path or from the canvas?** From the
-    canvas gives the thick and thin of a broad pen on a curve. Default: from the path,
-    which is how it works now.
+34. **Is the angle of a flat measured from its path or from the canvas?** Answered: D120.
 35. **How stiff is each paint from the tube?** Only ultramarine has a measured value near
     tube strength. Default: the guesses in `configs/pigments`, white stiffest and
     ultramarine softest.

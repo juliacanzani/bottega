@@ -36,6 +36,9 @@ a line of no length: `M 0.03 0.02 h 0`.
 | `b:load` | Volume of paint on the tool at contact, in cubic meters. `1e-7` is 0.1 ml. `0` if it was not loaded, and is used with what is on it. |
 | `b:blends` | Only with constraints off, where nothing dries: `on` if the mark lifts paint from beneath as if it were wet. Without it the mark covers. |
 | `b:pressure` | Position along the path and pressure, both 0 to 1: `0 0.5, 0.2 1, 1 0.2`. Straight between stops, flat outside them. |
+| `b:tilt` | Optional, with `b:lean`: how far the handle leans from upright, as stops like those of `b:pressure`, in degrees from 0 to 80. Without the two it stands upright. The more it leans, the longer the contact the way it leans, and the narrower across that. Pencils cannot lean yet, and a mark that asks for it is refused (D119). |
+| `b:lean` | Which way the handle leans, and not its tip, as stops in degrees on the canvas: 0 to the right, 90 down, as SVG turns. It does not follow the path, as a hand does not. It may go past a full turn, so that `0 350, 1 370` is a short one. |
+| `b:angle` | Optional, for flat brushes: the way the edge lies, as stops in degrees on the canvas. 0 is level and 90 upright. Held still, a flat goes thick and thin along a curve. Without it the edge stays across the path (D120). |
 | `b:ruled` | Optional: `on` if the hand follows a ruler. Without it a pencil line wanders a little (D116). It changes nothing for a brush. |
 | `b:start` | When the mark starts on the paint clock, in seconds (D39) |
 
