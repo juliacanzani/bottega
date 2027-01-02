@@ -6,8 +6,8 @@
 //! push along ahead of them.
 
 use crate::bundle::Bundles;
-use crate::canvas::{Canvas, Opens};
-use crate::contact::{Cell, Footprint, LANES, SECTIONS, around};
+use crate::canvas::{Canvas, Opens, Rows};
+use crate::contact::{Cell, Footprint, LANES, SECTIONS, around, each};
 use crate::noise::{ease, smooth};
 
 /// Most that a valley raises a cell's share of the paint, and a ridge lowers
@@ -90,20 +90,44 @@ pub struct Press {
 /// memory.
 #[derive(Default)]
 pub struct Scratch {
-    /// Each cell's share on a level canvas.
-    evens: Vec<f64>,
-    shares: Vec<f64>,
-    /// How high each cell on the canvas stands, in meters.
-    heights: Vec<Option<f64>>,
-    /// Each cell's share of what the hairs carry.
-    fills: Vec<f64>,
+    /// What each cell gets, strip by strip.
+    parts: Vec<Vec<Part>>,
     /// What the hairs let go of over a cell of whole share, in meters of each
     /// pigment, in the order of the paint they lifted.
     given: Vec<f32>,
-    /// What the hairs cut from one cell, by pigment, in meters.
-    cut: Vec<(usize, f32)>,
     /// What spills at either side, by pigment, in cubic meters.
     spilled: Vec<f64>,
+}
+
+/// What a cell gets of the paint.
+struct Part {
+    /// Its share on a level canvas.
+    even: f64,
+    /// Its share on this one, more in valleys and less on ridges.
+    share: f64,
+    /// Its share of what the hairs carry.
+    fill: f64,
+    /// How high it stands, in meters, if it is on the canvas.
+    height: Option<f64>,
+}
+
+fn add(all: &mut [f64], more: &[f64]) {
+    all.iter_mut()
+        .zip(more)
+        .for_each(|(all, more)| *all += more);
+}
+
+/// The canvas beneath each strip of the contact.
+fn beneath<'a>(canvas: &'a mut Canvas, footprint: &Footprint) -> Vec<Rows<'a>> {
+    let mut rest = canvas.whole();
+    let mut rows = Vec::with_capacity(footprint.strips.len());
+    for next in footprint.strips.iter().skip(1) {
+        let (above, below) = rest.split(next.from);
+        rows.push(above);
+        rest = below;
+    }
+    rows.push(rest);
+    rows
 }
 
 /// What a cell's height makes of its share of the paint, by how many times the paint
@@ -167,29 +191,14 @@ pub fn exchange(
     bundles: &Bundles,
     footprint: &Footprint,
     Scratch {
-        evens,
-        shares,
-        heights,
-        fills,
+        parts,
         given,
-        cut,
         spilled,
     }: &mut Scratch,
 ) {
     if footprint.total <= 0.0 {
         return;
     }
-    let (columns, rows) = (canvas.columns as i64, canvas.rows as i64);
-    let on_canvas = |x: i64, y: i64| {
-        (x >= 0 && y >= 0 && x < columns && y < rows).then(|| (y * columns + x) as usize)
-    };
-    // Each cell's share, more in valleys and less on ridges.
-    let mut lanes = [0.0_f64; LANES];
-    shares.clear();
-    evens.clear();
-    // The plane they press on: the mean height beneath them.
-    heights.clear();
-    let (mut piled, mut touched) = (0.0, 0.0);
     // Hairs short of paint skip the valleys, as those that barely touch do. A
     // tool without paint of its own only blends.
     let loaded = load.volume.iter().sum::<f64>() > 0.0;
@@ -208,20 +217,29 @@ pub fn exchange(
             1.0
         }
     });
-    shares.extend(footprint.cells.iter().map(|cell| {
-        let Some(index) = on_canvas(cell.column, cell.row) else {
-            lanes[cell.bundle] += cell.share * cell.touch;
-            evens.push(cell.share * cell.touch);
-            heights.push(None);
-            return cell.share * cell.touch;
-        };
-        {
-            canvas.open(index, mark, press.now, opens);
-            let standing = f64::from(canvas.standing(index));
-            let height = f64::from(canvas.around(index)) + standing;
-            heights.push(Some(height));
-            piled += cell.share * cell.touch * height;
-            touched += cell.share * cell.touch;
+    parts.resize_with(footprint.strips.len(), Vec::new);
+    let strips = beneath(canvas, footprint).into_iter();
+    let strips = strips.zip(&footprint.strips).zip(&mut *parts).collect();
+    let found = each(strips, |((mut rows, strip), parts)| {
+        let mut lanes = [0.0_f64; LANES];
+        let (mut piled, mut touched) = (0.0, 0.0);
+        parts.clear();
+        parts.extend(strip.cells.iter().map(|cell| {
+            let full = cell.share * cell.touch;
+            let Some(index) = rows.at(cell.column, cell.row) else {
+                lanes[cell.bundle] += full;
+                return Part {
+                    even: full,
+                    share: full,
+                    fill: 0.0,
+                    height: None,
+                };
+            };
+            rows.open(index, mark, press.now, opens);
+            let standing = f64::from(rows.standing(index));
+            let height = f64::from(rows.around(index)) + standing;
+            piled += full * height;
+            touched += full;
             let touch = cell.touch * wet[cell.bundle];
             let chance = if touch < 1.0 {
                 let (along, across) = cell.place;
@@ -231,22 +249,36 @@ pub fn exchange(
             };
             let even = cell.share * grip(touch, standing / GRAIN + chance);
             lanes[cell.bundle] += even;
-            evens.push(even);
-            even * uneven(standing / press.hiding_thickness)
+            Part {
+                even,
+                share: even * uneven(standing / press.hiding_thickness),
+                fill: 0.0,
+                height: Some(height),
+            }
+        }));
+        // Stiff paint holds the hairs up. Soft paint lets them down toward the ground.
+        let (mut deep, mut bears, mut asked) = (0.0, 0.0, 0.0);
+        for cell in strip.cells.iter().step_by(ASKED) {
+            if let Some(index) = rows.at(cell.column, cell.row) {
+                let (wet, stiff) = rows.can_move(index, press.now);
+                deep += f64::from(wet);
+                bears += f64::from(wet * stiff);
+                asked += 1.0;
+            }
         }
-    }));
-    // Stiff paint holds the hairs up. Soft paint lets them down toward the ground.
-    let (mut deep, mut bears, mut asked) = (0.0, 0.0, 0.0);
-    for cell in footprint.cells.iter().step_by(ASKED) {
-        if let Some(index) = on_canvas(cell.column, cell.row) {
-            let (wet, stiff) = canvas.can_move(index, press.now);
-            deep += f64::from(wet);
-            bears += f64::from(wet * stiff);
-            asked += 1.0;
-        }
+        let whole = parts.iter().map(|part| part.share).sum::<f64>();
+        (lanes, [piled, touched, deep, bears, asked, whole])
+    });
+    let mut lanes = [0.0_f64; LANES];
+    let mut sums = [0.0; 6];
+    for (strip, sum) in found {
+        add(&mut lanes, &strip);
+        add(&mut sums, &sum);
     }
+    let [piled, touched, deep, bears, asked, whole] = sums;
     let left = press.rides * bears / deep.max(f64::MIN_POSITIVE);
     let sunk = (deep / f64::max(asked, 1.0) - left).max(0.0);
+    // The plane they press on: the mean height beneath them.
     let plane = piled / touched.max(f64::MIN_POSITIVE);
     // Hairs full of paint of their own ride on it.
     let bites = |lane: usize| {
@@ -254,13 +286,38 @@ pub fn exchange(
     };
     let cell_area = canvas.cell * canvas.cell;
     // Valleys and ridges only move paint about.
-    let level = lanes.iter().sum::<f64>() / shares.iter().sum::<f64>().max(f64::MIN_POSITIVE);
-    let mut taken = [0.0_f64; LANES];
-    for (cell, share) in footprint.cells.iter().zip(&mut *shares) {
-        *share *= level;
-        let (beside, part) = cell.beside;
-        taken[cell.bundle] += *share * (1.0 - part);
-        taken[beside] += *share * part;
+    let level = lanes.iter().sum::<f64>() / whole.max(f64::MIN_POSITIVE);
+    // What was pushed gathers under the front of the tool, where the hairs meet it again.
+    let gathers = |cell: &Cell, even: f64| even * cell.forward.max(0.0).powi(3);
+    // What they carry hardly stays on what stands above the plane. What lies below
+    // gets no more than its share, or the weave would show as a net.
+    let carries = load.lifted.iter().any(|&paint| paint > 0.0);
+    let strips = footprint.strips.iter().zip(&mut *parts).collect();
+    let reached = each(strips, |(strip, parts)| {
+        let (mut taken, mut ahead) = ([0.0_f64; LANES], [0.0_f64; LANES]);
+        let mut met = [0.0_f64; LANES * SECTIONS];
+        for (cell, part) in strip.cells.iter().zip(parts) {
+            part.share *= level;
+            let (beside, its) = cell.beside;
+            taken[cell.bundle] += part.share * (1.0 - its);
+            taken[beside] += part.share * its;
+            ahead[cell.bundle] += gathers(cell, part.even);
+            part.fill = match part.height {
+                Some(height) if carries => {
+                    part.even * uneven((height - plane) / press.hiding_thickness).min(1.0)
+                }
+                _ => part.even,
+            };
+            met[cell.section * LANES + cell.bundle] += part.fill;
+        }
+        (taken, ahead, met)
+    });
+    let (mut taken, mut ahead) = ([0.0_f64; LANES], [0.0_f64; LANES]);
+    let mut met = [0.0_f64; LANES * SECTIONS];
+    for strip in reached {
+        add(&mut taken, &strip.0);
+        add(&mut ahead, &strip.1);
+        add(&mut met, &strip.2);
     }
     // What each bundle lays over a cell of whole share, in meters. A bundle that
     // touches less than its part of the contact keeps the rest of its paint.
@@ -293,21 +350,6 @@ pub fn exchange(
             }
         }
     }
-    // What they carry hardly stays on what stands above the plane. What lies below
-    // gets no more than its share, or the weave would show as a net.
-    let mut met = [0.0_f64; LANES * SECTIONS];
-    fills.clear();
-    let carries = load.lifted.iter().any(|&paint| paint > 0.0);
-    for ((cell, &even), height) in footprint.cells.iter().zip(&*evens).zip(&*heights) {
-        let fill = match height {
-            Some(height) if carries => {
-                even * uneven((height - plane) / press.hiding_thickness).min(1.0)
-            }
-            _ => even,
-        };
-        met[cell.section * LANES + cell.bundle] += fill;
-        fills.push(fill);
-    }
     // The hairs let go of paint lifted before this press, never in the same
     // place.
     given.clear();
@@ -331,85 +373,119 @@ pub fn exchange(
             (gone / over / cell_area) as f32
         }));
     }
-    let shared = evens.iter().zip(&*shares).zip(&*fills).zip(&*heights);
-    for (cell, (((&even, &share), &fill), &height)) in footprint.cells.iter().zip(shared) {
-        let lane = cell.bundle;
-        let Some(index) = on_canvas(cell.column, cell.row) else {
-            continue;
-        };
-        if share <= 0.0 {
-            continue;
-        }
-        let (beside, part) = cell.beside;
-        let own = laid[lane] * (1.0 - part) + laid[beside] * part;
-        let lane = cell.section * LANES + lane;
-        let lane = lane * pigments..(lane + 1) * pigments;
-        let held = &mut load.lifted[lane.clone()];
-        let mut take = |pigment: usize, thickness: f32| {
-            held[pigment] += f64::from(thickness) * cell_area;
-        };
-        if press.stirs > 0.0 {
-            let share = 1.0 - (-press.stirs * even).exp();
-            canvas.stir(index, share as f32, press.now, &mut take);
-        } else {
-            let most = (press.lift * even) as f32;
-            canvas.lift(index, most, loaded, press.now, &mut take);
-        }
-        // Little is pushed until it stands well above the rest, so that the hairs
-        // pass over each other's grooves.
-        let plane = plane - BLOCKED * sunk * bites(cell.bundle);
-        let high = height.map_or(0.0, |height| height - plane);
-        if press.pushes > 0.0 && high > 0.0 {
-            let most = high * high / (high + press.hiding_thickness);
-            let most = most * (1.0 - (-press.pushes * even).exp());
-            let gathered = &mut load.pushed[cell.bundle * pigments..][..pigments];
-            canvas.scrape(
-                index,
-                most as f32,
-                left as f32,
-                press.now,
-                |pigment, thickness| {
-                    gathered[pigment] += f64::from(thickness) * cell_area;
-                },
-            );
-        }
-        // Between two plates a paste comes to rest once its pull on them holds the
-        // pressure. What a dab squeezes out is partly its own paint and partly what was
-        // here, by how much there is of each.
-        let new = own * share;
-        let mut squeeze = |canvas: &mut Canvas, fresh: bool| {
-            if press.drags || pigments == 0 {
-                return;
-            }
-            let (wet, stiff) = canvas.can_move(index, press.now);
-            let wet = f64::from(wet);
-            let (whole, part) = if fresh {
-                (wet, new.min(wet))
-            } else {
-                (wet + new, wet)
+    let own_paint = &load.pigments;
+    let trade = |rows: &mut Rows,
+                 cells: &[Cell],
+                 parts: &[Part],
+                 lifted: &mut [f64],
+                 pushed: &mut [f64]| {
+        for (cell, part) in cells.iter().zip(parts) {
+            let &Part {
+                even,
+                share,
+                fill,
+                height,
+            } = part;
+            let lane = cell.bundle;
+            let Some(index) = rows.at(cell.column, cell.row) else {
+                continue;
             };
-            let most = (whole - press.holds * f64::from(stiff)) * SQUEEZED * even.min(1.0);
-            if most <= 0.0 || part <= 0.0 {
-                return;
+            if share <= 0.0 {
+                continue;
             }
-            let most = (most * part / whole) as f32;
-            let gathered = &mut load.pushed[cell.bundle * pigments..][..pigments];
-            canvas.drain(index, most, press.now, |pigment, thickness| {
-                gathered[pigment] += f64::from(thickness) * cell_area;
-            });
-        };
-        squeeze(canvas, false);
-        for (pigment, &thickness) in given[lane].iter().enumerate() {
-            if thickness > 0.0 {
-                canvas.lay(index, pigment, thickness * fill as f32);
-                canvas.note_even(index, thickness * even as f32);
+            let (beside, part) = cell.beside;
+            let own = laid[lane] * (1.0 - part) + laid[beside] * part;
+            let lane = cell.section * LANES + lane;
+            let lane = lane * pigments..(lane + 1) * pigments;
+            let held = &mut lifted[lane.clone()];
+            let mut take = |pigment: usize, thickness: f32| {
+                held[pigment] += f64::from(thickness) * cell_area;
+            };
+            if press.stirs > 0.0 {
+                let share = 1.0 - (-press.stirs * even).exp();
+                rows.stir(index, share as f32, press.now, &mut take);
+            } else {
+                let most = (press.lift * even) as f32;
+                rows.lift(index, most, loaded, press.now, &mut take);
             }
+            // Little is pushed until it stands well above the rest, so that the hairs
+            // pass over each other's grooves.
+            let plane = plane - BLOCKED * sunk * bites(cell.bundle);
+            let high = height.map_or(0.0, |height| height - plane);
+            if press.pushes > 0.0 && high > 0.0 {
+                let most = high * high / (high + press.hiding_thickness);
+                let most = most * (1.0 - (-press.pushes * even).exp());
+                let gathered = &mut pushed[cell.bundle * pigments..][..pigments];
+                rows.scrape(
+                    index,
+                    most as f32,
+                    left as f32,
+                    press.now,
+                    |pigment, thickness| {
+                        gathered[pigment] += f64::from(thickness) * cell_area;
+                    },
+                );
+            }
+            // Between two plates a paste comes to rest once its pull on them holds the
+            // pressure. What a dab squeezes out is partly its own paint and partly what was
+            // here, by how much there is of each.
+            let new = own * share;
+            let mut squeeze = |rows: &mut Rows, fresh: bool| {
+                if press.drags || pigments == 0 {
+                    return;
+                }
+                let (wet, stiff) = rows.can_move(index, press.now);
+                let wet = f64::from(wet);
+                let (whole, part) = if fresh {
+                    (wet, new.min(wet))
+                } else {
+                    (wet + new, wet)
+                };
+                let most = (whole - press.holds * f64::from(stiff)) * SQUEEZED * even.min(1.0);
+                if most <= 0.0 || part <= 0.0 {
+                    return;
+                }
+                let most = (most * part / whole) as f32;
+                let gathered = &mut pushed[cell.bundle * pigments..][..pigments];
+                rows.drain(index, most, press.now, |pigment, thickness| {
+                    gathered[pigment] += f64::from(thickness) * cell_area;
+                });
+            };
+            squeeze(rows, false);
+            for (pigment, &thickness) in given[lane].iter().enumerate() {
+                if thickness > 0.0 {
+                    rows.lay(index, pigment, thickness * fill as f32);
+                    rows.note_even(index, thickness * even as f32);
+                }
+            }
+            for &(pigment, part) in own_paint {
+                rows.lay(index, pigment, (own * share * part) as f32);
+            }
+            squeeze(rows, true);
+            rows.note_even(index, (own * even) as f32);
         }
-        for &(pigment, part) in &load.pigments {
-            canvas.lay(index, pigment, (own * share * part) as f32);
+    };
+    let strips = beneath(canvas, footprint).into_iter();
+    let mut strips: Vec<_> = strips.zip(&footprint.strips).zip(&*parts).collect();
+    if let [((rows, strip), parts)] = &mut strips[..] {
+        trade(
+            rows,
+            &strip.cells,
+            parts,
+            &mut load.lifted,
+            &mut load.pushed,
+        );
+    } else {
+        let size = (load.lifted.len(), load.pushed.len());
+        let taken = each(strips, |((mut rows, strip), parts)| {
+            let (mut lifted, mut pushed) = (vec![0.0; size.0], vec![0.0; size.1]);
+            trade(&mut rows, &strip.cells, parts, &mut lifted, &mut pushed);
+            (lifted, pushed)
+        });
+        for (lifted, pushed) in taken {
+            add(&mut load.lifted, &lifted);
+            add(&mut load.pushed, &pushed);
         }
-        squeeze(canvas, true);
-        canvas.note_even(index, (own * even) as f32);
     }
     // The heap ahead is highest in the middle, so some slides off to the sides, more of it
     // the nearer it is to them.
@@ -432,17 +508,18 @@ pub fn exchange(
                 *spilled += gone;
             }
         }
+        let mut rows = canvas.whole();
         for ((spilled, rim), much) in spilled.chunks(pigments).zip(&footprint.rims).zip(much) {
             if spilled.iter().all(|&volume| volume <= 0.0) {
                 continue;
             }
             for &(column, row, part) in rim {
-                let Some(index) = on_canvas(column, row) else {
+                let Some(index) = rows.at(column, row) else {
                     continue;
                 };
-                canvas.open(index, mark, press.now, opens);
+                rows.open(index, mark, press.now, opens);
                 for (pigment, volume) in spilled.iter().enumerate().filter(|(_, v)| **v > 0.0) {
-                    canvas.lay(index, pigment, (volume * part / much / cell_area) as f32);
+                    rows.lay(index, pigment, (volume * part / much / cell_area) as f32);
                 }
             }
         }
@@ -451,65 +528,87 @@ pub fn exchange(
         rim(canvas, mark, load, press, &footprint.ring, opens);
         return;
     }
-    // What was pushed gathers under the front of the tool, where the hairs meet it
-    // again.
-    let gathers = |cell: &Cell, even: f64| even * cell.forward.max(0.0).powi(3);
-    let mut ahead = [0.0_f64; LANES];
-    // Share of it that each bundle has laid.
-    let mut laid = [0.0_f64; LANES];
-    for (cell, &even) in footprint.cells.iter().zip(&*evens) {
-        ahead[cell.bundle] += gathers(cell, even);
-    }
-    // A bundle that barely touches there keeps some of it for the next press.
+    // A bundle that barely touches the heap keeps some of it for the next press.
     for (ahead, area) in ahead.iter_mut().zip(bundles.area) {
         *ahead = ahead.max(0.02 * area * footprint.total);
     }
-    for (cell, &even) in footprint.cells.iter().zip(&*evens) {
-        let part = gathers(cell, even) / ahead[cell.bundle].max(f64::MIN_POSITIVE);
-        if part <= 0.0 {
-            continue;
+    let pushed = &load.pushed;
+    let cell = canvas.cell;
+    let strips = beneath(canvas, footprint).into_iter();
+    let strips = strips.zip(&footprint.strips).zip(&*parts).collect();
+    let left = each(strips, |((mut rows, strip), parts)| {
+        // Share of the heap that each bundle has laid.
+        let mut laid = [0.0_f64; LANES];
+        for (cell, part) in strip.cells.iter().zip(parts) {
+            let part = gathers(cell, part.even) / ahead[cell.bundle].max(f64::MIN_POSITIVE);
+            if part <= 0.0 {
+                continue;
+            }
+            laid[cell.bundle] += part;
+            let Some(index) = rows.at(cell.column, cell.row) else {
+                continue;
+            };
+            let gathered = &pushed[cell.bundle * pigments..][..pigments];
+            for (pigment, volume) in gathered.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+                rows.lay(index, pigment, (volume * part / cell_area) as f32);
+            }
         }
-        laid[cell.bundle] += part;
-        let Some(index) = on_canvas(cell.column, cell.row) else {
-            continue;
-        };
-        let gathered = &load.pushed[cell.bundle * pigments..][..pigments];
-        for (pigment, volume) in gathered.iter().enumerate().filter(|(_, v)| **v > 0.0) {
-            canvas.lay(index, pigment, (volume * part / cell_area) as f32);
+        // Last, the hairs cut their furrows and heap the paint beside them. What lands
+        // on another strip waits.
+        let mut waits = Vec::new();
+        let mut cut: Vec<(usize, f32)> = Vec::new();
+        for hairs in strip.cells.iter().filter(|cell| cell.furrow > 0.0) {
+            let Some(index) = rows.at(hairs.column, hairs.row) else {
+                continue;
+            };
+            let bites = bites(hairs.bundle);
+            if bites <= 0.0 {
+                continue;
+            }
+            let (wet, stiff) = rows.can_move(index, press.now);
+            let above = f64::from(wet) - press.rides * f64::from(stiff);
+            let most = above * hairs.furrow * press.cuts * bites;
+            if most <= 0.0 {
+                continue;
+            }
+            cut.clear();
+            rows.drain(index, most as f32, press.now, |pigment, thickness| {
+                cut.push((pigment, thickness));
+            });
+            for (column, row, part) in around(hairs.heaped, cell) {
+                if part <= 0.0 {
+                    continue;
+                }
+                if let Some(beside) = rows.at(column, row) {
+                    rows.open(beside, mark, press.now, opens);
+                    for &(pigment, thickness) in &cut {
+                        rows.lay(beside, pigment, thickness * part as f32);
+                    }
+                } else {
+                    let paint = cut.iter().map(|&(pigment, thickness)| {
+                        (column, row, pigment, thickness * part as f32)
+                    });
+                    waits.extend(paint);
+                }
+            }
+        }
+        (laid, waits)
+    });
+    let mut laid = [0.0_f64; LANES];
+    let mut rows = canvas.whole();
+    for (strip, waits) in left {
+        add(&mut laid, &strip);
+        for (column, row, pigment, thickness) in waits {
+            if let Some(index) = rows.at(column, row) {
+                rows.open(index, mark, press.now, opens);
+                rows.lay(index, pigment, thickness);
+            }
         }
     }
     for (gathered, laid) in load.pushed.chunks_mut(pigments.max(1)).zip(laid) {
         gathered
             .iter_mut()
             .for_each(|volume| *volume *= (1.0 - laid).max(0.0));
-    }
-    if pigments == 0 {
-        return;
-    }
-    // Last, the hairs cut their furrows and heap the paint beside them.
-    for cell in footprint.cells.iter().filter(|cell| cell.furrow > 0.0) {
-        let Some(index) = on_canvas(cell.column, cell.row) else {
-            continue;
-        };
-        let (wet, stiff) = canvas.can_move(index, press.now);
-        let above = f64::from(wet) - press.rides * f64::from(stiff);
-        let most = above * cell.furrow * press.cuts * bites(cell.bundle);
-        if most <= 0.0 {
-            continue;
-        }
-        cut.clear();
-        canvas.drain(index, most as f32, press.now, |pigment, thickness| {
-            cut.push((pigment, thickness));
-        });
-        for (column, row, part) in around(cell.heaped, canvas.cell) {
-            let Some(beside) = on_canvas(column, row).filter(|_| part > 0.0) else {
-                continue;
-            };
-            canvas.open(beside, mark, press.now, opens);
-            for &(pigment, thickness) in &*cut {
-                canvas.lay(beside, pigment, thickness * part as f32);
-            }
-        }
     }
 }
 
@@ -529,16 +628,15 @@ fn rim(
             *out += std::mem::take(volume);
         }
     }
-    let (columns, rows) = (canvas.columns as i64, canvas.rows as i64);
     let cell_area = canvas.cell * canvas.cell;
-    for &(x, y, part) in ring {
-        if x < 0 || y < 0 || x >= columns || y >= rows {
+    let mut rows = canvas.whole();
+    for &(column, row, part) in ring {
+        let Some(index) = rows.at(column, row) else {
             continue;
-        }
-        let index = (y * columns + x) as usize;
-        canvas.open(index, mark, press.now, opens);
+        };
+        rows.open(index, mark, press.now, opens);
         for (pigment, volume) in out.iter().enumerate().filter(|(_, v)| **v > 0.0) {
-            canvas.lay(index, pigment, (volume * part / cell_area) as f32);
+            rows.lay(index, pigment, (volume * part / cell_area) as f32);
         }
     }
 }
