@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use bottega_score::{Cleaning, Mark};
 
-use crate::config::Tool;
+use crate::config::{Library, Tool};
 use crate::contact::LANES;
 use crate::perform::left_on_tool;
 
@@ -159,10 +159,11 @@ impl Brushes {
     /// Makes a mark without a canvas, as far as the brush is concerned. Returns
     /// what was on it as the mark began, all worked together. What it would lift
     /// from wet paint is not known here and is left out.
-    pub fn take(&mut self, mark: &Mark, tool: &Tool, cell: f64) -> Shares {
+    pub fn take(&mut self, mark: &Mark, tool: &Tool, library: &Library, cell: f64) -> Shares {
         let mut paint = self.load(mark, tool);
         let began = paint.mixed();
-        paint.volume *= left_on_tool(mark, tool, cell);
+        let own = (paint.volume, library.stiffness(&paint.shares));
+        paint.volume *= left_on_tool(mark, tool, own, cell);
         self.keep(mark, paint);
         began
     }

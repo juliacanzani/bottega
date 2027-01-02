@@ -161,16 +161,16 @@ impl Sheet {
     ) -> Result<(), String> {
         let tool = &library.tools[&mark.tool];
         let film = library.film(paint);
-        let laid = laid_along(mark, tool, cell);
-        let thickest = laid.iter().map(|&(_, thick)| thick).fold(0.0, f64::max);
+        let laid = laid_along(mark, tool, library.stiffness(paint), cell);
+        let thickest = laid.iter().map(|&(_, thick, _)| thick).fold(0.0, f64::max);
         if thickest <= 0.0 {
             return Ok(());
         }
-        // Drawn in grays that stand for its thickness.
+        // Drawn in colors that stand for its thickness and for the share of the canvas it reaches.
         let gray = |position: f64, _| {
-            let next = laid.partition_point(|&(at, _)| at <= position);
-            let (_, thick) = laid[next.saturating_sub(1)];
-            [(thick / thickest * 255.0).round() as u8; 3]
+            let next = laid.partition_point(|&(at, ..)| at <= position);
+            let (_, thick, reached) = laid[next.saturating_sub(1)];
+            [thick / thickest, reached, 0.0].map(|share| (share * 255.0).round() as u8)
         };
         let shapes = draw(
             mark,
@@ -181,10 +181,15 @@ impl Sheet {
             mark,
             widest(mark, tool),
             &shapes,
-            |covered, [gray, ..], color, loose, under| {
-                let thick = f32::from(gray) / 255.0 * thickest as f32;
-                let over = film.over(thick, *color);
-                blend(color, over, covered);
+            |covered, [thick, reached, _], color, loose, under| {
+                let thick = f32::from(thick) / 255.0 * thickest as f32;
+                let reached = f32::from(reached) / 255.0;
+                if reached <= 0.0 {
+                    return;
+                }
+                // A brush short of paint leaves some of the canvas bare.
+                let over = film.over(thick / reached, *color);
+                blend(color, over, covered * reached);
                 // What lies too deep beneath it can no longer be stirred up.
                 let thick = thick * covered;
                 let buried = (thick / WORKED).min(1.0);

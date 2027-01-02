@@ -938,7 +938,11 @@ As built in `configs/pigments/linseed-oil.toml` and `Canvas::can_move`.
   color of the oil.
 - **Left for the rest of setting:** paint with much oil should dry more slowly, and a solvent such as
   turpentine should evaporate. Neither exists yet.
-- **The preview** lays each stroke as thick as its brush will, over the canvas as it is, so glazes and
+- **A brush short of paint** skips the valleys and keeps most of what it holds, from 40% of a full load
+  down. That holds for paint that bears 100 Pa, the pull of surface tension on the weave, which every
+  tube does. The less it bears, the less paint is enough, so a glaze reaches the valleys (D129). Before,
+  a glaze of 120 µl from the large brush left 1 µm on the canvas.
+- **The preview** lays each stroke as thick as its brush will, paler where a brush short of paint leaves gaps, over the canvas as it is, so glazes and
   emptying brushes show what lies beneath (D107). The color in the painting file is still that of thick paint.
 
 #### How a press is shared among cores

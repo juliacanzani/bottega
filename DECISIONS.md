@@ -136,6 +136,7 @@ Last updated 2027-01-02.
 | 126 | An eleventh tube: quinacridone purple (PV55), fitted like the others. Alizarin and ultramarine with white turn gray, and two painters missed a clear violet. | Julia agreed and supplied the measurements; the pigment from Claude |
 | 127 | A large flat brush, 25 mm wide, one in the kit. The instructions say that a flat is broadest across its edge and thinnest along it. | Julia agreed; the width from Claude |
 | 128 | A `fill` can have a curved outline, smooth through its points and sharp where one is given twice, as in a stroke. | Julia agreed; asked for by a painter |
+| 129 | How little paint makes a brush dry depends on how stiff the paint is. Runny paint is drawn into the weave, so a thin glaze from a big brush covers instead of staying on the hairs. The preview follows the same rule. | Julia asked for the glaze preview; the cause and the rule from Claude |
 
 ## Open
 
