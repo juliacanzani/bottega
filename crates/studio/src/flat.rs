@@ -3,8 +3,8 @@
 use std::{collections::BTreeMap, fmt::Write};
 
 use bottega_engine::{
-    Canvas, Library, Pencil, Picture, Shape, Shares, Tool, contact_length, laid_along, to_bytes,
-    track_width,
+    Canvas, Hold, Library, Outline, Pencil, Picture, Shape, Shares, Tool, contact_length, farthest,
+    laid_along, to_bytes, track_width,
 };
 use bottega_score::{Mark, SEE_THROUGH};
 use kurbo::{ParamCurve, ParamCurveArclen, ParamCurveDeriv, Point, Vec2};
@@ -142,10 +142,14 @@ impl Sheet {
             let (_, thick) = laid[next.saturating_sub(1)];
             [(thick / thickest * 255.0).round() as u8; 3]
         };
-        let shapes = draw(mark, |pressure| track(tool, pressure), gray);
+        let shapes = draw(
+            mark,
+            |position, along| tip(mark, tool, position, along),
+            gray,
+        );
         self.each(
             mark,
-            tool.width,
+            widest(mark, tool),
             &shapes,
             |covered, [gray, ..], color, wet| {
                 let thick = f32::from(gray) / 255.0 * thickest as f32;
@@ -162,7 +166,7 @@ impl Sheet {
     fn pencil(&mut self, mark: &Mark, pencil: &Pencil) -> Result<(), String> {
         // Drawn in grays that stand for the pressure.
         let gray = |position: f64| [(mark.pressure.at(position) * 255.0).round() as u8; 3];
-        let shapes = draw(mark, |_| (pencil.point, None), gray);
+        let shapes = draw(mark, |_, _| Tip::Round(pencil.point), gray);
         self.each(
             mark,
             pencil.point,
@@ -176,14 +180,23 @@ impl Sheet {
 
     /// Draws a mark that lays no paint, see-through as a whole.
     fn ghost(&mut self, mark: &Mark, tool: &Tool, shown: [u8; 3]) -> Result<(), String> {
-        let shapes = draw(mark, |pressure| track(tool, pressure), |_| shown);
-        self.each(mark, tool.width, &shapes, |covered, drawn, color, _| {
-            blend(color, drawn.map(linear), covered * SEE_THROUGH as f32);
-        })
+        let shapes = draw(
+            mark,
+            |position, along| tip(mark, tool, position, along),
+            |_| shown,
+        );
+        self.each(
+            mark,
+            widest(mark, tool),
+            &shapes,
+            |covered, drawn, color, _| {
+                blend(color, drawn.map(linear), covered * SEE_THROUGH as f32);
+            },
+        )
     }
 
-    /// Calls `change` for each pixel that shapes of a mark of a width cover, with how much of it
-    /// they cover, the color they have there, and the pixel's own color and wetness.
+    /// Calls `change` for each pixel that shapes of a mark cover, no farther from it than
+    /// `width`, with how much of it they cover, the color they have there, and the pixel's own color and wetness.
     fn each(
         &mut self,
         mark: &Mark,
@@ -238,7 +251,7 @@ impl Sheet {
     fn blur(&mut self, mark: &Mark, tool: &Tool) {
         let reach = SPREAD * tool.carry_length * self.scale;
         for (place, along, position) in steps(mark, STEP * tool.width) {
-            let radius = 0.5 * track_width(tool, mark.pressure.at(position)) * self.scale;
+            let radius = 0.5 * width(mark, tool, position, along) * self.scale;
             self.blur_once(place, along, radius, reach);
         }
     }
@@ -308,7 +321,7 @@ impl Sheet {
         let empties = 1.0 - (-step / (EMPTIES * tool.carry_length)).exp();
         for (place, along, position) in steps(mark, step) {
             let pressure = mark.pressure.at(position);
-            let radius = 0.5 * track_width(tool, pressure) * self.scale;
+            let radius = 0.5 * width(mark, tool, position, along) * self.scale;
             let thick = DRAGS * (tool.width * pressure).sqrt();
             let across = Vec2::new(-along.y, along.x);
             for (lane, (full, held)) in (-middle..).zip(&mut lanes) {
@@ -364,7 +377,7 @@ impl Sheet {
 
 /// Places along a mark no further apart than `step` meters, each with its
 /// direction and its position from 0 to 1.
-fn steps(mark: &Mark, step: f64) -> Vec<(Point, Vec2, f64)> {
+pub fn steps(mark: &Mark, step: f64) -> Vec<(Point, Vec2, f64)> {
     let lengths: Vec<f64> = mark.path.segments().map(|s| s.arclen(1e-6)).collect();
     let length: f64 = lengths.iter().sum();
     let count = (length / step).ceil().max(1.0) as usize;
@@ -422,24 +435,79 @@ fn blend(color: &mut [f32; 3], over: [f32; 3], share: f32) {
     }
 }
 
-/// How wide a brush sweeps at a pressure, and how far past its last place it reaches if
-/// its ends are square.
-fn track(tool: &Tool, pressure: f64) -> (f64, Option<f64>) {
-    let square = match tool.shape {
-        Shape::Round => None,
-        Shape::Flat => Some(0.5 * contact_length(tool, pressure)),
-    };
-    (track_width(tool, pressure), square)
+/// The outline of a tool that is drawn along a mark.
+enum Tip {
+    /// Round, of a width.
+    Round(f64),
+    /// Square across the path, of a width, and how far it reaches along the path.
+    Square(f64, f64),
+    /// Places around it, from its middle.
+    Held(Vec<Vec2>),
 }
 
-/// Draws a mark as short pieces, each the outline the tool sweeps there. `track` is given
-/// the pressure and tells the width and how far square ends reach. `color` is given places
-/// from 0 to 1 along the mark.
-fn draw(
-    mark: &Mark,
-    track: impl Fn(f64) -> (f64, Option<f64>),
-    color: impl Fn(f64) -> [u8; 3],
-) -> String {
+/// The outline of a brush at a position of a mark that goes some way there.
+fn tip(mark: &Mark, tool: &Tool, position: f64, along: Vec2) -> Tip {
+    let pressure = mark.pressure.at(position);
+    match held(mark, tool, position, along) {
+        Some(outline) => Tip::Held(outline.places(along)),
+        None => match tool.shape {
+            Shape::Round => Tip::Round(track_width(tool, pressure)),
+            Shape::Flat => Tip::Square(
+                track_width(tool, pressure),
+                0.5 * contact_length(tool, pressure),
+            ),
+        },
+    }
+}
+
+/// The outline of a brush that is not held upright and across its path.
+fn held(mark: &Mark, tool: &Tool, position: f64, along: Vec2) -> Option<Outline> {
+    if mark.lean.is_none() && mark.angle.is_none() {
+        return None;
+    }
+    let hold = Hold::at(mark.lean.as_ref(), mark.angle.as_ref(), position, along);
+    Some(Outline::new(tool, mark.pressure.at(position), &hold))
+}
+
+/// How wide a brush sweeps at a position of a mark that goes some way there.
+fn width(mark: &Mark, tool: &Tool, position: f64, along: Vec2) -> f64 {
+    held(mark, tool, position, along).map_or_else(
+        || track_width(tool, mark.pressure.at(position)),
+        |outline| 2.0 * outline.across,
+    )
+}
+
+/// As far as a brush can reach from a mark, and a little more.
+fn widest(mark: &Mark, tool: &Tool) -> f64 {
+    tool.width.max(farthest(tool, mark))
+}
+
+/// The smallest outline without hollows around places, in order around it.
+fn around(mut places: Vec<Point>) -> Vec<Point> {
+    places.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+    let half = |places: &mut dyn Iterator<Item = Point>| {
+        let mut kept: Vec<Point> = Vec::new();
+        for place in places {
+            while let [.., a, b] = kept[..]
+                && (b - a).cross(place - b) <= 0.0
+            {
+                kept.pop();
+            }
+            kept.push(place);
+        }
+        // The other half begins with it.
+        kept.pop();
+        kept
+    };
+    let mut outline = half(&mut places.iter().copied());
+    outline.extend(half(&mut places.iter().rev().copied()));
+    outline
+}
+
+/// Draws a mark as short pieces, each the outline the tool sweeps there. `tip` is given
+/// a place from 0 to 1 along the mark and the way it goes there. `color` is given such
+/// places too.
+fn draw(mark: &Mark, tip: impl Fn(f64, Vec2) -> Tip, color: impl Fn(f64) -> [u8; 3]) -> String {
     let mut svg = String::new();
     let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
     let mut traveled = 0.0;
@@ -454,31 +522,41 @@ fn draw(
             } else {
                 0.0
             };
-            let pressure = mark.pressure.at(position);
-            if pressure > 0.0 {
-                let (mut a, mut z) = (segment.eval(from), segment.eval(to));
-                let (width, square) = track(pressure);
-                let [r, g, b] = color(position);
-                let cap = match square {
-                    None => "round",
-                    Some(reach) => {
-                        let along = if a == z {
-                            Vec2::new(1.0, 0.0)
-                        } else {
-                            (z - a).normalize()
-                        } * reach;
-                        (a, z) = (a - along, z + along);
-                        "butt"
-                    }
-                };
+            if mark.pressure.at(position) <= 0.0 {
+                continue;
+            }
+            let (a, z) = (segment.eval(from), segment.eval(to));
+            let along = if a == z {
+                Vec2::new(1.0, 0.0)
+            } else {
+                (z - a).normalize()
+            };
+            let [r, g, b] = color(position);
+            let color = format!("#{r:02x}{g:02x}{b:02x}");
+            let mut line = |a: Point, z: Point, width: f64, cap: &str| {
                 write!(
                     svg,
-                    "<path d=\"M{} {} L{} {}\" stroke=\"#{r:02x}{g:02x}{b:02x}\" \
-                     stroke-width=\"{width}\" stroke-linecap=\"{cap}\"/>",
+                    "<path d=\"M{} {} L{} {}\" stroke=\"{color}\" stroke-width=\"{width}\" \
+                     stroke-linecap=\"{cap}\"/>",
                     a.x, a.y, z.x, z.y
                 )
-                .expect("writing to a string does not fail");
+            };
+            match tip(position, along) {
+                Tip::Round(width) => line(a, z, width, "round"),
+                Tip::Square(width, reach) => {
+                    line(a - along * reach, z + along * reach, width, "butt")
+                }
+                Tip::Held(places) => {
+                    let swept = places.iter().flat_map(|&place| [a + place, z + place]);
+                    let corners: Vec<String> = around(swept.collect())
+                        .iter()
+                        .map(|place| format!("{} {}", place.x, place.y))
+                        .collect();
+                    let corners = corners.join(" L");
+                    write!(svg, "<path d=\"M{corners} Z\" fill=\"{color}\"/>")
+                }
             }
+            .expect("writing to a string does not fail");
         }
         traveled += long;
     }

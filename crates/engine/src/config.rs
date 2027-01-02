@@ -14,7 +14,7 @@ use crate::optics::{Band, Optics, linear_to_srgb, srgb_to_linear};
 pub enum Shape {
     #[default]
     Round,
-    /// A narrow rectangle, always held across the direction of travel.
+    /// A narrow rectangle, held across the direction of travel unless a mark says otherwise.
     Flat,
 }
 

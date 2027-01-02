@@ -128,6 +128,7 @@ Last updated 2027-01-02.
 | 118 | A dab squeezes paint out to a rim, by pressure, size of the brush and stiffness of the paint, and leaves small peaks where it lifts. Stiff paint keeps its body, and oily paint thins in the middle. | Claude, as the last known fault of the brush step |
 | 119 | A mark may say how far the handle leans and which way, for brushes and pencils alike. The way is measured on the canvas and not from the path, since a hand keeps its lean while it hatches back and forth. Neither may stand alone. | Julia agreed |
 | 120 | A flat brush may be held at an angle on the canvas, and then goes thick and thin along a curve. Otherwise its edge stays across the path, as before. | Julia agreed |
+| 122 | A painter says how the brush is held for a whole group of strokes: `tilt` and `lean` together, and `angle` for a flat. Within a stroke the hold stays the same, though the file could change it. | Julia agreed that painters get them; one hold for a group from Claude |
 
 ## Open
 

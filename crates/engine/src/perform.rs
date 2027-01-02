@@ -417,7 +417,12 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
     while let Some(traveled) = next {
         let position = if length > 0.0 { traveled / length } else { 0.0 };
         let pressure = mark.pressure.at(position);
-        let hold = Hold::at(mark, position, route.at(traveled).1);
+        let hold = Hold::at(
+            mark.lean.as_ref(),
+            mark.angle.as_ref(),
+            position,
+            route.at(traveled).1,
+        );
         let outline = Outline::new(tool, pressure, &hold);
         let spacing = if tool.stirs > 0.0 {
             STIR_SPACING
