@@ -928,6 +928,18 @@ As built in `configs/pigments/linseed-oil.toml` and `Canvas::can_move`.
 - **The preview** lays each stroke as thick as its brush will, over the canvas as it is, so glazes and
   emptying brushes show what lies beneath (D107). The color in the painting file is still that of thick paint.
 
+#### How a press is shared among cores
+
+As built in `contact::each` and `canvas::Rows`. Blending in circles with a 40 mm brush took most of
+the time of a painting: a stroke goes meters, with thousands of presses of some 50,000 cells each.
+
+- **A wide contact is cut into strips of whole rows,** about 4,000 cells each, and the cores work on them
+  at once. What falls from one strip onto another waits until all are done.
+- **The strips depend on the contact and not on the computer,** and their sums are joined in order. So a
+  painting comes out the same on any number of cores.
+- **Small contacts stay whole,** since sharing them out costs more than it saves.
+- **Brushes that stir press half as often** as others. Their contact fades out, so the presses do not show.
+
 After milestone 5, repeat the three prompts from milestone 3 and send Julia
 both sets side by side.
 

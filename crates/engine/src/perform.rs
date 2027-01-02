@@ -33,6 +33,8 @@ const SPILLS: f64 = 0.22;
 /// Distance between presses, as a fraction of half the contact's length. Close
 /// enough that the presses do not show.
 const PRESS_SPACING: f64 = 0.1;
+/// The same for a tool that stirs, whose contact has no edges that could show.
+const STIR_SPACING: f64 = 0.2;
 /// Relief is measured against the mean height this far around, in meters. The
 /// hairs give way to anything broader. By eye, and wider than a groove.
 const RELIEF_REACH: f64 = 0.001;
@@ -155,15 +157,19 @@ impl<'a> Performance<'a> {
                 part[plane] = lanes[at % LANES] / SECTIONS as f64;
             }
         }
-        perform_mark(
-            &mut self.canvas,
-            mark,
-            &route,
-            (tool, &bundles),
-            self.marks,
-            seed,
-            &mut load,
-        );
+        let (canvas, number) = (&mut self.canvas, self.marks);
+        // Sharing out each press is quicker from one of the threads that share it.
+        rayon::scope(|_| {
+            perform_mark(
+                canvas,
+                mark,
+                &route,
+                (tool, &bundles),
+                number,
+                seed,
+                &mut load,
+            );
+        });
         let lifted = self.pigments.iter().enumerate().map(|(plane, name)| {
             let lanes = std::array::from_fn(|lane| {
                 let parts = (0..SECTIONS).map(|section| section * LANES + lane);
@@ -413,7 +419,12 @@ fn touches(route: &Route, mark: &Mark, tool: &Tool, cell: f64) -> Vec<Touch> {
         let pressure = mark.pressure.at(position);
         let hold = Hold::at(mark, position, route.at(traveled).1);
         let outline = Outline::new(tool, pressure, &hold);
-        let step = (PRESS_SPACING * outline.along).max(cell);
+        let spacing = if tool.stirs > 0.0 {
+            STIR_SPACING
+        } else {
+            PRESS_SPACING
+        };
+        let step = (spacing * outline.along).max(cell);
         next = Some(traveled + step).filter(|&further| further < length);
         if pressure > 0.0 {
             let distance = if length > 0.0 {
