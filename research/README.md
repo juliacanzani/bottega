@@ -25,6 +25,7 @@ filmed marks with Bottega renders and recommends changes to the simulator.
 | [leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md) | Three gaps in the leveling note: how paint regains stiffness after shear, measured yield stress for colors other than white and for different loadings, and methods that level a yield-stress film on a height map (including claude-paint's) | 6,500 |
 | [furrows-and-side-ridges.md](furrows-and-side-ridges.md) | What a tool leaves in wet, stiff paint: bristle furrows and whether they close behind the hair, ribbing, wet hairs clumping, paste pushed ahead of a blade and out at its ends, pressing and lifting a plate, and the rules paint programs use | 6,000 |
 | [graphite-saturation-sheen-and-grooves.md](graphite-saturation-sheen-and-grooves.md) | Gaps in the graphite notes: how much graphite paper takes and what repeated passes add, gloss and optical constants, how graphite drawings are lit, erasing, the groove a firm stroke presses into paper, tip wear and lead strength, hand forces, two patents with deposit models; added later: lead recipe and shine, light absorbed per graphite layer, measured lead hardness by grade | 8,300 |
+| [bristle-drying-paper-and-brush-capacity.md](bristle-drying-paper-and-brush-capacity.md) | A second pass over the gaps below: pig bristle thickness, structure and tensile figures; drying class by color for one brand of oil paint; thickness and Bendtsen roughness of watercolor sheets from data sheets; weighed tests of what a watercolor brush holds, gives up and keeps; yield stress of two acrylic colors; the resolution reached by scanners used on paintings; and the searches that found nothing | 4,100 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
 | [color-mixing.md](color-mixing.md) | Studio advice on mixing oil colors, and which of it holds in this engine, measured; how the pigments were fitted | 900 |
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
@@ -140,7 +141,9 @@ Surfaces
   (25–44 mN/m).
 - Oil penetration depths, times and halo widths in canvas, board or gesso.
 - Cobb or oil-absorbency values for artists' materials.
-- Caliper and profilometry of artists' papers.
+- Profilometry of artists' papers. Thickness of three watercolor sheets and
+  one Bendtsen roughness are now in
+  `bristle-drying-paper-and-brush-capacity.md`.
 - Cardboard roughness, flat crush, washboarding depth.
 - No procedural canvas height-field paper found.
 - Full MoXi paper and Irawan and Marschner not reached in this pass (MoXi was
@@ -153,7 +156,9 @@ Deformation and failure
   accepting more.
 - Etching-press and baren pressures; plate-mark depth.
 - Scrub or lift counts and wet-expansion percentages for watercolor papers.
-- Oil open time; a thickness threshold for wrinkling.
+- Oil open time; a thickness threshold for wrinkling. Drying class by color
+  for one brand is now in `bristle-drying-paper-and-brush-capacity.md`;
+  touch-dry time by measured thickness for named pigments is still not found.
 - "Mud" from overmixing; sinking-in.
 - Janas 2022, Lindner, Hedley: not accessible.
 
@@ -226,4 +231,9 @@ Painting practice
 - No source found that chooses real pigments from a subject by computed gamut.
 - Little on the physical handling of a stroke (pressure, angle, pulling
   against pushing, where the brush is loaded).
+- No measurement found of the force an artist puts on a brush, of the number
+  of hairs in an artists' brush, or of the paint a bristle brush holds and
+  keeps in oil; searches are listed in
+  `bristle-drying-paper-and-brush-capacity.md`, which holds pig bristle
+  thickness (185–380 µm) and weighed tests of watercolor brushes.
 - No authoritative chart of brush size against canvas size.
