@@ -19,11 +19,46 @@ const FULL_FORCE: f64 = 3.2;
 /// Share of the track covered, for each part of it that the lead would touch if only
 /// the lead gave way. Measured on printer paper; above 1 because the crumbs spread.
 const SPREADS: f64 = 6.6;
-/// Light that solid graphite gives back. Strokes of 8B measured 4.8%.
-const GRAPHITE: Band = [0.048, 0.048, 0.050];
-/// Share of light that a flake of graphite mirrors head on, from its optical constants
-/// (Djurisic and Li, 1999).
-pub(crate) const MIRRORS: f32 = 0.32;
+/// What a lead may be made of.
+struct Part {
+    /// In kilograms per cubic meter.
+    density: f64,
+    /// How much light it absorbs and scatters, for its volume, where graphite scatters 1.
+    /// Fitted to the three leads whose blackness was measured: ordinary 8B gives back
+    /// 4.8%, and matte 8B and 14B, with soot in them, 3.5% and 2.3%.
+    absorbs: Band,
+    scatters: f32,
+    /// Share of light that it mirrors head on, from its optical constants.
+    mirrors: f32,
+}
+
+/// Its constants are from Djurisic and Li, 1999.
+const GRAPHITE: Part = Part {
+    density: 2200.0,
+    absorbs: [9.6, 9.6, 9.2],
+    scatters: 1.0,
+    mirrors: 0.32,
+};
+const CLAY: Part = Part {
+    density: 2600.0,
+    absorbs: [0.0; 3],
+    scatters: 0.25,
+    mirrors: 0.05,
+};
+/// Its optical constants are general knowledge, and not from our research notes.
+const CARBON_BLACK: Part = Part {
+    density: 1800.0,
+    absorbs: [13.3; 3],
+    scatters: 0.0,
+    mirrors: 0.16,
+};
+/// Wax, oil and any gum.
+const WAX: Part = Part {
+    density: 900.0,
+    absorbs: [0.0; 3],
+    scatters: 0.0,
+    mirrors: 0.04,
+};
 /// How far flakes tilt where graphite covers all of the paper, as a root mean square
 /// slope times the square root of 2. Fitted to what was measured of 8B strokes: 16 to 23
 /// units of gloss at 60 degrees, and no more than 4.8% of the light from 45 degrees.
@@ -59,6 +94,70 @@ pub struct Pencil {
     pub hardness: f64,
     /// Width of the worn point where it touches, in meters. Soft leads wear broader.
     pub point: f64,
+    /// What the lead is made of, which sets how black it is and how much it shines.
+    pub lead: Lead,
+}
+
+/// What a lead is made of, in parts by weight.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lead {
+    pub graphite: f64,
+    pub clay: f64,
+    #[serde(default)]
+    pub carbon_black: f64,
+    /// Wax, oil and any gum.
+    pub wax: f64,
+}
+
+impl Lead {
+    /// Whether there can be such a lead.
+    pub(crate) fn holds(&self) -> bool {
+        self.parts().iter().all(|(weight, _)| *weight >= 0.0)
+            && self.graphite + self.carbon_black > 0.0
+    }
+
+    fn parts(&self) -> [(f64, Part); 4] {
+        [
+            (self.graphite, GRAPHITE),
+            (self.clay, CLAY),
+            (self.carbon_black, CARBON_BLACK),
+            (self.wax, WAX),
+        ]
+    }
+
+    /// Light that it gives back where it covers all of the paper (Kubelka and Munk).
+    pub fn color(&self) -> Band {
+        std::array::from_fn(|band| {
+            let (mut absorbs, mut scatters) = (0.0, 0.0);
+            for (weight, part) in self.parts() {
+                let volume = (weight / part.density) as f32;
+                absorbs += volume * part.absorbs[band];
+                scatters += volume * part.scatters;
+            }
+            let ratio = absorbs / scatters.max(f32::MIN_POSITIVE);
+            // The same as `1 + ratio - sqrt(ratio² + 2 ratio)`, and exact for high ratios.
+            1.0 / (1.0 + ratio + (ratio * ratio + 2.0 * ratio).sqrt())
+        })
+    }
+
+    /// Share of light that it mirrors head on: each part shows at the surface by its
+    /// volume.
+    pub fn mirrors(&self) -> f32 {
+        let (mut mirrors, mut all) = (0.0, 0.0);
+        for (weight, part) in self.parts() {
+            let volume = weight / part.density;
+            mirrors += volume * f64::from(part.mirrors);
+            all += volume;
+        }
+        (mirrors / all) as f32
+    }
+
+    /// Its color, and what it mirrors last.
+    fn look(&self) -> [f32; 4] {
+        let [r, g, b] = self.color();
+        [r, g, b, self.mirrors()]
+    }
 }
 
 impl Pencil {
@@ -69,7 +168,7 @@ impl Pencil {
 
     /// How the middle of a fresh track looks over a color, at a pressure from 0 to 1.
     pub fn shade(&self, pressure: f64, beneath: Band) -> Band {
-        seen(self.covers(pressure) as f32, beneath)
+        seen(self.covers(pressure) as f32, self.lead.color(), beneath)
     }
 
     /// Mean pressure beneath the point, in pascals.
@@ -83,6 +182,8 @@ impl Pencil {
 pub(crate) struct Layer {
     /// Share of each cell covered by graphite.
     pub covered: Vec<f32>,
+    /// Color of the lead that lies there, and the share of light that it mirrors.
+    pub lead: Vec<[f32; 4]>,
     /// How far each cell has been pressed down for good, in meters.
     pub dented: Vec<f32>,
     /// How far pencils had gone in all when the last pass over each cell began, in
@@ -97,6 +198,7 @@ impl Layer {
     pub(crate) fn new(cells: usize, surface: &Surface, fine: f64) -> Self {
         Self {
             covered: vec![0.0; cells],
+            lead: vec![[0.0; 4]; cells],
             dented: vec![0.0; cells],
             passes: vec![(f32::NEG_INFINITY, 0.0); cells],
             gone: 0.0,
@@ -115,6 +217,7 @@ impl Canvas {
         };
         let free = if mark.ruled { 0.0 } else { 1.0 };
         let route = Route::new(mark, self.cell);
+        let look = pencil.lead.look();
         let steps = (route.length / (0.5 * self.cell)).ceil().max(1.0);
         let step = route.length / steps;
         // Mean length of a round contact along the way it goes. A dot is one pass.
@@ -140,7 +243,7 @@ impl Canvas {
                 let at = at + aside * (free * drift + 0.5 * (right - left));
                 let radius = 0.5 * (left + right);
                 self.under_point((at.x, at.y), radius, now, &mut touched);
-                self.rub(pencil, pressure, part, &mut touched);
+                self.rub(pencil, look, pressure, part, &mut touched);
             }
         }
     }
@@ -188,7 +291,14 @@ impl Canvas {
 
     /// Rubs lead off on the cells beneath the point, and presses them down, for `part`
     /// of a pass.
-    fn rub(&mut self, pencil: &Pencil, pressure: f64, part: f64, touched: &mut [Touched]) {
+    fn rub(
+        &mut self,
+        pencil: &Pencil,
+        look: [f32; 4],
+        pressure: f64,
+        part: f64,
+        touched: &mut [Touched],
+    ) {
         rest(touched, pencil.bears(pressure), &self.graphite().gives);
         // Lead comes off by how hard each spot is pressed.
         shed(touched, pencil.covers(pressure));
@@ -202,8 +312,15 @@ impl Canvas {
                 (*began, *before) = (gone, *covered);
             }
             // Within a pass, touch adds up. One pass lands on another by chance.
-            let fresh = (1.0 - *before) * (cell.sheds * part * cell.inside) as f32;
-            *covered = (*covered + fresh).min(1.0);
+            let rubbed = (cell.sheds * part * cell.inside) as f32;
+            *covered = (*covered + (1.0 - *before) * rubbed).min(1.0);
+            if rubbed > 0.0 {
+                // It hides the lead that it lands on.
+                let share = (rubbed / *covered).min(1.0);
+                for (old, new) in layer.lead[cell.at].iter_mut().zip(look) {
+                    *old += (new - *old) * share;
+                }
+            }
             if !bare {
                 continue;
             }
@@ -357,10 +474,10 @@ fn shed(touched: &mut [Touched], share: f64) {
 /// The flecks are finer than light travels inside paper, so light that enters between
 /// them is often caught on its way out, and the cell looks darker than the share covered
 /// (Yule and Nielsen's rule for halftone dots, with n = 2).
-pub(crate) fn seen(covered: f32, beneath: Band) -> Band {
+pub(crate) fn seen(covered: f32, lead: Band, beneath: Band) -> Band {
     std::array::from_fn(|band| {
         let bare = beneath[band].sqrt();
-        let root = bare + (GRAPHITE[band].sqrt() - bare) * covered;
+        let root = bare + (lead[band].sqrt() - bare) * covered;
         root * root
     })
 }

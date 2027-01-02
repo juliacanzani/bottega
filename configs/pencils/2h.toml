@@ -1,3 +1,9 @@
 # Hardness measured (Archambault and others, 2026). The point is by eye.
 hardness = 884e6
 point = 4.0e-4
+
+# Parts by weight, as pencil makers told Sousa and Buchanan (2000).
+[lead]
+graphite = 0.60
+clay = 0.34
+wax = 0.05

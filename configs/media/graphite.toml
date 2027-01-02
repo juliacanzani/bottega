@@ -1,5 +1,5 @@
-# Dry, so nothing in it is ever wet. Paper does not mirror light, and how graphite does
-# is not built yet.
+# Dry, so nothing in it is ever wet. How graphite mirrors light follows from the lead of
+# each pencil.
 default_surface = "drawing-paper"
 sheet = [0.297, 0.21] # A4
 cell = 1.0e-4

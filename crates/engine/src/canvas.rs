@@ -205,6 +205,11 @@ impl Canvas {
 
     /// All of it.
     pub(crate) fn whole(&mut self) -> Rows<'_> {
+        let (covered, lead) = self
+            .graphite
+            .as_mut()
+            .map(|layer| (&mut layer.covered[..], &layer.lead[..]))
+            .unzip();
         Rows {
             columns: self.columns,
             first: 0,
@@ -218,7 +223,8 @@ impl Canvas {
             relief: &mut self.relief,
             around: &self.around,
             even: &mut self.even,
-            covered: self.graphite.as_mut().map(|layer| &mut layer.covered[..]),
+            covered,
+            lead,
         }
     }
 
@@ -232,7 +238,11 @@ impl Canvas {
 
     /// Color of everything beneath the films, graphite included.
     fn beneath(&self, index: usize) -> Band {
-        shaded(self.backing[index], self.covered(index))
+        let bare = self.backing[index];
+        match &self.graphite {
+            Some(layer) => shaded(bare, layer.covered[index], layer.lead[index]),
+            None => bare,
+        }
     }
 
     fn wetness_of(&self, index: usize, film: usize, thickness: f32, now: f32) -> f32 {
@@ -415,11 +425,12 @@ impl Canvas {
             .collect()
     }
 
-    /// How much of each cell mirrors light as graphite and how much as the medium, for the
-    /// renderer. A single entry if all of it mirrors as the medium does.
-    pub(crate) fn finish(&self) -> Vec<[f32; 2]> {
+    /// For the renderer: how much of each cell mirrors light as graphite, the share of
+    /// light that this lead mirrors, and how much mirrors as the medium. The last is spare.
+    /// A single entry if all of it mirrors as the medium does.
+    pub(crate) fn finish(&self) -> Vec<[f32; 4]> {
         if self.graphite.is_none() && !self.surface.matte {
-            return vec![[0.0, 1.0]];
+            return vec![[0.0, 0.0, 1.0, 0.0]];
         }
         (0..self.columns * self.rows)
             .into_par_iter()
@@ -427,7 +438,9 @@ impl Canvas {
                 let buried = (0..FILMS).any(|film| self.film(index, film).iter().any(|&t| t > 0.0));
                 let graphite = if buried { 0.0 } else { self.covered(index) };
                 let bare = self.surface.matte && self.thickness(index) <= 0.0;
-                [graphite, if bare { 0.0 } else { 1.0 - graphite }]
+                let mirrors = self.graphite.as_ref().map_or(0.0, |l| l.lead[index][3]);
+                let medium = if bare { 0.0 } else { 1.0 - graphite };
+                [graphite, mirrors, medium, 0.0]
             })
             .collect()
     }
@@ -459,6 +472,8 @@ pub(crate) struct Rows<'a> {
     even: &'a mut [f32],
     /// Share of each cell covered by graphite, once there is any.
     covered: Option<&'a mut [f32]>,
+    /// The lead that lies there, as the canvas has it.
+    lead: Option<&'a [[f32; 4]]>,
 }
 
 impl<'a> Rows<'a> {
@@ -493,6 +508,7 @@ impl<'a> Rows<'a> {
             .covered
             .map(|covered| covered.split_at_mut(cells))
             .unzip();
+        let lead = self.lead.map(|lead| lead.split_at(cells)).unzip();
         let (columns, first, paints) = (self.columns, self.first, self.paints);
         (
             Self {
@@ -509,6 +525,7 @@ impl<'a> Rows<'a> {
                 around: around.0,
                 even: even.0,
                 covered: covered.0,
+                lead: lead.0,
             },
             Self {
                 columns,
@@ -524,6 +541,7 @@ impl<'a> Rows<'a> {
                 around: around.1,
                 even: even.1,
                 covered: covered.1,
+                lead: lead.1,
             },
         )
     }
@@ -618,7 +636,8 @@ impl<'a> Rows<'a> {
     /// Makes a film part of the color beneath the films.
     fn sink(&mut self, index: usize, film: usize) {
         let covered = self.covered.as_deref().map_or(0.0, |c| c[index]);
-        let beneath = shaded(self.backing[index], covered);
+        let lead = self.lead.map_or([0.0; 4], |l| l[index]);
+        let beneath = shaded(self.backing[index], covered, lead);
         self.backing[index] = self.paints.optics_of(self.film(index, film)).over(beneath);
         if let Some(covered) = &mut self.covered {
             covered[index] = 0.0;
@@ -807,9 +826,9 @@ impl<'a> Rows<'a> {
 }
 
 /// Color of what lies beneath the films where graphite covers a share of it.
-fn shaded(bare: Band, covered: f32) -> Band {
+fn shaded(bare: Band, covered: f32, [r, g, b, _]: [f32; 4]) -> Band {
     if covered > 0.0 {
-        seen(covered, bare)
+        seen(covered, [r, g, b], bare)
     } else {
         bare
     }
