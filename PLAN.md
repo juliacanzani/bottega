@@ -432,7 +432,10 @@ the brushes as they are, and names the strokes that are visibly off:
 A preview draws the draft over the canvas as it has become, in flat color without
 light or relief (D100). It does not show the paint a brush picks up, and says so. A soft brush
 without paint blurs what is still wet beneath it, in small steps along its path, by
-an amount fitted to performed strokes (D96).
+an amount fitted to performed strokes (D96). It also drags wet paint onto dry, as the
+engine does: the brush fills over about three quarters of its width and empties over
+about 15 carry lengths, fitted to the three soft brushes at four pressures. It shows
+neither the streaks in such a band nor paint left on the brush from before.
 
 **Cleaning takes time**, one minute of paint time for each brush, by eye. It means
 nothing until paint dries. The file records when it starts.
@@ -609,6 +612,11 @@ and the file holds them like any others, so the engine does not change.
   around the area first and give a clean outline (D113).
 - **Broken color:** `paints` takes the place of the group's `pigments` and lists several. Each stroke takes
   one by chance (D113). One brush paints them all, so each picks up a little of the last.
+- **Loose and clumped:** a painter found that short strokes came out in rows "like kernels". `loose`,
+  from 0 to 1, lets each stroke stray in angle, length, place and pressure. `clumps` gathers strokes into
+  tufts about that far apart, each leaning to one of the `paints` and some tighter than others. Both are
+  by eye, and both are off unless asked for, since hatching should be even (D117).
+- **Past the border:** an area may reach beyond the canvas. Strokes wholly outside are left out.
 - **The same group gives the same strokes,** so a preview holds. Changing anything in it changes them.
 - **Limit:** 400 strokes for each fill. A sheet of about 230 strokes took 9 s to paint; large brushes and oily paint take longer.
 

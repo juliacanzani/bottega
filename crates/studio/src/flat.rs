@@ -1,6 +1,6 @@
 //! The preview: strokes drawn flat over the canvas as it is, without performing them.
 
-use std::fmt::Write;
+use std::{collections::BTreeMap, fmt::Write};
 
 use bottega_engine::{
     Canvas, Library, Pencil, Picture, Shape, Shares, Tool, contact_length, laid_along, to_bytes,
@@ -21,13 +21,24 @@ const STEP: f64 = 0.25;
 const SPREAD: f64 = 2.0;
 /// Share of the blurred color a blur leaves at the middle of the brush.
 const SHARE: f32 = 0.3;
+/// How far a clean soft brush travels over wet paint to fill, as a share of its width.
+/// This and the next two are fitted to the three soft brushes dragged from wet paint
+/// onto dry, at four pressures.
+const FILLS: f64 = 0.75;
+/// How far it travels over dry paint until about a third is left, against how far
+/// it carries paint.
+const EMPTIES: f64 = 15.0;
+/// How thickly a full brush lays on dry paint what it picked up, at full pressure,
+/// per square root of a meter of its width. At 1 it hides about two thirds.
+const DRAGS: f64 = 45.0;
 
 /// The canvas in its flat colors, with marks drawn over it in the paints given:
 /// where each reaches, without performing it. Paint is as thick as the brush will lay
 /// it, so a glaze shows what is beneath. The file's own preview gives a mark
 /// one width; this follows the pressure, so the edges are where the paint will
 /// land. A soft brush without paint blurs what is still wet beneath it, along its
-/// path. `now` is when the marks start, in seconds on the paint clock.
+/// path, and drags it onto what is dry. `now` is when the marks start, in seconds
+/// on the paint clock.
 pub fn flat(
     canvas: &Canvas,
     now: f64,
@@ -45,7 +56,9 @@ pub fn flat(
         if !mark.pigments.is_empty() {
             sheet.glaze(mark, paint, library, canvas.cell)?;
         } else if tool.stirs > 0.0 {
+            let dragged = sheet.drag(mark, tool);
             sheet.blur(mark, tool);
+            sheet.lay(dragged);
         } else {
             sheet.ghost(mark, tool, kit::color(paint, library))?;
         }
@@ -279,6 +292,60 @@ impl Sheet {
         }
         for (index, color) in blurred {
             self.colors[index] = color;
+        }
+    }
+
+    /// What a soft brush picks up from wet paint along a mark and lays on dry paint:
+    /// for each pixel it reaches, how much of it is hidden and by what, in the terms
+    /// of `mixing`.
+    fn drag(&self, mark: &Mark, tool: &Tool) -> BTreeMap<usize, (f32, [f32; 3])> {
+        let mut dragged = BTreeMap::new();
+        let middle = (0.5 * tool.width * self.scale).ceil() as i32;
+        // The brush in lanes a pixel wide, each with how full it is and of what color.
+        let mut lanes = vec![(0.0_f64, [0.0_f32; 3]); 2 * middle as usize + 1];
+        let step = 1.0 / self.scale;
+        let fills = 1.0 - (-step / (FILLS * tool.width)).exp();
+        let empties = 1.0 - (-step / (EMPTIES * tool.carry_length)).exp();
+        for (place, along, position) in steps(mark, step) {
+            let pressure = mark.pressure.at(position);
+            let radius = 0.5 * track_width(tool, pressure) * self.scale;
+            let thick = DRAGS * (tool.width * pressure).sqrt();
+            let across = Vec2::new(-along.y, along.x);
+            for (lane, (full, held)) in (-middle..).zip(&mut lanes) {
+                let away = f64::from(lane);
+                let at = place.to_vec2() * self.scale + across * away;
+                let inside = (0.0..self.columns as f64).contains(&at.x)
+                    && (0.0..self.rows as f64).contains(&at.y);
+                if away.abs() >= radius || !inside {
+                    continue;
+                }
+                let index = at.y as usize * self.columns + at.x as usize;
+                let wet = f64::from(self.wet[index]);
+                let taken = fills * wet;
+                if taken > 0.0 {
+                    let new = (taken / (*full + taken)) as f32;
+                    for (held, color) in held.iter_mut().zip(self.colors[index]) {
+                        *held += (mixing(color) - *held) * new;
+                    }
+                }
+                *full += (1.0 - *full) * taken;
+                let middling = (1.0 - (away / radius).powi(2)).powi(2);
+                let hides = (1.0 - wet) * (1.0 - (-thick * middling * *full).exp());
+                *full -= *full * empties * (1.0 - wet);
+                let (most, color) = dragged.entry(index).or_insert((0.0, *held));
+                if hides as f32 > *most {
+                    (*most, *color) = (hides as f32, *held);
+                }
+            }
+        }
+        dragged
+    }
+
+    /// Lays what a brush dragged. It is thin but wet.
+    fn lay(&mut self, dragged: BTreeMap<usize, (f32, [f32; 3])>) {
+        for (index, (hides, held)) in dragged {
+            blend(&mut self.colors[index], held.map(mixed), hides);
+            self.wet[index] = self.wet[index].max(hides);
         }
     }
 

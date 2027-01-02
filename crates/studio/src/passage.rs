@@ -48,7 +48,7 @@ pub struct Sent {
 #[schemars(untagged)]
 pub enum Item {
     Previewed(Previewed),
-    New(Group),
+    New(Box<Group>),
 }
 
 /// Groups of your last preview, so that you need not write them again.
@@ -87,7 +87,7 @@ impl Sent {
         for (index, item) in self.passage.into_iter().enumerate() {
             let numbers = match item {
                 Item::New(group) => {
-                    full.passage.push(group);
+                    full.passage.push(*group);
                     continue;
                 }
                 Item::Previewed(Previewed { previewed }) => previewed,

@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use kurbo::{Point, Vec2};
+use kurbo::{Affine, Point, Vec2};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -31,6 +31,18 @@ const SPACING_VARIES: f64 = 0.15;
 const LENGTH_VARIES: f64 = 0.25;
 /// How far strokes sway to the side, as a share of the spacing. By eye.
 const SWAYS: f64 = 0.12;
+/// How far a stroke strays at the loosest: its angle to either side in degrees, its
+/// length as a share either way, its place as a share of the spacing across it and of its
+/// length along it, and its pressure as a share off. By eye.
+const LOOSE_ANGLE: f64 = 50.0;
+const LOOSE_LENGTH: f64 = 0.6;
+const LOOSE_ACROSS: f64 = 0.8;
+const LOOSE_ALONG: f64 = 0.5;
+const LOOSE_PRESSURE: f64 = 0.5;
+/// The least and most that strokes move toward the middle of their clump, as a share of
+/// the way, and how often they take the paint it leans to. By eye.
+const GATHERS: (f64, f64) = (0.1, 0.55);
+const LEANS: f64 = 0.65;
 /// Where strokes and the edge run closer than this to the same way, the strokes
 /// nearest the edge follow it, in degrees. By eye.
 const FOLLOWS: f64 = 35.0;
@@ -81,6 +93,16 @@ pub struct Fill {
     /// brush.
     #[serde(default)]
     pub edge: bool,
+    /// How freely each stroke strays from its neighbors, from 0 to 1, in angle, length,
+    /// place and pressure. 0 is even, as for hatching or a calm sky; about 0.5 suits leaves
+    /// and grass.
+    #[serde(default)]
+    pub loose: f64,
+    /// Gathers the strokes into clumps about this far apart, in millimeters, with thinner
+    /// places between, as in foliage. Each clump leans to one of the paints, so list some
+    /// lighter and some darker. Leave out for none.
+    #[serde(default)]
+    pub clumps: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -254,6 +276,29 @@ impl Lines {
     }
 }
 
+/// The place halfway from a stroke's start to its end.
+fn middle(stroke: &Stroke) -> Point {
+    let [from, to] = [stroke.points.first(), stroke.points.last()]
+        .map(|end| end.map_or(Point::ZERO, |&[x, y]| Point::new(x, y)));
+    from.midpoint(to)
+}
+
+/// A tuft of strokes.
+#[derive(Debug, Clone, Copy)]
+struct Clump {
+    middle: Point,
+    /// How far strokes move toward its middle, as a share of the way.
+    gathers: f64,
+    /// The paint it leans to, as a place from 0 to 1 in their list.
+    leans: f64,
+}
+
+fn nearest(clumps: &[Clump], place: Point) -> Option<Clump> {
+    let away = |clump: &Clump| clump.middle.distance_squared(place);
+    let nearest = clumps.iter().min_by(|a, b| away(a).total_cmp(&away(b)));
+    nearest.copied()
+}
+
 /// Whether the way turns sharply at a place.
 fn turns(before: Point, at: Point, after: Point) -> bool {
     let (from, to) = ((at - before).normalize(), (after - at).normalize());
@@ -321,6 +366,14 @@ impl Fill {
                 return Err(format!(".{field}: must be at least {least} mm"));
             }
         }
+        if !(0.0..=1.0).contains(&self.loose) {
+            return Err(".loose: must be from 0 to 1".to_owned());
+        }
+        if let Some(apart) = self.clumps
+            && !(apart >= self.spacing && apart.is_finite())
+        {
+            return Err(".clumps: must be at least the spacing, or nothing gathers".to_owned());
+        }
         let angles = match &self.directions {
             Directions::Even(angle) => vec![*angle],
             Directions::AtPlaces(places) => places.iter().map(|d| d.angle).collect(),
@@ -359,11 +412,31 @@ impl Fill {
             .iter()
             .map(|piece| self.stroke(piece, &area, &pressures, &mut random))
             .collect();
+        let clumps = self.clumps(&area, &mut random);
+        for stroke in &mut strokes {
+            self.stray(stroke, &area, &clumps, &mut random);
+        }
         let edges = if self.edge {
             self.edges(&area, hardest, &mut random)
         } else {
             Vec::new()
         };
+        // An area may reach past the border, and paint beyond it is lost.
+        let shows = |stroke: &Stroke| {
+            let within = |axis: usize, side: f64| {
+                let all = stroke.points.iter().map(|point| point[axis]);
+                let (low, high) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| {
+                    (a.min(v), b.max(v))
+                });
+                high + reach > 0.0 && low - reach < side
+            };
+            within(0, width) && within(1, height)
+        };
+        strokes.retain(shows);
+        let edges: Vec<Stroke> = edges.into_iter().filter(shows).collect();
+        if strokes.is_empty() && edges.is_empty() {
+            return Err(".area: it lies off the canvas".to_owned());
+        }
         if strokes.len() + edges.len() > MOST {
             return Err(format!(
                 ": it would take {} strokes, and {MOST} is the most; use more spacing, longer \
@@ -379,11 +452,85 @@ impl Fill {
         let mut strokes = [edges, strokes].concat();
         if !self.paints.is_empty() {
             for stroke in &mut strokes {
-                let pick = (random.unit() * self.paints.len() as f64) as usize;
+                let mut pick = random.unit();
+                if let Some(clump) = nearest(&clumps, middle(stroke))
+                    && random.unit() < LEANS
+                {
+                    pick = clump.leans;
+                }
+                let pick = (pick * self.paints.len() as f64) as usize;
                 stroke.paint = self.paints.get(pick).cloned();
             }
         }
         Ok(strokes)
+    }
+
+    /// The clumps in an area.
+    fn clumps(&self, area: &Area, random: &mut Random) -> Vec<Clump> {
+        let Some(apart) = self.clumps else {
+            return Vec::new();
+        };
+        let mut clumps: Vec<Clump> = Vec::new();
+        // Tried in any order, so that they stand in no rows.
+        let mut places = self.starts(area);
+        for index in (1..places.len()).rev() {
+            let other = (random.unit() * (index + 1) as f64) as usize;
+            places.swap(index, other.min(index));
+        }
+        for place in places {
+            let room = random.between((0.7, 1.1)) * apart;
+            if clumps
+                .iter()
+                .all(|other| other.middle.distance(place) > room)
+            {
+                clumps.push(Clump {
+                    middle: place,
+                    gathers: random.between(GATHERS),
+                    leans: random.unit(),
+                });
+            }
+        }
+        clumps
+    }
+
+    /// Lets a stroke stray from its even place, as far as the area allows.
+    fn stray(&self, stroke: &mut Stroke, area: &Area, clumps: &[Clump], random: &mut Random) {
+        if self.loose <= 0.0 && clumps.is_empty() {
+            return;
+        }
+        let mut free = || self.loose * random.between((-1.0, 1.0));
+        let turn = Affine::rotate((free() * LOOSE_ANGLE).to_radians())
+            * Affine::scale(1.0 + free() * LOOSE_LENGTH);
+        let (across, along, lighter) = (free(), free(), free().abs());
+        let from = middle(stroke);
+        let way = self.way(from, area);
+        let mut to = from
+            + way.turn_90() * (across * LOOSE_ACROSS * self.spacing)
+            + way * (along * LOOSE_ALONG * self.length);
+        if let Some(clump) = nearest(clumps, from) {
+            to += (clump.middle - from) * clump.gathers;
+        }
+        // Halfway if all the way would leave the area, and so on.
+        for share in [1.0, 0.5, 0.25] {
+            let moved: Vec<Point> = stroke
+                .points
+                .iter()
+                .map(|&[x, y]| {
+                    let even = Point::new(x, y);
+                    let strayed = to + (turn * (even - from).to_point()).to_vec2();
+                    even.lerp(strayed, share)
+                })
+                .collect();
+            if moved.iter().all(|&place| area.holds(place)) {
+                stroke.points = moved.iter().map(|p| [p.x, p.y]).collect();
+                break;
+            }
+        }
+        let eased = |pressure: f64| pressure * (1.0 - lighter * LOOSE_PRESSURE);
+        stroke.pressure = match &stroke.pressure {
+            Touch::Even(pressure) => Touch::Even(eased(*pressure)),
+            Touch::PerPoint(all) => Touch::PerPoint(all.iter().copied().map(eased).collect()),
+        };
     }
 
     /// Strokes around the area, as near its outline as the brush may come.
@@ -660,6 +807,8 @@ mod tests {
             pressure: Touch::PerPoint(vec![1.0, 0.5]),
             paints: Vec::new(),
             edge: false,
+            loose: 0.0,
+            clumps: None,
         }
     }
 
@@ -745,6 +894,8 @@ mod tests {
                 pressure: Touch::Even(0.9),
                 paints: Vec::new(),
                 edge: false,
+                loose: 0.0,
+                clumps: None,
             };
             let covered = covered(&fill, 17.0);
             assert!(covered > 0.92, "{angle}: {covered}");
@@ -799,6 +950,92 @@ mod tests {
     }
 
     #[test]
+    fn loose_strokes_stray_but_stay_inside() {
+        let mut fill = fill(Directions::Even(90.0), 8.0);
+        fill.length = 12.0;
+        let spread = |fill: &Fill| {
+            let strokes = strokes(fill, 1).unwrap();
+            let area = Area {
+                corners: fill.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
+                inset: 4.999 * (1.0 - PAST),
+            };
+            let points = strokes.iter().flat_map(|stroke| &stroke.points);
+            assert!(
+                points
+                    .into_iter()
+                    .all(|&[x, y]| area.holds(Point::new(x, y)))
+            );
+            let angles = strokes.iter().map(|stroke| {
+                let (from, to) = (stroke.points[0], stroke.points[stroke.points.len() - 1]);
+                (to[0] - from[0])
+                    .atan2(to[1] - from[1])
+                    .to_degrees()
+                    .powi(2)
+            });
+            (angles.sum::<f64>() / strokes.len() as f64).sqrt()
+        };
+        let even = spread(&fill);
+        fill.loose = 0.8;
+        let loose = spread(&fill);
+        assert!(loose > 12.0 && loose > 2.0 * even, "{even} {loose}");
+    }
+
+    #[test]
+    fn clumps_gather_strokes_and_lean_to_a_paint() {
+        let paint = |name: &str| Recipe::from([(name.to_owned(), 1.0)]);
+        let mut fill = fill(Directions::Even(90.0), 7.0);
+        fill.length = 10.0;
+        fill.paints = vec![paint("light"), paint("dark")];
+        // Mean distance to the nearest other stroke, and how often that has the same paint.
+        let near = |fill: &Fill| {
+            let strokes = strokes(fill, 1).unwrap();
+            let (mut far, mut same) = (0.0, 0.0);
+            for (index, stroke) in strokes.iter().enumerate() {
+                let others = strokes
+                    .iter()
+                    .enumerate()
+                    .filter(|(other, _)| *other != index);
+                let away = |other: &Stroke| middle(other).distance(middle(stroke));
+                let (_, next) = others
+                    .min_by(|a, b| away(a.1).total_cmp(&away(b.1)))
+                    .unwrap();
+                far += away(next);
+                same += f64::from(u8::from(next.paint == stroke.paint));
+            }
+            let count = strokes.len() as f64;
+            (far / count, same / count)
+        };
+        let (even, _) = near(&fill);
+        fill.clumps = Some(30.0);
+        let (gathered, same) = near(&fill);
+        assert!(gathered < 0.8 * even, "{even} {gathered}");
+        assert!(same > 0.6, "{same}");
+    }
+
+    #[test]
+    fn leaves_out_what_lies_past_the_border() {
+        let mut fill = fill(Directions::Even(0.0), 8.0);
+        fill.area = vec![
+            [300.0, 200.0],
+            [460.0, 200.0],
+            [460.0, 360.0],
+            [300.0, 360.0],
+        ];
+        fill.length = 15.0;
+        for stroke in strokes(&fill, 1).unwrap() {
+            let on = |&[x, y]: &[f64; 2]| x < 405.0 && y < 305.0;
+            assert!(stroke.points.iter().any(on), "{:?}", stroke.points);
+        }
+        fill.area = vec![
+            [410.0, 200.0],
+            [460.0, 200.0],
+            [460.0, 290.0],
+            [410.0, 290.0],
+        ];
+        assert!(strokes(&fill, 1).unwrap_err().contains("off the canvas"));
+    }
+
+    #[test]
     fn says_what_is_wrong() {
         let wrong = |change: fn(&mut Fill)| {
             let mut fill = fill(Directions::Even(0.0), 12.0);
@@ -811,6 +1048,8 @@ mod tests {
         assert!(wrong(|f| f.length = f64::NAN).starts_with(".length"));
         assert!(wrong(|f| f.pressure = Touch::Even(0.0)).starts_with(".pressure"));
         assert!(wrong(|f| f.directions = Directions::AtPlaces(vec![])).contains("one angle"));
+        assert!(wrong(|f| f.loose = 2.0).starts_with(".loose"));
+        assert!(wrong(|f| f.clumps = Some(5.0)).starts_with(".clumps"));
         assert!(wrong(|f| f.spacing = 1.0).contains("400 is the most"));
         let narrow = wrong(|f| f.area = vec![[10.0, 10.0], [100.0, 10.0], [100.0, 16.0]]);
         assert!(narrow.contains("too narrow"));

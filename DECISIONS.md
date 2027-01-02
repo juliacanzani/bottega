@@ -124,6 +124,7 @@ Last updated 2027-01-02.
 | 114 | One engine performs every physical medium on one surface: oil, graphite and later watercolor are materials in it, as decisions 34 and 36 have it, so a drawing may lie beneath paint. What is not a material, such as light or particles, is performed by an engine of its own. The file names its performer, and says nothing for physical media. The studio and the command line know performers only through one interface. | Julia |
 | 115 | Media, surfaces and lights belong to a performer. Tools and pigments are the vocabulary of the file and are shared. | Julia agreed |
 | 116 | A line drawn with a pencil wanders a little and varies in pressure, as a free hand does. A mark may say it follows a ruler, and then does neither. Its edges stay rough either way, since that comes from the worn point and the paper. | Julia |
+| 117 | A `fill` may let its strokes stray, and may gather them into clumps. Both are off unless asked for. | Julia agreed, from a painter's notes |
 
 ## Open
 
