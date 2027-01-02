@@ -63,11 +63,17 @@ const WANDER: f64 = 0.8;
 
 /// Distance from a furrow to where its paint goes, in grooves. By eye.
 const ASIDE: f64 = 0.4;
-/// Width of the ridges beside the contact, in meters. By eye.
+/// Width of the ridges beside the contact, in meters, and the most it can be against half the
+/// width of the contact. By eye.
 const RIM: f64 = 0.0007;
+const SLIMMEST: f64 = 0.15;
 /// Distance along the stroke over which more or less spills, in meters, and how much that
 /// varies. By eye.
 const SPILLS: (f64, f64) = (0.005, 0.8);
+
+/// Distance from the ends of a stroke over which the ridges at its sides rise, against half
+/// the length of the contact. By eye.
+const FADES: f64 = 0.7;
 
 /// Size of the peaks that the tufts of a tool pull up as it is lifted off a dab, in
 /// meters, and how much higher than the rest they stand, as a share of the paint there.
@@ -109,8 +115,15 @@ pub struct Pose {
     pub remaining: f64,
     /// Distance to the next press, in meters.
     pub step: f64,
+    /// Here and there, where the path is and the way it goes, evened out around corners.
+    pub way: [(kurbo::Point, kurbo::Vec2); 2],
+    /// How much of a dab there is in the mark: 1 if it goes nowhere, and 0 if it goes
+    /// farther than the contact is long.
+    pub short: f64,
     /// Whether the mark goes anywhere or is a dab.
     pub drags: bool,
+    /// Whether this is the first press of the mark, and whether it is the last.
+    pub ends: [bool; 2],
 }
 
 /// A cell under the tool.
@@ -134,6 +147,9 @@ pub struct Cell {
     /// place where it goes, in meters.
     pub furrow: f64,
     pub heaped: kurbo::Point,
+    /// Share of what is squeezed out from here that goes to the sides, and not along the
+    /// path.
+    pub sideways: f64,
 }
 
 /// Whole rows of cells under the tool, which a processor core can work on by itself.
@@ -167,12 +183,16 @@ pub struct Footprint {
     /// From 0 where the tool is only set down to 1 once its hairs draw lines.
     pub lined: f64,
     /// Cells just outside the contact, by the first and the last of its bundles, and the
-    /// part of what spills there that each receives. Those come to more or less than 1, as
-    /// more or less spills.
+    /// part of what goes there that each receives. Those come to more or less than 1, as
+    /// more or less does.
     pub rims: [Vec<(i64, i64, f64)>; 2],
+    /// How fully a heap of pushed paint has built up, from 0 to 1. It is none where the tool
+    /// sets off or stops.
+    pub heaped: f64,
     /// Cells around a tool that is only set down, and the part of what it squeezes out
-    /// that each receives.
-    pub ring: Vec<(i64, i64, f64)>,
+    /// that each receives. For one that moves on, those behind its first press and those
+    /// ahead of its last.
+    pub rings: [Vec<(i64, i64, f64)>; 2],
 }
 
 /// Places that stand for the outline of a round contact.
@@ -492,7 +512,9 @@ pub fn press(
     seed: u64,
     footprint: &mut Footprint,
 ) {
-    footprint.ring.clear();
+    // A dab has one ring, all around.
+    let rings = if pose.drags { pose.ends } else { [true, false] };
+    let rung = rings.contains(&true);
     let outline = Outline::new(tool, pose.pressure, &pose.hold);
     let (radius, half_length) = (outline.across, outline.along);
     // How far the hairs spread, against the tool's full width.
@@ -505,12 +527,16 @@ pub fn press(
     let lined = ease((0.5 * pose.traveled / half_length).min(1.0));
     footprint.lined = lined;
     let print = mix(seed, 2);
-    let outside = if pose.drags { 0.0 } else { SWELLS.0 };
+    let outside = if rung { SWELLS.0 } else { 0.0 };
     let reach = ((outline.farthest() * (1.0 + ragged) + outside) / cell).ceil() as i64;
-    let sides = [3, 4].map(|k| {
-        let wave = |k: i64, length: f64| smooth(mix(seed, k), pose.traveled / length, 0.5) - 0.5;
-        1.3 * wave(k, WAVER_LENGTH) + 0.7 * wave(k + 10, WAVER_LENGTH / 5.0)
-    });
+    let sides_at = |traveled: f64| {
+        [3, 4].map(|k| {
+            let wave = |k: i64, length: f64| smooth(mix(seed, k), traveled / length, 0.5) - 0.5;
+            1.3 * wave(k, WAVER_LENGTH) + 0.7 * wave(k + 10, WAVER_LENGTH / 5.0)
+        })
+    };
+    let sides = sides_at(pose.traveled);
+    let next_sides = sides_at(pose.traveled + pose.step);
     // What depends only on the place across the tool, worked out once a press.
     let finest = 0.5 * cell;
     let fringe = FRINGE[usize::from(tool.shape == Shape::Flat)];
@@ -539,7 +565,7 @@ pub fn press(
         let [from, to] = [k, k + 1].map(|k| row - reach + side * k / count);
         strip.from = from;
         strip.cells.clear();
-        let (mut total, mut ring) = (0.0, Vec::new());
+        let (mut total, mut found) = (0.0, [Vec::new(), Vec::new()]);
         for y in from..to {
             for x in column - reach..=column + reach {
                 let offset =
@@ -576,7 +602,8 @@ pub fn press(
                         fade(across, tool.edge) * fade(along, FRONT)
                     }
                 };
-                if !pose.drags {
+                let end = usize::from(pose.drags && ahead > 0.0);
+                if rings[end] {
                     // How far outside the hairs it lies, where they touch half as firmly as in
                     // the middle.
                     let out = match tool.shape {
@@ -600,7 +627,7 @@ pub fn press(
                             + 0.3 * smooth(mix(seed, 24), 3.0 * way.x, 3.0 * way.y);
                         let uneven = (3.0 * uneven - 1.5).clamp(-1.0, 1.0);
                         let part = high * (1.0 + LOPSIDED * uneven);
-                        ring.push((x, y, part));
+                        found[end].push((x, y, part));
                     }
                 }
                 if edge <= 0.0 {
@@ -622,11 +649,13 @@ pub fn press(
                     0.0
                 };
                 let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
-                let share = if pose.drags {
+                let share = if pose.short <= 0.0 {
                     share
                 } else {
+                    // They stay in place while the tool slips.
+                    let offset = offset + pose.heading * pose.traveled;
                     let [x, y] = [offset.x, offset.y].map(|v| v / PEAKS.0);
-                    share * (1.0 + PEAKS.1 * (2.0 * smooth(mix(seed, 23), x, y) - 1.0))
+                    share * (1.0 + pose.short * PEAKS.1 * (2.0 * smooth(mix(seed, 23), x, y) - 1.0))
                 };
                 let stray =
                     smooth(strays, aside / spread / (STRAY_WIDTH * tool.width), along) - 0.5;
@@ -679,49 +708,75 @@ pub fn press(
                         touch,
                         furrow,
                         heaped,
+                        sideways: {
+                            // Pressure falls evenly to the rim, and paint goes down the
+                            // steepest way.
+                            let (out, on) = (
+                                aside / (radius * radius),
+                                ahead / (half_length * half_length),
+                            );
+                            out * out / (out * out + on * on).max(f64::MIN_POSITIVE)
+                        },
                     });
                 }
             }
         }
-        (total, ring)
+        (total, found)
     };
     footprint.total = 0.0;
-    for (total, ring) in each(strips, fill) {
-        footprint.total += total;
-        footprint.ring.extend(ring);
+    for (ring, _) in footprint.rings.iter_mut().zip(rings).filter(|r| r.1) {
+        ring.clear();
     }
-    let whole: f64 = footprint.ring.iter().map(|cell| cell.2).sum();
-    footprint.ring.iter_mut().for_each(|cell| cell.2 /= whole);
+    for (total, found) in each(strips, fill) {
+        footprint.total += total;
+        for (ring, found) in footprint.rings.iter_mut().zip(found) {
+            ring.extend(found);
+        }
+    }
+    for (ring, _) in footprint.rings.iter_mut().zip(rings).filter(|r| r.1) {
+        let whole: f64 = ring.iter().map(|cell| cell.2).sum();
+        ring.iter_mut().for_each(|cell| cell.2 /= whole);
+    }
+    // The ridges rise where the tool sets off and sink to nothing where it stops.
+    footprint.heaped = lined * ease((pose.remaining / half_length).min(1.0));
     for (side, rim) in footprint.rims.iter_mut().enumerate() {
         rim.clear();
         if !pose.drags {
             continue;
         }
         // Where the hairs touch half as firmly as in the middle.
-        let wavers = 1.0 + ragged * WAVER * sides[1 - side] * lined;
-        let reached = radius * wavers * (1.0 - 0.5 * tool.edge);
+        let [reached, then] = [sides, next_sides].map(|sides| {
+            let wavers = 1.0 + ragged * WAVER * sides[1 - side] * lined;
+            radius * wavers * (1.0 - 0.5 * tool.edge)
+        });
         let uneven = smooth(mix(seed, 20 + side as i64), pose.traveled / SPILLS.0, 0.5) - 0.5;
-        // The ridges rise where the tool sets off and sink to nothing where it stops.
-        let ends = lined * ease((pose.remaining / half_length).min(1.0));
-        let much = ends * (1.0 + 2.0 * SPILLS.1 * uneven);
+        // They fade in and out at the ends, which have ridges of their own.
+        let near = pose.traveled.min(pose.remaining) / (FADES * half_length);
+        let much = ease(near.min(1.0)).max(pose.short) * (1.0 + 2.0 * SPILLS.1 * uneven);
         if much <= 0.0 {
             continue;
         }
         let sign = if side == 0 { -1.0 } else { 1.0 };
-        let normal = kurbo::Vec2::new(-pose.heading.y, pose.heading.x) * sign;
         // Points close together, each shared among the four cells around it. The ridge is
         // highest in its middle.
-        let along = (2.0 * pose.step / cell).ceil().max(1.0) as usize;
-        let across = (2.0 * RIM / cell).ceil().max(3.0) as usize;
+        let along = (3.0 * pose.step / cell).ceil().max(1.0) as usize;
+        let rim_width = RIM.min(SLIMMEST * radius);
+        let across = (2.0 * rim_width / cell).ceil().max(3.0) as usize;
         let place = |k: usize, count: usize| (k as f64 + 0.5) / count as f64;
         let weight = |k: usize| 1.0 - (2.0 * place(k, across) - 1.0).abs();
         let total: f64 = (0..across).map(weight).sum::<f64>() * along as f64;
         for k in 0..across {
             let share = much * weight(k) / total;
-            let out = reached + RIM * (place(k, across) - 0.2);
+            // As the rim of a dab lies, the more of a dab it is.
+            let (at, swells) = (place(k, across), SWELLS.0 + SWELLS.1);
+            let (line, dab) = (rim_width * (at - 0.2), swells * at - SWELLS.1);
+            let out = line + (dab - line) * pose.short;
             for step in 0..along {
-                let point =
-                    pose.at + normal * out + pose.heading * (place(step, along) * pose.step);
+                let on = place(step, along);
+                let [(from, ahead), (to, next)] = pose.way;
+                let ahead = ahead + (next - ahead) * on;
+                let aside = kurbo::Vec2::new(-ahead.y, ahead.x) / ahead.hypot().max(1e-9) * sign;
+                let point = from.lerp(to, on) + aside * (out + reached + (then - reached) * on);
                 rim.extend(around(point, cell).map(|(x, y, part)| (x, y, part * share)));
             }
         }

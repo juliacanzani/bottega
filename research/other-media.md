@@ -68,7 +68,7 @@ Research Square preprint posted 29 July 2026, CC BY 4.0, not peer reviewed. All 
   | 2H | 884 | 19.6 |
   | 4H | 1,100 | 18.1 |
 
-  (Row order reconstructed from the extracted text; B is listed softer than 2B.) The range is attributed to "the increasing clay content used to produce harder graphite–clay leads".
+  (Row order checked against a second copy of the PDF; B is printed softer than 2B.) The range is attributed to "the increasing clay content used to produce harder graphite–clay leads".
 - **Frosted-glass roughness, Table II.** Grit 120: h_rms 6.74 µm; 220: 2.68 µm; 600: 1.24 µm; 1500: 0.57 µm.
 - **Paper topography.** Chromatic confocal pen, 1.3 µm lateral step, 2 × 2 mm² maps, plane-subtracted. Cellulose fibers "with typical diameters of order 5 − 15 µm". Self-affine, height power spectral density C(q) ∼ q^(−2(1+H)) with H ≃ 0.5 (five sheets). The paper's h_rms value is not given in the text.
 - **Deposit morphology.** "graphite is not deposited as a uniform coating, but as discrete fragments that decorate the fibre network of the paper, accumulating along ridges and valleys where contact with the lead occurs".
@@ -104,11 +104,11 @@ Source: [SOUSA-2000] [read] throughout.
   1. Scale the canonical tip polygon by the slant angle α ("The more the pencil is slanted, the larger the tip is"), rotate by β (wrist/arm), assign pressure coefficients. Set every L_k under the tip's bounding box to 0.
   2. Distribute pressure p ∈ [0, 1]: p′_c ← p × c; p′_ci ← p × c_i (Eq. 1); scan-convert the polygon's triangles to get interpolated pressure p_s at each pixel; average the four p_s of a grain to P_a.
   3. Grain capacity. If all four heights are equal, T_v = F_s = 500 lpu ("lead particle units"), "the maximum amount of lead material necessary to fill the flat surface of the grain". Otherwise h′_k ← h_max − h_k (Eq. 2); V_g ← ¼h′_1 + ¼h′_2 + ¼h′_4 + ¼h′_3 (Eq. 3); T_v ← V_g × F_v (Eq. 4), with F_v ∈ [1000, 3000] lpu.
-  4. Distribute capacity: L_k ← L_k + D_k × T_v (Eq. 5), "the higher the height h_k is, the greater the percentage of lead material that will stick to it"; D_k is a function of h_k and S_h = Σ h_i (Eq. 6; the fraction is garbled in the extracted text), with ΣD_k = 1, and D_k = 0.25 each when S_h = 0.
+  4. Distribute capacity: L_k ← L_k + D_k × T_v (Eq. 5), "the higher the height h_k is, the greater the percentage of lead material that will stick to it"; D_k ← h_k / S_h with S_h = Σ h_i (Eq. 6; checked against the page image), so ΣD_k = 1, and D_k = 0.25 each when S_h = 0.
   5. Depth of lead into the grain: D_l ← h_max − (h_max × P_a), clamped to h_min (Eq. 7).
-  6. Volume bitten: if all h_k ≥ D_l, B_v ← T_v (Eq. 8); otherwise B_v ← T_v × h_m with h_m ← (h′_max − D_l)/(h′_max − h′_min) (Eqs. 9–10; fraction reconstructed from garbled extraction).
+  6. Volume bitten: if all h_k ≥ D_l, B_v ← T_v (Eq. 8); otherwise B_v ← T_v × h_m with h_m ← (h′_max − D_l)/(h′_max − h′_min) (Eqs. 9–10; checked against the page image).
   7. Hardness: B_v ← B_v × ba(P_d), a "bite adjustment function" in [0, 1], near 1 for very soft lead (Eq. 11). The function's values are not tabulated.
-  8. Per-height share: B_k ← B_v × D_k (Eq. 12). If T_k ≥ L_k (grain full), B_k is scaled by M and the pressure p (Eq. 13; printed form ambiguous in extraction, M with p as exponent or factor), "values 0.97 ≤ M ≤ 0.99 yield realistic results".
+  8. Per-height share: B_k ← B_v × D_k (Eq. 12). If T_k ≥ L_k (grain full), B_k is scaled by M and the pressure p (Eq. 13: B_k ← B_k × M^p, p as exponent; checked against the page image), "values 0.97 ≤ M ≤ 0.99 yield realistic results".
   9. Deposit: G_k ← G_k + G_p × B_k; C_k ← C_k + C_p × B_k; W_k ← W_k + W_p × B_k; T_k ← G_k + C_k + W_k (Eqs. 14–15).
   10. Paper damage: E_k ← D_l × da(P_d) × w (Eq. 16), da near 1 for very hard lead; h_k ← h_k − E_k (Eq. 17). "When h_k is equal to 0.0 the grain has been totally flattened."
   11. Shade: A_k ← G_k / F_t with F_t = F_s + F_v; I_k ← 1.0 − A_k (Eqs. 18–19). "We assume that graphite particles are black and clay and wax particles are optically neutral components."

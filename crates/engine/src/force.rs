@@ -5,6 +5,8 @@
 //! lay it down again. Wet paint that stands higher than the plane they press on they
 //! push along ahead of them.
 
+use std::ops::Range;
+
 use crate::bundle::Bundles;
 use crate::canvas::{Canvas, Opens, Rows};
 use crate::contact::{Cell, Footprint, LANES, SECTIONS, around, each};
@@ -29,9 +31,12 @@ const BLOCKED: f64 = 0.7;
 /// Distance from the sides of the tool within which most of what it pushes slides off to
 /// them, in meters. By eye.
 const SLIDES: f64 = 0.002;
-/// Share of the paint a dab could squeeze out that does not rise between the hairs
+/// Share of the paint a tool could squeeze out that does not rise between the hairs
 /// instead. By eye.
 const SQUEEZED: f64 = 0.6;
+/// What paint bears on top of its yield stress because it flows, in pascals: as much as 0.3
+/// pascal seconds does in a layer of 0.1 mm beneath a hand that moves 10 cm a second. A guess.
+const FLOWING: f64 = 300.0;
 /// Every so many cells, the paint beneath the tool is asked how stiff it is.
 const ASKED: usize = 7;
 
@@ -78,6 +83,17 @@ pub struct Press {
     /// Paint that stays beneath the whole tool as it is set down, in meters for each pascal
     /// that the paint bears.
     pub holds: f64,
+    /// Part of its way over a place that it covers in this press, as far as it can squeeze
+    /// paint out to its sides.
+    pub squeezes: f64,
+    /// The places along the mark that lie behind its first press and ahead of its last, in
+    /// meters. What is squeezed out there goes around the ends.
+    pub caps: [Range<f64>; 2],
+    /// Share of what is squeezed out to the sides that goes on around the ends, as it does
+    /// for a mark that hardly moves.
+    pub rounds: f64,
+    /// Whether it lifts after this press.
+    pub last: bool,
     /// Share of the furrows that hairs cut before the next press.
     pub cuts: f64,
     /// Half the width of the contact, in meters.
@@ -97,6 +113,9 @@ pub struct Scratch {
     given: Vec<f32>,
     /// What spills at either side, by pigment, in cubic meters.
     spilled: Vec<f64>,
+    /// What is squeezed out, by pigment, in cubic meters: to the left and right, and over
+    /// the whole mark behind its first press and ahead of its last.
+    squeezed: Vec<f64>,
 }
 
 /// What a cell gets of the paint.
@@ -194,11 +213,17 @@ pub fn exchange(
         parts,
         given,
         spilled,
+        squeezed,
     }: &mut Scratch,
 ) {
     if footprint.total <= 0.0 {
         return;
     }
+    // How much goes to either side here.
+    let much = footprint
+        .rims
+        .each_ref()
+        .map(|rim| rim.iter().map(|r| r.2).sum::<f64>());
     // Hairs short of paint skip the valleys, as those that barely touch do. A
     // tool without paint of its own only blends.
     let loaded = load.volume.iter().sum::<f64>() > 0.0;
@@ -378,7 +403,8 @@ pub fn exchange(
                  cells: &[Cell],
                  parts: &[Part],
                  lifted: &mut [f64],
-                 pushed: &mut [f64]| {
+                 pushed: &mut [f64],
+                 squeezed: &mut [f64]| {
         for (cell, part) in cells.iter().zip(parts) {
             let &Part {
                 even,
@@ -463,8 +489,36 @@ pub fn exchange(
             }
             squeeze(rows, true);
             rows.note_even(index, (own * even) as f32);
+            // The same under a brush that moves on, if it is full enough to ride on its
+            // paint. Most of what goes ahead or behind it meets again.
+            let (along, aside) = cell.place;
+            let (way, part) = match press.caps.iter().position(|cap| cap.contains(&along)) {
+                Some(end) => (2 + end, 1.0),
+                None => {
+                    let side = usize::from(aside > 0.0);
+                    (side, cell.sideways * much[side])
+                }
+            };
+            let part = part * press.squeezes * wet[cell.bundle] * even.min(1.0);
+            if press.drags && part > 0.0 {
+                let (wet, stiff) = rows.can_move(index, press.now);
+                let (wet, stiff) = (f64::from(wet), f64::from(stiff));
+                // The drag already shears the paint, so the least pressure moves it aside
+                // as well. It goes aside by as much of the way as the pull to the side is
+                // of the whole pull. A round contact so loses a quarter of its thickness
+                // over what would stay beneath it at rest.
+                let aside = wet / (4.0 * press.holds * (stiff + FLOWING));
+                let most = wet * SQUEEZED * (1.0 - (-2.0 * aside * part).exp());
+                if most > 0.0 {
+                    let gathered = &mut squeezed[way * pigments..][..pigments];
+                    rows.drain(index, most as f32, press.now, |pigment, thickness| {
+                        gathered[pigment] += f64::from(thickness) * cell_area;
+                    });
+                }
+            }
         }
     };
+    squeezed.resize(4 * pigments, 0.0);
     let strips = beneath(canvas, footprint).into_iter();
     let mut strips: Vec<_> = strips.zip(&footprint.strips).zip(&*parts).collect();
     if let [((rows, strip), parts)] = &mut strips[..] {
@@ -474,36 +528,52 @@ pub fn exchange(
             parts,
             &mut load.lifted,
             &mut load.pushed,
+            squeezed,
         );
     } else {
         let size = (load.lifted.len(), load.pushed.len());
         let taken = each(strips, |((mut rows, strip), parts)| {
             let (mut lifted, mut pushed) = (vec![0.0; size.0], vec![0.0; size.1]);
-            trade(&mut rows, &strip.cells, parts, &mut lifted, &mut pushed);
-            (lifted, pushed)
+            let mut squeezed = vec![0.0; 4 * pigments];
+            trade(
+                &mut rows,
+                &strip.cells,
+                parts,
+                &mut lifted,
+                &mut pushed,
+                &mut squeezed,
+            );
+            (lifted, pushed, squeezed)
         });
-        for (lifted, pushed) in taken {
+        for (lifted, pushed, out) in taken {
             add(&mut load.lifted, &lifted);
             add(&mut load.pushed, &pushed);
+            add(squeezed, &out);
         }
     }
     // The heap ahead is highest in the middle, so some slides off to the sides, more of it
     // the nearer it is to them.
     if press.drags && pigments > 0 && press.spills > 0.0 {
         let count = bundles.order.len() as f64;
-        let much = footprint
-            .rims
-            .each_ref()
-            .map(|rim| rim.iter().map(|r| r.2).sum::<f64>());
+        let (sides, ends) = squeezed.split_at_mut(2 * pigments);
+        for (index, volume) in sides.iter_mut().enumerate() {
+            let around = press.rounds * *volume;
+            *volume -= around;
+            for end in ends.iter_mut().skip(index % pigments).step_by(pigments) {
+                *end += 0.5 * around;
+            }
+        }
         spilled.clear();
-        spilled.resize(2 * pigments, 0.0);
+        spilled.extend_from_slice(sides);
+        sides.fill(0.0);
+        let spills = press.spills * footprint.heaped;
         for (rank, &lane) in bundles.order.iter().enumerate() {
             let out = 2.0 * (rank as f64 + 0.5) / count - 1.0;
             let near = (-(1.0 - out.abs()) * press.half_width / SLIDES).exp();
             let side = usize::from(out > 0.0) * pigments;
             let heap = &mut load.pushed[lane * pigments..][..pigments];
             for (volume, spilled) in heap.iter_mut().zip(&mut spilled[side..]) {
-                let gone = *volume * press.spills * much[usize::from(out > 0.0)] * near;
+                let gone = *volume * spills * much[usize::from(out > 0.0)] * near;
                 *volume -= gone;
                 *spilled += gone;
             }
@@ -525,8 +595,19 @@ pub fn exchange(
         }
     }
     if !press.drags {
-        rim(canvas, mark, load, press, &footprint.ring, opens);
+        let mut out = vec![0.0_f64; pigments];
+        for gathered in load.pushed.chunks_mut(pigments.max(1)) {
+            add(&mut out, gathered);
+            gathered.fill(0.0);
+        }
+        rim(canvas, mark, &out, press, &footprint.rings[0], opens);
         return;
+    }
+    if press.last && pigments > 0 {
+        let ends = squeezed[2 * pigments..].chunks(pigments);
+        for (out, ring) in ends.zip(&footprint.rings) {
+            rim(canvas, mark, out, press, ring, opens);
+        }
     }
     // A bundle that barely touches the heap keeps some of it for the next press.
     for (ahead, area) in ahead.iter_mut().zip(bundles.area) {
@@ -612,22 +693,15 @@ pub fn exchange(
     }
 }
 
-/// Lays what a tool that is only set down squeezed out, in a rim around it.
+/// Lays what a tool squeezed out, by pigment in cubic meters, in a rim around it.
 fn rim(
     canvas: &mut Canvas,
     mark: u32,
-    load: &mut Load,
+    out: &[f64],
     press: &Press,
     ring: &[(i64, i64, f64)],
     opens: Opens,
 ) {
-    let pigments = canvas.pigments();
-    let mut out = vec![0.0_f64; pigments];
-    for gathered in load.pushed.chunks_mut(pigments.max(1)) {
-        for (out, volume) in out.iter_mut().zip(gathered) {
-            *out += std::mem::take(volume);
-        }
-    }
     let cell_area = canvas.cell * canvas.cell;
     let mut rows = canvas.whole();
     for &(column, row, part) in ring {

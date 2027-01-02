@@ -112,6 +112,22 @@ These are single spread-out lines, not filled areas, so they are not comparable 
 - All rows come from the data files on refractiveindex.info [read]; the original papers were not opened.
 - A 2025 preprint gives in-plane n "~2.7 in the green visible region (~550 nm)" and near-zero absorption across the layers. It says literature values differ by up to 15% near 1200 nm [TOKSUMAKOV-2025] [read].
 
+**Absorption per atomic layer** (added 2027-01-02).
+
+- Measured on highly ordered graphite crystal, cleaved, light near straight on: the optical conductance per layer is "very close to" the value predicted for a single graphene sheet, "especially between 0.1 and 0.6 eV" (infrared). For a free-standing single sheet the paper gives transmittance ≈ 1 − πα ≈ 0.977. Layer spacing 3.35 Å. "the penetration depth is several tens" of layers. Its visible-range data (0.7–4.5 eV) is one small inset figure and was not read off [KUZMENKO-2008] [read].
+- For visible light, suspended graphene is reported to absorb "πα = 2.3%" of white light, with opacity "practically independent of wavelength" [NAIR-2008] [abstract and search summary only].
+- **Computed here, not measured.** Light passing through N stacked layers, taking 0.977 per layer and ignoring reflection and interference:
+
+  | Thickness | Layers | Passing through |
+  |---|---|---|
+  | 8 nm | 24 | 57% |
+  | 34 nm | 100 | 10% |
+  | 150 nm | 450 | 0.003% |
+
+  Measured, for comparison: graphite on paper lies as "discrete fragments", not "a uniform coating", and the gray level follows the fraction of paper covered [ARCHAMBAULT-2026], in [other-media.md](other-media.md).
+
+  The 8 nm and 150 nm rows match the per-pass thicknesses read from [MAILIAN-2014] in Gap 1 (30th and 1st pass). Those thicknesses were computed from bar wear, not measured on the paper, and assume an even film.
+
 **How museums and examiners light graphite**
 
 | Set-up | Stated geometry | What the source says it does | About graphite? |
@@ -292,6 +308,22 @@ Related relief: raised lines on the front of a Gauguin transfer drawing (made by
 
 These are bending tests on bare lead, not tip breakage while drawing.
 
+**Hardness of the lead itself** (added 2027-01-02). From an image of one table, supplied separately; the paper was not opened, and its title, authors and reference are from a secondary citation [KIM-2016] [table image only]:
+
+| Grade | Porosity (%, as printed) | Nano-indentation hardness (MPa) | Vickers hardness (MPa) |
+|---|---|---|---|
+| F | 0.42 ± 0.20 | 338.0 ± 46.8 | 383.5 ± 3.8 |
+| 2H | 0.45 ± 0.13 | 503.7 ± 93.2 | 469.2 ± 58.6 |
+| 4H | 0.67 ± 0.21 | 619.1 ± 126.1 | 650.3 ± 26.9 |
+| 6H | 0.82 ± 0.16 | 745.0 ± 133.8 | 797.4 ± 37.3 |
+| 8H | 0.92 ± 0.16 | 832.7 ± 125.6 | 875.8 ± 23.0 |
+
+- The table also prints "calculated hardness" upper / lower bounds (MPa): F 335.8 / 333.1; 2H 2301.6 / 308.1; 4H 2345.5 / 114.6; 6H 2430.9 / 59.2; 8H 2448.6 / 38.0. How they were calculated is not known here.
+- Softer grades, and a second set of values for 2H and 4H, are in [other-media.md](other-media.md): BIC leads 6B 50, 4B 117, 2B 332, B 262, HB 600, 2H 884, 4H 1,100 MPa [ARCHAMBAULT-2026]. The two sources differ at 2H (503.7 against 884) and 4H (619.1 against 1,100).
+- No grade softer than F is in the table. Test loads, lead brand and whether leads were wood-case or mechanical are not known here.
+- A search summary says the paper links hardness to clay content and also measures friction [search summary only].
+- Related, not opened: Knoop hardness against pencil grade, reported as linear [WALKER-1985]; friction of 2B, HB and 2H mechanical leads on paper [BLAU-1996] [search summaries only].
+
 **Line width.** Ten writers, wood and mechanical pencils, four softnesses: small soft mechanical leads could be told apart by maximum line width; most others could not [ANDERSON, ASQDE J. 8(2)] [abstract]. No widths are given. Nothing measured was found for line width against tilt, or breakage by grade.
 
 ---
@@ -436,6 +468,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | ANDERSON | Anderson, Gudlaugsdottir & Leslie, line width and pencil type, ASQDE J. 8(2) | asqde.org/uploads/1/2/0/8/120848590/abstracts_combined.pdf | Abstract |
 | ASICIOGLU-2022 | Asicioglu et al., Forensic Sci. Int. 338, 111388 | sciencedirect.com/science/article/abs/pii/S0379073822002183 | Not read |
 | BIC-2021 | BIC SA, US 11,072,722 B2 | patents.google.com/patent/US11072722B2/en | Relevant parts |
+| BLAU-1996 | Blau & Gardner, "Tribological characteristics of graded pencil cores on paper", Wear, 10.1016/0043-1648(96)06952-9 | Not obtained | Search summary only |
 | BURA-2024 | Bura & Kunicki, Problems of Forensic Sciences 139, 245–267 (source for Bradley 1963) | doi.org/10.4467/12307483PFS.24.012.20912 | Partial |
 | CALIGIURI-2014 | Caligiuri, Kim & Landy, J. Forensic Sci. | PMC4077921 | Partial |
 | CCI-VIDEO | Canadian Conservation Institute, lighting for condition photography | canada.ca (CCI) | Relevant parts |
@@ -453,7 +486,9 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | ISO9177-3 | ISO 9177-3:1994 | Standard preview | Preview |
 | KAKEN-22919009, KAKEN-24919015 | Pen-tip pressure and groove depth (Japanese) | kaken.nii.ac.jp/ja/grant/KAKENHI-PROJECT-22919009/ and …-24919015/ | Summaries |
 | KANANEN-2001 | Kananen, Rajatora & Niskanen, 12th Fund. Res. Symp., 1043–1066 | doi.org/10.15376/frc.2001.2.1043 | Partial |
+| KIM-2016 | Kim, Sung, Seo, Hwang & Kim, "Measurement of hardness and friction properties of pencil leads for quantification of pencil hardness test", Adv. Appl. Ceram. 115(8), 443–448, 10.1080/17436753.2016.1186364 (reference as cited by CATAS) | Not obtained | One table, from an image |
 | KIM-2021 | Kim et al., ACS Omega 6(3), 1960–1970, 10.1021/acsomega.0c04792 | PMC7841772 | Most |
+| KUZMENKO-2008 | Kuzmenko, van Heumen, Carbone & van der Marel, Phys. Rev. Lett. 100, 117401, 10.1103/PhysRevLett.100.117401 | Publisher PDF | Full |
 | KUSTER-2011 | Kuster et al. (Disney), US 2011/0249007 A1 | patents.google.com/patent/US20110249007A1/en | Most |
 | LINES-2021 | "Conducting lines" | arxiv.org/abs/2107.13064 | Most |
 | LOC-RAKING | Library of Congress imaging guide, ch. 6 | wwws.loc.gov/preservation/resources/ImageDoc/Docs/6_Raking.pdf | Relevant parts |
@@ -461,6 +496,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | MAILIAN-2014b | Related preprints | arxiv.org/abs/1411.7489, 1411.6759 | Partial |
 | MITSU-1998 | Mitsubishi Pencil, US 5,716,434 A | patents.google.com/patent/US5716434A/en | Relevant parts |
 | MITSU-2013 | Mitsubishi Pencil, US 8,349,063 B2 | patents.google.com/patent/US8349063B2/en | Tables, relevant parts |
+| NAIR-2008 | Nair et al., Science 320, 1308, 10.1126/science.1156965 | arxiv.org/abs/0803.3718 | Abstract only |
 | NGA-RTI | National Gallery of Art RTI document | Open PDF | Partial |
 | ONUSA | Indented impressions for ESDA, Mahidol University proceedings | Open PDF | Most |
 | PENCILTALK | Eraser comparison | penciltalk.org | Page |
@@ -480,6 +516,7 @@ Everything found is for handwriting or test tasks, not artists drawing.
 | PENTEL-2006 | Pentel, JP 2006-152183 A (machine translation) | patents.google.com/patent/JP2006152183A/en | Background section |
 | VISS-2004 | Seminar paper on forensics and biometrics (German) | omen.cs.uni-magdeburg.de/itiamsl/cms/upload/bilder/Mitarbeiter/tscheidat/ViSS2004.pdf | Relevant parts |
 | VITRUVIAN | 3 ways to reduce graphite shine in your drawings | vitruvianstudio.com/blog/3-ways-to-reduce-graphite-shine-in-your-drawings/ | Search summary only |
+| WALKER-1985 | Walker, ASTM symposium paper STP32965S | store.astm.org/stp32965s.html | Search summary only |
 | WIKI-CPI | Cultural property imaging | en.wikipedia.org/wiki/Cultural_property_imaging | Relevant parts |
 | WILDLIFE | 9 ways to stop pencil shine | wildlifeartstore.com/9-ways-to-stop-pencil-shine/ | Page |
 
