@@ -394,3 +394,21 @@ fn a_light_crayon_catches_on_the_ribs_of_laid_paper() {
     );
     assert!(light < 0.6 && firm > light + 0.2, "{light} {firm}");
 }
+
+#[test]
+fn a_band_of_crayon_is_as_dark_at_its_sides_as_in_the_middle() {
+    let library = library();
+    // The stick goes down the sheet and lies across it.
+    let down = "M 0.02 0.001 V 0.009";
+    let side = format!("{RULED} b:tilt=\"0 80\" b:lean=\"0 0\"");
+    let mark = line(down, "conte-black", 0.6, &side);
+    let canvas = sheet_of("drawing-paper", &mark, &library).unwrap();
+    let covered = |columns: std::ops::Range<usize>| {
+        let cells = (30..70).flat_map(|row| columns.clone().map(move |c| row * 400 + c));
+        mean(cells.map(|at| f64::from(canvas.covered(at))))
+    };
+    // The edge ends at 75, and its corner is round for 0.75 mm.
+    let (middle, rim, outside) = (covered(150..250), covered(90..100), covered(60..70));
+    assert!(rim > 0.8 * middle && middle > 0.2, "{rim} {middle}");
+    assert!(outside < 0.01, "{outside}");
+}

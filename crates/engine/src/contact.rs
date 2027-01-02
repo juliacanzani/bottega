@@ -6,7 +6,7 @@
 //! tip, and the hairs draw lines as it travels. The deformation table replaces it.
 
 use rayon::prelude::*;
-use std::f64::consts::{FRAC_PI_2, TAU};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use bottega_score::{Angle, Lean, Mark};
 use kurbo::Vec2;
@@ -234,11 +234,15 @@ impl Hold {
     }
 }
 
-/// The outline of the contact: an ellipse, or a rectangle for a flat tool.
+/// The outline of the contact: an ellipse, a rectangle for a flat tool, or a bar with round
+/// ends for a crayon.
 #[derive(Debug, Clone, Copy)]
 pub struct Outline {
     /// Half its size along its own two axes, in meters. The second is the edge of a flat tool.
     half: [f64; 2],
+    /// Half the length of the straight part of a bar, along the first axis, in meters. It is an
+    /// ellipse pulled apart by this much. 0 for the other outlines.
+    straight: f64,
     /// Cosine and sine of the turn from the direction of travel to the first axis.
     turned: (f64, f64),
     /// Half of how far it reaches along the direction of travel and across it, in meters.
@@ -284,6 +288,7 @@ impl Outline {
         };
         Self {
             half,
+            straight: 0.0,
             turned: (cos, sin),
             along,
             across,
@@ -298,6 +303,7 @@ impl Outline {
         let (sin, cos) = if a == b { (0.0, 1.0) } else { toward.sin_cos() };
         Self {
             half: [a, b],
+            straight: 0.0,
             turned: (cos, sin),
             along: (a * cos).hypot(b * sin),
             across: (a * sin).hypot(b * cos),
@@ -305,23 +311,51 @@ impl Outline {
         }
     }
 
-    /// Half its size one way times half its size the other, in square meters.
-    pub(crate) fn product(&self) -> f64 {
-        self.half[0] * self.half[1]
+    /// A bar with round ends, given as an ellipse is. It is longer than it is broad.
+    pub(crate) fn bar([a, b]: [f64; 2], toward: f64) -> Self {
+        let straight = (a - b).max(0.0);
+        let round = Self::ellipse([b, b], 0.0);
+        if straight == 0.0 {
+            return round;
+        }
+        let (sin, cos) = toward.sin_cos();
+        Self {
+            half: [a, b],
+            straight,
+            turned: (cos, sin),
+            along: b + straight * cos.abs(),
+            across: b + straight * sin.abs(),
+            ..round
+        }
     }
 
-    /// The same ellipse with its rim farther out all around, in meters, or farther in.
+    /// Half the size of the round part, along the two axes, in meters.
+    fn round(&self) -> [f64; 2] {
+        [self.half[0] - self.straight, self.half[1]]
+    }
+
+    /// Its area over that of a circle with a radius of one, in square meters. Of an ellipse,
+    /// half its size one way times half its size the other.
+    pub(crate) fn area(&self) -> f64 {
+        let [a, b] = self.round();
+        a * b + 4.0 * self.straight * b / PI
+    }
+
+    /// The same outline with its rim farther out all around, in meters, or farther in.
     pub(crate) fn grown(&self, by: f64) -> Self {
-        let half = self.half.map(|half| (half + by).max(0.1 * half));
+        let [a, b] = self.round().map(|half| (half + by).max(0.1 * half));
+        let half = [a + self.straight, b];
         Self { half, ..*self }
     }
 
-    /// How far out a place lies in an ellipse, given from its middle along and across the
-    /// direction of travel: 0 there and 1 at the rim. Then how far it is inside the rim, in
+    /// How far out a place lies in an ellipse or a bar, given from its middle along and across the
+    /// direction of travel: 0 in the middle and 1 at the rim. Then how far it is inside the rim, in
     /// meters.
     pub(crate) fn within(&self, along: f64, aside: f64) -> (f64, f64) {
-        let ([a, b], (cos, sin)) = (self.half, self.turned);
+        let ([a, b], (cos, sin)) = (self.round(), self.turned);
         let (u, v) = (along * cos + aside * sin, aside * cos - along * sin);
+        // Beside the straight part of a bar only the distance from its middle line counts.
+        let u = (u.abs() - self.straight).max(0.0);
         let out = (u / a).hypot(v / b);
         if out <= 0.0 {
             return (0.0, a.min(b));
@@ -330,11 +364,12 @@ impl Outline {
         (out, (1.0 - out) / steep)
     }
 
-    /// How far an ellipse reaches up and down the canvas from its middle, in meters, for a
+    /// How far an ellipse or a bar reaches up and down the canvas from its middle, in meters, for a
     /// tool that heads some way. Then where it lies at a place down from its middle: how far
-    /// right of that, and how far to either side.
+    /// right of that, and how far to either side at most.
     pub(crate) fn rows(&self, heading: Vec2) -> (f64, impl Fn(f64) -> (f64, f64) + use<>) {
-        let ([a, b], (cos, sin)) = (self.half, self.turned);
+        let ([a, b], (cos, sin)) = (self.round(), self.turned);
+        let straight = self.straight;
         // The way it points on the canvas.
         let way = Vec2::new(
             heading.x * cos - heading.y * sin,
@@ -343,10 +378,21 @@ impl Outline {
         let tall = (way.x * b).hypot(way.y * a);
         let slant = way.x * way.y * (a * a - b * b) / (tall * tall);
         let at = move |down: f64| {
+            if straight > 0.0 {
+                // The round parts that reach this row are those within `tall` of it.
+                let reaches = |by: f64| (by / way.y).clamp(-straight, straight);
+                let [one, other] = if way.y.abs() < 1e-9 {
+                    [-straight, straight]
+                } else {
+                    [reaches(down - tall), reaches(down + tall)]
+                };
+                let middle = 0.5 * (one + other) * way.x;
+                return (middle, 0.5 * (other - one).abs() * way.x.abs() + a.max(b));
+            }
             let share = (1.0 - (down / tall).powi(2)).max(0.0).sqrt();
             (down * slant, a * b / tall * share)
         };
-        (tall, at)
+        (tall + straight * way.y.abs(), at)
     }
 
     /// Farthest it reaches from its middle, in meters.
@@ -361,11 +407,12 @@ impl Outline {
     /// some way. Joined up, they enclose it closely.
     pub fn places(&self, heading: Vec2) -> Vec<Vec2> {
         let [a, b] = self.half;
+        let round = self.round()[0];
         let own: Vec<(f64, f64)> = match self.shape {
             Shape::Round => (0..ROUND)
                 .map(|index| {
                     let (sin, cos) = (TAU * index as f64 / ROUND as f64).sin_cos();
-                    (a * cos, b * sin)
+                    (round * cos + self.straight * cos.signum(), b * sin)
                 })
                 .collect(),
             Shape::Flat => vec![(a, b), (-a, b), (-a, -b), (a, -b)],

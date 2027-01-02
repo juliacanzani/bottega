@@ -234,6 +234,9 @@ impl Pencil {
         let narrow = (1.0 - (tilt.sin() / cone.cos()).powi(2)).max(0.0).sqrt();
         // A worn lead is flat along its side too, at least as wide as its point.
         let across = (long * narrow).max(radius);
+        if self.is_crayon() {
+            return Outline::bar([long, across], hold.toward);
+        }
         Outline::ellipse([long, across], hold.toward)
     }
 
@@ -258,7 +261,7 @@ impl Pencil {
         let radius = 0.5 * self.point;
         let upright = SPREADS * self.bears(pressure) / self.hardness;
         // A spot is rubbed for as long as the lead is the way it goes.
-        let rubbed = touches.product() / (touches.across * radius);
+        let rubbed = touches.area() / (touches.across * radius);
         (upright * rubbed * self.eased(touches)).min(MOST)
     }
 
@@ -417,12 +420,12 @@ impl Canvas {
         // Each part of a leaning lead meets the paper as hard as an upright point does, but
         // for the lighter hand. Only the whole force dents it, and that is spread out.
         let radius = 0.5 * pencil.point;
-        let spread = touches.product() / (radius * radius);
+        let spread = touches.area() / (radius * radius);
         let mean = pencil.eased(touches) * pencil.bears(pressure);
         rest(touched, mean, &self.graphite().gives);
         // The part of a pass that this is, by the mean length of the contact along the way
         // it goes. A dot is one pass.
-        let along = 0.5 * std::f64::consts::PI * touches.product() / touches.across;
+        let along = 0.5 * std::f64::consts::PI * touches.area() / touches.across;
         let part = if step > 0.0 { step / along } else { 1.0 };
         let pass = 3.0 * touches.along;
         // Lead comes off by how hard each spot is pressed.
