@@ -847,8 +847,10 @@ As built in `crates/engine/src/level.rs`. Sources are in
   a few mN/m, and the rule that mixtures lie between their pigments by ratio. One measurement
   disagrees with that rule: a little cobalt blue halved what zinc white bears.
 - **Known limits:** grooves only three or four cells apart level somewhat less than they should,
-  since the grid blunts them. Very soft paint takes longer to work out: a stroke with ten
-  parts of oil takes about four times as long as one from the tube.
+  since the grid blunts them. Very soft paint takes longer to work out, since
+  broad marks sink slowly. Patches at rest are skipped, and paint that bears next to nothing takes
+  uneven steps, small ones and then large. A long stroke thinned with oil still takes about four
+  times as long as one from the tube.
 
 #### How paint is thinned
 
