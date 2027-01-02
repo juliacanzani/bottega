@@ -462,6 +462,35 @@ fn a_dab_has_no_lines_and_a_stroke_does() {
 }
 
 #[test]
+fn a_stroke_ends_raggedly_and_breaks_up_when_dry() {
+    // Where the paint ends, in cells, row by row across the middle of the stroke.
+    let canvas = paint(1, &[(ACROSS, "ultramarine 1", 2e-7)]);
+    let ends: Vec<usize> = (-12..12)
+        .map(|k| {
+            let row = at(&canvas, 0.0, 0.02 + f64::from(k) * canvas.cell);
+            (0..canvas.columns)
+                .rfind(|x| canvas.thickness(row + x) > 1e-6)
+                .unwrap()
+        })
+        .collect();
+    let steps = ends.windows(2).filter(|p| p[0].abs_diff(p[1]) >= 2).count();
+    assert!(steps >= 4, "{ends:?}");
+
+    let bare = |load: f64| {
+        let canvas = paint(1, &[(ACROSS, "ultramarine 1", load)]);
+        (0..100)
+            .flat_map(|x| (-12..12).map(move |y| (f64::from(x), f64::from(y))))
+            .filter(|(x, y)| {
+                let index = at(&canvas, 0.02 + x * canvas.cell, 0.02 + y * canvas.cell);
+                canvas.thickness(index) < 1e-7
+            })
+            .count()
+    };
+    assert_eq!(bare(2e-7), 0);
+    assert!(bare(2e-8) > 50, "{}", bare(2e-8));
+}
+
+#[test]
 fn a_stroke_splits_as_the_brush_lifts_and_not_before() {
     let mut split = 0;
     for seed in 1..6 {

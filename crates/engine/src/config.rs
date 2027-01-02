@@ -34,6 +34,9 @@ pub struct Tool {
     pub bundles: usize,
     /// Pressure below which the shortest hairs no longer touch.
     pub reach: f64,
+    /// How much the tips of the hairs differ in length, as a fraction of half the
+    /// contact.
+    pub ragged: f64,
     /// How much bundles differ in the paint they hold and how fast they give it
     /// up, as a fraction.
     pub uneven: f64,
@@ -227,6 +230,7 @@ impl Library {
                 check(&name, "edge", tool.edge > 0.0 && tool.edge <= 1.0)?;
                 check(&name, "bundles", (1..=LANES).contains(&tool.bundles))?;
                 check(&name, "reach", (0.0..1.0).contains(&tool.reach))?;
+                check(&name, "ragged", (0.0..1.0).contains(&tool.ragged))?;
                 check(&name, "uneven", (0.0..1.0).contains(&tool.uneven))?;
                 check(&name, "lift", tool.lift >= 0.0)?;
                 check(&name, "carry_length", tool.carry_length > 0.0)?;

@@ -3,7 +3,7 @@
 use bottega_score::{Cleaning, Header, Mark, Painting};
 use kurbo::{PathEl, Point, Vec2};
 
-use crate::brush::{Brushes, Paint};
+use crate::brush::{Brushes, Paint, full_load};
 use crate::bundle::{Bundles, identity};
 use crate::canvas::Canvas;
 use crate::config::{Library, Tool};
@@ -198,6 +198,7 @@ fn perform_mark(
             heading,
             pressure: touch.pressure,
             traveled: touch.traveled,
+            drags: route.length > 0.0,
         };
         press(tool, bundles, &pose, canvas.cell, seed, &mut footprint);
         // This touch's part of what a whole pass over the spot does.
@@ -215,6 +216,7 @@ fn perform_mark(
             now: mark.start as f32,
             hiding_thickness: tool.hiding_thickness,
             stirs: part_of(tool.stirs),
+            full: full_load(tool),
         };
         exchange(
             canvas,
@@ -237,7 +239,7 @@ pub fn left_on_tool(mark: &Mark, tool: &Tool, cell: f64) -> f64 {
     for touch in touches(&route, mark, tool, cell) {
         for (bundle, held) in left.iter_mut().enumerate() {
             let released = 1.0 - (-touch.yielded * bundles.pace[bundle]).exp();
-            *held *= 1.0 - released * bundles.contact(bundle, touch.pressure);
+            *held *= 1.0 - released * bundles.contact(bundle, 0.5, touch.pressure);
         }
     }
     left.iter().sum()

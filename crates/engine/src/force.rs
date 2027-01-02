@@ -7,10 +7,21 @@
 use crate::bundle::Bundles;
 use crate::canvas::Canvas;
 use crate::contact::{Footprint, LANES};
+use crate::noise::{ease, smooth};
 
 /// Most that a valley raises a cell's share of the paint, and a ridge lowers
 /// it, as a factor. By eye.
 const MOST_UNEVEN: f64 = 4.0;
+/// How full a tool is when its hairs begin to skip the valleys, against a full
+/// load. By eye.
+const DRY: f64 = 0.4;
+/// Height between the places that barely touching hairs reach and those they
+/// miss, in meters. By eye, for the weave of a primed canvas.
+const GRAIN: f64 = 4.0e-5;
+/// Length and width of the streaks that hairs miss for no reason of the surface,
+/// in meters, and how much they count. By eye.
+const STREAK: (f64, f64) = (0.008, 0.0004);
+const PATCHY: f64 = 0.7;
 
 /// The paint on the tool, by the canvas's planes.
 pub struct Load {
@@ -36,16 +47,32 @@ pub struct Press {
     pub hiding_thickness: f64,
     /// How strongly it stirs wet paint in place of covering it, or 0.
     pub stirs: f64,
+    /// Volume that fills the tool, in cubic meters.
+    pub full: f64,
 }
 
 /// Room for working out one press, kept so that each press need not ask for
 /// memory.
 #[derive(Default)]
 pub struct Scratch {
+    /// Each cell's share on a level canvas.
+    evens: Vec<f64>,
     shares: Vec<f64>,
     /// What each bundle lets go of over a cell of whole share, in meters of each
     /// pigment.
     given: Vec<f32>,
+}
+
+/// Share of a cell that hairs reach: all of it where they touch firmly, and only
+/// what stands high where they barely do.
+fn grip(touch: f64, high: f64) -> f64 {
+    if touch >= 1.0 {
+        return 1.0;
+    }
+    if touch <= 0.0 {
+        return 0.0;
+    }
+    ease((2.0 * touch - 0.5 + high).clamp(0.0, 1.0))
 }
 
 /// Exchanges paint over the footprint. Paint that falls outside the canvas is
@@ -57,7 +84,11 @@ pub fn exchange(
     press: &Press,
     bundles: &Bundles,
     footprint: &Footprint,
-    Scratch { shares, given }: &mut Scratch,
+    Scratch {
+        evens,
+        shares,
+        given,
+    }: &mut Scratch,
 ) {
     if footprint.total <= 0.0 {
         return;
@@ -69,24 +100,51 @@ pub fn exchange(
     // Each cell's share, more in valleys and less on ridges.
     let mut lanes = [0.0_f64; LANES];
     shares.clear();
-    shares.extend(footprint.cells.iter().map(|&(x, y, share, lane)| {
-        lanes[lane] += share;
-        on_canvas(x, y).map_or(share, |index| {
+    evens.clear();
+    // Hairs short of paint skip the valleys, as those that barely touch do. A
+    // tool without paint of its own only blends.
+    let loaded = load.volume.iter().sum::<f64>() > 0.0;
+    let wet: [f64; LANES] = std::array::from_fn(|lane| {
+        let whole = DRY * press.full * bundles.area[lane];
+        if loaded && whole > 0.0 {
+            (load.volume[lane] / whole).min(1.0)
+        } else {
+            1.0
+        }
+    });
+    shares.extend(footprint.cells.iter().map(|cell| {
+        let Some(index) = on_canvas(cell.column, cell.row) else {
+            lanes[cell.bundle] += cell.share * cell.touch;
+            evens.push(cell.share * cell.touch);
+            return cell.share * cell.touch;
+        };
+        {
             canvas.open(index, mark, press.now, press.stirs > 0.0);
             let standing = f64::from(canvas.standing(index));
-            share
-                * (-standing / press.hiding_thickness)
-                    .exp()
-                    .clamp(1.0 / MOST_UNEVEN, MOST_UNEVEN)
-        })
+            let touch = cell.touch * wet[cell.bundle];
+            let chance = if touch < 1.0 {
+                let (along, across) = cell.place;
+                PATCHY * (smooth(u64::from(mark), across / STREAK.1, along / STREAK.0) - 0.5)
+            } else {
+                0.0
+            };
+            let even = cell.share * grip(touch, standing / GRAIN + chance);
+            lanes[cell.bundle] += even;
+            evens.push(even);
+            even * (-standing / press.hiding_thickness)
+                .exp()
+                .clamp(1.0 / MOST_UNEVEN, MOST_UNEVEN)
+        }
     }));
     let cell_area = canvas.cell * canvas.cell;
     // Valleys and ridges only move paint about.
     let level = lanes.iter().sum::<f64>() / shares.iter().sum::<f64>().max(f64::MIN_POSITIVE);
     let mut taken = [0.0_f64; LANES];
-    for (&(.., lane), share) in footprint.cells.iter().zip(&mut *shares) {
+    for (cell, share) in footprint.cells.iter().zip(&mut *shares) {
         *share *= level;
-        taken[lane] += *share;
+        let (beside, part) = cell.beside;
+        taken[cell.bundle] += *share * (1.0 - part);
+        taken[beside] += *share * part;
     }
     // What each bundle lays over a cell of whole share, in meters. A bundle that
     // touches less than its part of the contact keeps the rest of its paint.
@@ -128,14 +186,16 @@ pub fn exchange(
             (gone / over / cell_area) as f32
         }));
     }
-    for (&(x, y, even, lane), &share) in footprint.cells.iter().zip(&*shares) {
-        let Some(index) = on_canvas(x, y) else {
+    for ((cell, &even), &share) in footprint.cells.iter().zip(&*evens).zip(&*shares) {
+        let lane = cell.bundle;
+        let Some(index) = on_canvas(cell.column, cell.row) else {
             continue;
         };
         if share <= 0.0 {
             continue;
         }
-        let own = laid[lane];
+        let (beside, part) = cell.beside;
+        let own = laid[lane] * (1.0 - part) + laid[beside] * part;
         let lane = lane * pigments..(lane + 1) * pigments;
         let held = &mut load.lifted[lane.clone()];
         let take = |pigment: usize, thickness: f32| {

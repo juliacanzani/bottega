@@ -3,9 +3,10 @@
 # wide on the standard canvas, about the thinnest that can be drawn there.
 width = 0.0015
 light_touch = 0.2
-edge = 0.3
+edge = 0.15
 bundles = 3
 reach = 0.0
+ragged = 0.3
 uneven = 0.2
 groove_spacing = 0.0005
 groove_depth = 0.2      # soft hair leaves the paint smoother than bristle

@@ -2,9 +2,10 @@
 # thin lines and edges. Everything but the width is set by eye.
 width = 0.004
 light_touch = 0.3
-edge = 0.3
+edge = 0.15
 bundles = 12
 reach = 0.25
+ragged = 0.4
 uneven = 0.3
 groove_spacing = 0.0006 # the same bristle as the larger brushes
 groove_depth = 0.75

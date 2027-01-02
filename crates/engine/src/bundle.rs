@@ -7,7 +7,7 @@ use std::f64::consts::{PI, TAU};
 
 use crate::config::{Shape, Tool};
 use crate::contact::{FRONT, LANES, fade};
-use crate::noise::{mix, unit};
+use crate::noise::{ease, mix, unit};
 
 /// How far the strips of a round tool take their widths from where the bundles
 /// sit in its tip, and not from an even spacing. By eye.
@@ -16,21 +16,28 @@ const SCATTER: f64 = 0.6;
 const LONGEST: f64 = 0.4;
 /// Pressure over which a bundle goes from first touch to full contact. By eye.
 const SETTLING: f64 = 0.08;
+/// How much hairs differ in reach within a bundle, against how much bundles do.
+/// By eye.
+const HAIRS: f64 = 0.6;
 /// Steps from one side of the tool to the other when looking up a bundle.
-const STEPS: usize = 512;
+const STEPS: usize = 2048;
 
 /// The bundles of a tool as one mark meets them.
 pub struct Bundles {
-    /// Which bundle touches at each step across the tool.
-    at: Vec<u8>,
+    /// At each step across the tool, the bundle that touches, the one nearest
+    /// beside it, and how far they mingle there: from 0 to a half.
+    at: Vec<(usize, usize, f64)>,
     /// Share of the contact that each covers, which come to 1.
     pub area: [f64; LANES],
     /// Share of the load that each holds, which come to 1.
     pub holds: [f64; LANES],
     /// How fast each gives up its paint, against the tool as a whole.
     pub pace: [f64; LANES],
-    /// Pressure at which each first touches.
+    /// Pressure at which the middle hairs of each first touch. Those that always
+    /// do are below 0.
     reach: [f64; LANES],
+    /// Pressure between the first and last hairs of one to touch.
+    hairs: f64,
 }
 
 /// A tool's own seed, from its kind and number.
@@ -82,10 +89,22 @@ impl Bundles {
                 rank += 1;
             }
             let bundle = places[rank].1;
-            at.push(bundle as u8);
+            let beside = if across < places[rank].0 {
+                rank.saturating_sub(1)
+            } else {
+                (rank + 1).min(count - 1)
+            };
+            let apart = (places[beside].0 - places[rank].0).abs();
+            let off = (across - places[rank].0).abs();
+            let mingled = if apart > 0.0 {
+                0.5 * ease((2.0 * off / apart).min(1.0))
+            } else {
+                0.0
+            };
+            at.push((bundle, places[beside].1, mingled));
             area[bundle] += match tool.shape {
-                Shape::Round => (0..STEPS / 8)
-                    .map(|k| fade(across.hypot(middle(k * 8 + 4)), tool.edge))
+                Shape::Round => (0..STEPS / 32)
+                    .map(|k| fade(across.hypot(middle(k * 32 + 16)), tool.edge))
                     .sum(),
                 Shape::Flat => fade(across.abs(), tool.edge) * (1.0 - 0.5 * FRONT),
             };
@@ -109,23 +128,26 @@ impl Bundles {
             holds,
             pace,
             reach: std::array::from_fn(|i| {
-                let short = (unit(mix(own, 5), i as i64) - LONGEST) / (1.0 - LONGEST);
-                tool.reach * short.max(0.0)
+                tool.reach * (unit(mix(own, 5), i as i64) - LONGEST) / (1.0 - LONGEST)
             }),
+            hairs: HAIRS * tool.reach,
         }
     }
 
-    /// The bundle at a place across the tool, from -1 to 1.
-    pub fn at(&self, across: f64) -> usize {
+    /// The bundle at a place across the tool, from -1 to 1, the one beside it and
+    /// how far they mingle.
+    pub fn at(&self, across: f64) -> (usize, usize, f64) {
         let step = (0.5 + 0.5 * across) * STEPS as f64;
-        usize::from(self.at[(step.max(0.0) as usize).min(STEPS - 1)])
+        self.at[(step.max(0.0) as usize).min(STEPS - 1)]
     }
 
-    /// How fully a bundle touches at a pressure, from 0 to 1.
-    pub fn contact(&self, bundle: usize, pressure: f64) -> f64 {
-        if self.reach[bundle] <= 0.0 {
+    /// How fully hairs of a bundle touch at a pressure, from 0 to 1. `hair` is
+    /// their place among its hairs from longest at 0 to shortest at 1.
+    pub fn contact(&self, bundle: usize, hair: f64, pressure: f64) -> f64 {
+        let reach = self.reach[bundle] + self.hairs * (hair - 0.5);
+        if reach <= 0.0 {
             return 1.0;
         }
-        ((pressure - self.reach[bundle]) / SETTLING).clamp(0.0, 1.0)
+        ((pressure - reach) / SETTLING).clamp(0.0, 1.0)
     }
 }
