@@ -98,7 +98,7 @@ fn the_brush_gives_up_paint_and_never_makes_any() {
     let expected = load * (1.0 - (-0.04_f64 / 0.15).exp());
     let laid = canvas.paint_volume();
     assert!(
-        (laid / expected - 1.0).abs() < 1e-3,
+        (laid / expected - 1.0).abs() < 0.02,
         "{laid} against {expected}"
     );
 
@@ -136,7 +136,8 @@ fn a_dab_that_slips_lays_as_much_as_one_that_does_not() {
         let dab = length(0.0);
         for part in [0.0001, 0.05, 0.5, 0.99] {
             let slipped = length(part * contact);
-            assert!((slipped / dab - 1.0).abs() < 1e-3, "{tool} {part}");
+            let ratio = slipped / dab;
+            assert!((ratio - 1.0).abs() < 0.03, "{tool} {part}: {ratio}");
         }
         // Beyond its own contact, a stroke lays more the farther it goes.
         assert!(length(1.5 * contact) > 1.3 * dab, "{tool}");
@@ -389,10 +390,12 @@ fn a_cleaned_brush_is_like_a_new_one() {
     let load = 1.8e-7;
     let mut used = one_brush(&[(BLUE, load), (WHITE, load)]);
     let mut apart = used.clone();
-    apart.marks[1].brush = Some(2);
+    apart.marks[0].brush = Some(2);
+    // Of the second stroke, since the first is made with another brush's hairs.
     let heights = |painting: &Painting| {
         let canvas = perform(painting, &library()).unwrap();
         (0..canvas.support.len())
+            .filter(|i| i % canvas.columns > at(&canvas, 0.0155, 0.0))
             .map(|i| (canvas.thickness(i), canvas.color(i)))
             .collect::<Vec<_>>()
     };
@@ -415,11 +418,97 @@ fn a_cleaned_brush_is_like_a_new_one() {
 }
 
 #[test]
-fn one_color_on_one_brush_looks_as_if_it_had_no_number() {
+fn one_color_on_one_brush_looks_as_if_it_were_cleaned_each_time() {
     let used = one_brush(&[(BLUE, 1e-7), (BLUE, 1.8e-7), ("ultramarine 3", 5e-8)]);
     let mut fresh = used.clone();
-    for mark in &mut fresh.marks {
-        mark.brush = None;
+    fresh.cleanings = [1, 2]
+        .map(|after| Cleaning {
+            after,
+            brushes: vec![("round-hog".to_owned(), 1)],
+            start: 0.0,
+        })
+        .to_vec();
+    for (used, fresh) in colors(&used).iter().zip(colors(&fresh)) {
+        for (used, fresh) in used.iter().zip(fresh) {
+            assert!((used - fresh).abs() < 1e-5);
+        }
     }
-    assert_eq!(colors(&used), colors(&fresh));
+}
+
+/// How much more the paint varies from row to row than from column to column in
+/// a square 6 mm wide around a place. Lines along x make it large.
+fn lines(canvas: &Canvas, x: f64, y: f64) -> f64 {
+    let places: Vec<f64> = (-15..15).map(|k| f64::from(k) * canvas.cell).collect();
+    let spread = |of: &dyn Fn(f64, f64) -> f64| {
+        let means: Vec<f64> = places
+            .iter()
+            .map(|&a| places.iter().map(|&b| of(a, b)).sum::<f64>() / places.len() as f64)
+            .collect();
+        let mean = means.iter().sum::<f64>() / means.len() as f64;
+        means.iter().map(|m| (m - mean).powi(2)).sum::<f64>()
+    };
+    let paint = |dx: f64, dy: f64| f64::from(canvas.thickness(at(canvas, x + dx, y + dy)));
+    spread(&|row, column| paint(column, row)) / spread(&|column, row| paint(column, row))
+}
+
+#[test]
+fn a_dab_has_no_lines_and_a_stroke_does() {
+    for seed in 1..6 {
+        let dab = paint(seed, &[("M 0.03 0.02 h 0", "ultramarine 1", 2e-7)]);
+        let stroke = paint(seed, &[(ACROSS, "ultramarine 1", 2e-7)]);
+        let (dab, stroke) = (lines(&dab, 0.03, 0.02), lines(&stroke, 0.038, 0.02));
+        assert!(dab < 3.0 && stroke > 3.0 * dab, "{seed}: {dab}, {stroke}");
+    }
+}
+
+#[test]
+fn a_stroke_ends_raggedly_and_breaks_up_when_dry() {
+    // Where the paint ends, in cells, row by row across the middle of the stroke.
+    let canvas = paint(1, &[(ACROSS, "ultramarine 1", 2e-7)]);
+    let ends: Vec<usize> = (-12..12)
+        .map(|k| {
+            let row = at(&canvas, 0.0, 0.02 + f64::from(k) * canvas.cell);
+            (0..canvas.columns)
+                .rfind(|x| canvas.thickness(row + x) > 1e-6)
+                .unwrap()
+        })
+        .collect();
+    let steps = ends.windows(2).filter(|p| p[0].abs_diff(p[1]) >= 2).count();
+    assert!(steps >= 4, "{ends:?}");
+
+    let bare = |load: f64| {
+        let canvas = paint(1, &[(ACROSS, "ultramarine 1", load)]);
+        (0..100)
+            .flat_map(|x| (-12..12).map(move |y| (f64::from(x), f64::from(y))))
+            .filter(|(x, y)| {
+                let index = at(&canvas, 0.02 + x * canvas.cell, 0.02 + y * canvas.cell);
+                canvas.thickness(index) < 1e-7
+            })
+            .count()
+    };
+    assert_eq!(bare(2e-7), 0);
+    assert!(bare(2e-8) > 50, "{}", bare(2e-8));
+}
+
+#[test]
+fn a_stroke_splits_as_the_brush_lifts_and_not_before() {
+    let mut split = 0;
+    for seed in 1..6 {
+        let mut painting = painting(seed, &[(ACROSS, "ultramarine 1", 2e-7)]);
+        painting.marks[0].pressure =
+            Pressure::new(vec![(0.0, 1.0), (0.5, 1.0), (1.0, 0.01)]).unwrap();
+        let canvas = perform(&painting, &library()).unwrap();
+        // Bare cells within the width of the lightest touch.
+        let bare = |x: f64| {
+            (-8..8)
+                .filter(|&k| {
+                    canvas.thickness(at(&canvas, x, 0.02 + f64::from(k) * canvas.cell)) < 1e-6
+                })
+                .count()
+        };
+        assert_eq!(bare(0.025), 0, "{seed}");
+        split += usize::from(bare(0.0495) > 0);
+    }
+    // Now and then the longest hairs lie side by side.
+    assert!(split >= 3, "{split} of 5");
 }

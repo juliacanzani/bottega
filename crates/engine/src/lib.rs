@@ -5,6 +5,7 @@
 //! no network: configs come in as text, pixels go out as bytes.
 
 mod brush;
+mod bundle;
 mod canvas;
 mod config;
 mod contact;
