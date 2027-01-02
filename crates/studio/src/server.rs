@@ -118,12 +118,13 @@ impl Session {
     /// Any call but a preview, a look at mixes or a note costs one turn,
     /// whatever comes of it, until none are left (D13, D56, D79, D88).
     fn answer(&mut self, name: &str, arguments: JsonObject) -> CallToolResult {
+        let work = self.studio.work();
         if self.finished {
-            return refusal("The painting is finished. Nothing was changed.");
+            return refusal(&format!("The {work} is finished. Nothing was changed."));
         }
         if self.out_of_turns(name) {
             return refusal(&format!(
-                "All {} turns are used. The painting stands as it is; nothing was changed. You may \
+                "All {} turns are used. The {work} stands as it is; nothing was changed. You may \
                  still leave notes.",
                 self.turns
             ));
@@ -176,7 +177,7 @@ impl Session {
             "finish" => {
                 let Finish {} = read(arguments)?;
                 self.finished = true;
-                Ok(Reply::Text("The painting is finished.".to_owned()))
+                Ok(Reply::Text(format!("The {} is finished.", studio.work())))
             }
             _ => Err("there is no such tool".to_owned()),
         }
@@ -185,14 +186,15 @@ impl Session {
     /// The reminder every result carries.
     fn progress(&self) -> String {
         let (used, turns) = (self.used, self.turns);
+        let work = self.studio.work();
         let count = format!("Turn {used} of {turns}.");
         match turns - used {
             _ if self.finished => count,
             0 => format!(
-                "{count} That was the last turn. The painting stands as it is. You may still leave notes."
+                "{count} That was the last turn. The {work} stands as it is. You may still leave notes."
             ),
             left if left < WARNED_TURNS => format!(
-                "{count} Warning: {left} {} left, then the painting stands as it is. \
+                "{count} Warning: {left} {} left, then the {work} stands as it is. \
                  You may finish at any time.",
                 if left == 1 { "turn" } else { "turns" }
             ),

@@ -250,7 +250,7 @@ impl Passage {
     ) -> Result<Self, String> {
         let mut passage = self.clone();
         for (index, group) in passage.passage.iter_mut().enumerate() {
-            let name = format!("{group:?}");
+            let name = group.chance();
             let Some(fill) = group.fill.take() else {
                 if group.strokes.is_empty() {
                     return Err(format!("passage[{index}]: give it strokes or a fill"));
@@ -436,6 +436,24 @@ impl Group {
                 ))
             })
             .collect()
+    }
+
+    /// What a fill's chance goes by: what the painter wrote of the group. The fields are
+    /// named one by one, since a field more would move the strokes of every fill.
+    fn chance(&self) -> String {
+        let Self {
+            tool,
+            pigments,
+            load,
+            blend,
+            ruled: _,
+            strokes,
+            fill,
+        } = self;
+        format!(
+            "Group {{ tool: {tool:?}, pigments: {pigments:?}, load: {load:?}, blend: {blend:?}, \
+             strokes: {strokes:?}, fill: {fill:?} }}"
+        )
     }
 
     /// The marks of a pencil.
@@ -732,6 +750,20 @@ mod tests {
         let corner = through(&[at(0.0, 0.0), at(1.0, 0.0), at(1.0, 0.0), at(1.0, 1.0)]);
         assert_eq!(corner[0].p2, at(1.0, 0.0));
         assert_eq!(corner[2].p1, at(1.0, 0.0));
+    }
+
+    #[test]
+    fn a_fill_keeps_its_strokes_when_groups_gain_fields() {
+        let group = |ruled: bool| -> Group {
+            serde_json::from_value(serde_json::json!({
+                "tool": "hb", "ruled": ruled, "strokes": [],
+            }))
+            .unwrap()
+        };
+        let chance = "Group { tool: \"hb\", pigments: {}, load: 0.0, blend: None, strokes: [], \
+                      fill: None }";
+        assert_eq!(group(false).chance(), chance);
+        assert_eq!(group(true).chance(), chance);
     }
 
     #[test]

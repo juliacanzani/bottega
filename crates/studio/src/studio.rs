@@ -276,6 +276,11 @@ impl Studio {
         ))
     }
 
+    /// What is being made here, in a word.
+    pub fn work(&self) -> &'static str {
+        if self.draws() { "drawing" } else { "painting" }
+    }
+
     /// The canvas in flat colors with a passage drawn over it, which is not kept.
     pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
@@ -373,7 +378,8 @@ impl Studio {
         };
         let cell = self.header.cell * 1e3;
         let caption = format!(
-            "The painting under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
+            "The {} under the {name} light{manner}, from [{:.1}, {:.1}] mm. {}",
+            self.work(),
             f64::from(area.left) * cell,
             f64::from(area.top) * cell,
             self.scale(&picture, f64::from(area.width) * cell)
