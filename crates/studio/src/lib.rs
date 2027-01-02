@@ -4,6 +4,7 @@
 //! [`Studio`] is the painting, its clock and what each tool does.
 //! [`serve`] puts it on stdin and stdout and keeps the budget.
 
+mod flat;
 mod kit;
 mod log;
 mod mixes;

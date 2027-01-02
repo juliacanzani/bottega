@@ -427,8 +427,9 @@ the brushes as they are, and names the strokes that are visibly off:
 
 > passage[2] starts tinted by what was on small-round-hog 2: #b9bd96, not the #ebca9a you mixed.
 
-Once milestone 5 lets brushes pick paint up, a flat preview can only show the
-carry-over and will have to say so.
+A flat preview does not show the paint a brush picks up, and says so. A soft brush
+without paint blurs what is still wet beneath it, in small steps along its path, by
+an amount fitted to performed strokes (D96).
 
 **Cleaning takes time**, one minute of paint time for each brush, by eye. It means
 nothing until paint dries. The file records when it starts.

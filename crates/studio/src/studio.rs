@@ -15,6 +15,7 @@ use bottega_score::{
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::flat::flat;
 use crate::kit::{self, Kit};
 use crate::log::{Call, Log, notes_path};
 use crate::mixes::{Mixes, Recipe};
@@ -279,10 +280,12 @@ impl Studio {
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
         let painting = parse(&draft.text).map_err(|e| e.to_string())?;
-        let picture = view::flat(&painting, self.library, LONGEST)?;
+        let picture = flat(&painting, self.library, LONGEST)?;
         let caption = format!(
             "Flat preview with the draft on top. Edges are where the paint will land; relief, \
-             thinning paint and blending are not shown. Strokes without paint are see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
+             thinning paint and paint picked up by a brush are not shown. A soft brush blurs what \
+             is still wet, about as much as it will blend. Other strokes without paint are \
+             see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
              again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
             self.scale(&picture, self.header.width * 1e3),
             draft.tints,
