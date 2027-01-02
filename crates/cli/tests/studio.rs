@@ -1114,6 +1114,43 @@ fn a_fill_is_painted_as_it_was_previewed() {
 }
 
 #[test]
+fn a_fill_may_have_several_paints() {
+    let mut painter = Painter::start(5);
+    let fill = json!({
+        "area": [[50, 50], [200, 50], [200, 150], [50, 150]], "directions": 20, "spacing": 12,
+        "length": 40, "pressure": 0.9, "edge": true,
+        "paints": [{ "sea": 1 }, { "sea": 1, "titanium-white": 1 }],
+    });
+    let mixes = json!({ "sea": { "ultramarine": 1, "titanium-white": 1 } });
+    let mut group = json!({ "tool": "round-hog 1", "load": 200, "fill": fill });
+    let call = |group: &Value| json!({ "mixes": mixes, "passage": [group] });
+    let preview = painter.call("preview", call(&group));
+    assert!(!preview.failed, "{}", preview.text);
+    let painted = painter.call("paint", json!({ "passage": [{ "previewed": [0] }] }));
+    assert!(!painted.failed, "{}", painted.text);
+    let painting = painter.painting();
+    let mut paints: Vec<&str> = painting.split("b:pigments=").skip(1).collect();
+    paints
+        .iter_mut()
+        .for_each(|p| *p = p.split('"').nth(1).unwrap());
+    let all = paints.len();
+    paints.sort_unstable();
+    paints.dedup();
+    assert!(all > 8 && paints.len() == 2, "{all}: {paints:?}");
+
+    group["pigments"] = json!({ "sea": 1 });
+    let refused = painter.call("preview", call(&group));
+    assert!(refused.failed && refused.text.contains("pigments or its fill paints"));
+    group.as_object_mut().unwrap().remove("pigments");
+    group["fill"]["paints"][1] = json!({ "mauve": 1 });
+    let refused = painter.call("preview", call(&group)).text;
+    assert!(
+        refused.contains("passage[0].fill.paints: you have no tube or mix named mauve"),
+        "{refused}"
+    );
+}
+
+#[test]
 fn groups_of_the_last_preview_can_be_used_again() {
     let again = |numbers: &[usize]| json!({ "previewed": numbers });
     let group = |pigments: Value, y: u32| {

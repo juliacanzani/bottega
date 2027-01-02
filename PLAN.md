@@ -602,9 +602,13 @@ and the file holds them like any others, so the engine does not change.
 
 - **How:** lines are traced through the area side by side, then cut into strokes that are
   painted in no order. This spaces them more evenly than the scattered starts of `bottega flow`.
-- **Paint stays inside the area,** since the middle of the brush keeps half its width from the outline.
+- **Paint keeps to the area,** since the middle of the brush keeps half its width from the outline, less
+  a hair so that areas which share a border meet.
   Where strokes run nearly along an edge, the nearest ones follow it, as when cutting in. Hatching just
-  stops there. Edges still come out a little ragged, and corners round.
+  stops there. Edges still come out a little ragged, and corners round. With `"edge": true`, strokes run
+  around the area first and give a clean outline (D113).
+- **Broken color:** `paints` takes the place of the group's `pigments` and lists several. Each stroke takes
+  one by chance (D113). One brush paints them all, so each picks up a little of the last.
 - **The same group gives the same strokes,** so a preview holds. Changing anything in it changes them.
 - **Limit:** 400 strokes for each fill. A sheet of about 230 strokes took 9 s to paint; large brushes and oily paint take longer.
 
@@ -628,8 +632,10 @@ Judged once, one run each, so these say little about `fill` itself (lemon and bl
 | Critic's list, craft and tool | 9 and 2 | 9 and 1 |
 
 The painter tried `fill` first for the sky, hills, sill and wall, saw bare wedges along their edges in the
-preview, and did those by hand. It kept `fill` for small shapes. The wedges are since fixed, so the trial
-needs repeating before it counts.
+preview, and did those by hand. It kept `fill` for small shapes. With the wedges fixed, a second painter
+with `fill` took 0.82 million tokens, 30,565 written, 18 steps and $1.26, and the critic listed 10 and 2. It
+used `fill` for cast shadows and smaller shapes. That is cheaper than by hand, still from one run each.
+Its notes led to `edge` and to borders that meet.
 
 **What a painting costs.** In the kit trial, strokes by hand took:
 
