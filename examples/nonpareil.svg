@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:b="urn:bottega:painting:1" viewBox="0 0 0.1344 0.0896"
-  b:engine="0.20.1" b:support="drawing-paper" b:medium="marbling" b:seed="1893" b:constraints="on" b:cell="0.000064"
+  b:engine="0.20.2" b:support="drawing-paper" b:medium="marbling" b:seed="1893" b:constraints="on" b:cell="0.000064"
   fill="none" stroke-linecap="round">
   <rect width="0.1344" height="0.0896" fill="#f3e8cf"/>
   <!-- Float a red ground, then twenty groups of seven drops. -->

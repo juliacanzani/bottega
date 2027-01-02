@@ -414,7 +414,7 @@ impl Block {
             let sides = sides(right, down, wide, at);
             let out: f32 = sides.iter().map(|side| side.max(0.0)).sum();
             if out > 0.0 {
-                canvas.drain(index, out, now, |pigment, thickness| {
+                canvas.whole().drain(index, out, now, |pigment, thickness| {
                     taken[pigment] += thickness / out;
                 });
             }
@@ -501,8 +501,10 @@ mod tests {
         for index in 0..SIDE * SIDE {
             let along = if upright { index % SIDE } else { index / SIDE };
             let turn = (along as f64 + 0.5) * CELL / 6.0e-4 * std::f64::consts::TAU;
-            canvas.open(index, 1, 0.0, Opens::Covering);
-            canvas.lay(index, 0, 1.0e-4 + 4.25e-5 * turn.sin() as f32);
+            canvas.whole().open(index, 1, 0.0, Opens::Covering);
+            canvas
+                .whole()
+                .lay(index, 0, 1.0e-4 + 4.25e-5 * turn.sin() as f32);
         }
         canvas
     }
