@@ -19,8 +19,10 @@ methods is in
   been rebuilt; the entry says how it was checked.
 - `[as extracted]`: a value or table cell whose layout was damaged in
   extraction; the reading given is the most direct one and may be wrong.
-- No figure in any of these papers was viewed. Values that appear only in
-  figures are not recorded.
+- No figure in any of these papers was viewed when the notes were compiled.
+  Three figures of Salvant Plisson et al. (3, 4 and 5) were viewed later; their
+  values are tagged `[read, from figure]`, were read by eye and are
+  approximate. Values that appear only in other figures are not recorded.
 - Unit conversions (dyne/cm² to Pa, cm to µm) are marked "converted".
 
 ---
@@ -70,6 +72,59 @@ shear-rate sweeps, 0.001 to 200 s⁻¹. [read]
   (except linseed oil A)".
 - Ageing: after a fluidizing step, the elastic modulus rises with waiting time
   (tested at 10, 100, 1000 and 10,000 s). Values are in a figure.
+
+**Ageing figure (Fig. 4).** [read, from figure]
+
+- Protocol: oscillatory strain of 100% at 1 Hz for 100 s, then a wait t_w, then
+  a step strain of 0.2%. The modulus plotted is the maximum stress divided by
+  the strain. [read]
+
+| Waiting time | Elastic modulus |
+|---|---|
+| 10 s | about 390 Pa |
+| 100 s | about 580 Pa |
+| 1000 s | about 820 Pa |
+| 10,000 s | about 1,110 Pa |
+
+- The rise is close to a straight line against the logarithm of time, about 190
+  to 290 Pa per tenfold increase in waiting time, with no plateau at 10,000 s.
+  Over the whole range the modulus rises about 2.8 times. [arithmetic]
+- The caption says "paint samples" and does not name the formulation. [read]
+- This step-strain modulus is far below the G′ at 1 Hz in Table 3 (15,300 to
+  108,000 Pa); the two are different measurements. [comparison]
+- The text adds that the stress relaxes after 0.05 s, with the same profile at
+  every waiting time but more slowly after longer waits. The yield stress
+  itself was not measured against waiting time. [read]
+
+**Fast and slow sweeps (Fig. 3; zinc white at 32 vol% in linseed oil).**
+[read, from figure]
+
+- Stress axis is in arbitrary units.
+- Slow sweep (about 80 min): ramp-up and ramp-down nearly coincide, with a
+  plateau of about 40–45 units below 1 s⁻¹.
+- Fast sweep (about 6 min): at 0.6 s⁻¹ the ramp-up reads about 90 units and the
+  ramp-down about 40; the two meet near 10 s⁻¹. The stress just after shearing
+  is a little under half the stress before it. [arithmetic]
+
+**Yield stress against pigment volume fraction (Fig. 5).**
+[read, from figure; log axis, coarse]
+
+| Pigment | vol% | Yield stress |
+|---|---|---|
+| Zinc white | about 20 | about 4 Pa |
+| Zinc white | about 25 | about 15 Pa |
+| Zinc white | about 31 | about 65 Pa |
+| Zinc white | about 37–39 | about 100–170 Pa |
+| Zinc white | about 42 | about 220 Pa |
+| Zinc white | about 48 | about 850 Pa |
+| Lead white | about 35 | about 2 Pa |
+| Lead white | about 39 | about 6 Pa |
+| Lead white | about 45 | about 10 Pa |
+| Lead white | about 51 | about 30 Pa |
+| Lead white | about 56–59 | about 75–90 Pa |
+
+- The figure marks two bands: "High impastos" above 120 Pa and "Smooth
+  surfaces" below 7 Pa. [read]
 
 **Effect of the oil** (zinc white at 37 vol%, Table 3). [read]
 
@@ -434,8 +489,7 @@ contents by grade) did not extract; its values are not recorded.
 ## Not read or not recovered
 
 - Salvant Plisson et al.: supporting information (SEM images, creep tests);
-  all figures, including the yield stress against volume fraction plot; exact
-  cells of Tables 1 and 2.
+  figures 1, 2, 6 and 7; exact cells of Tables 1 and 2.
 - Weidner: the derivation sections; all figures; the published version (the
   manuscript was read).
 - Gilormini & Teyssèdre: sections 3 to 5 in full; the function g̃ in use.
