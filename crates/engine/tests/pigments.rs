@@ -8,7 +8,7 @@ use serde_json::Value;
 type Lab = [f64; 3];
 
 /// Ours, and the measured paint's number in its maker's range.
-const PAINTS: [(&str, &str); 10] = [
+const PAINTS: [(&str, &str); 11] = [
     ("phthalo-blue", "209"),
     ("alizarin-crimson", "302"),
     ("burnt-sienna", "125"),
@@ -16,6 +16,7 @@ const PAINTS: [(&str, &str); 10] = [
     ("cadmium-red", "504"),
     ("cadmium-yellow", "402"),
     ("ivory-black", "129"),
+    ("quinacridone-purple", "322"),
     ("ultramarine", "113"),
     ("yellow-ochre", "119"),
     ("titanium-white", "101"),

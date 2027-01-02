@@ -1,0 +1,20 @@
+# A large flat hog-bristle brush, about an inch wide, for broad leaves, planes and
+# drapery: twice as wide as flat-hog. Everything but the width is set by eye.
+shape = "flat"
+width = 0.025
+light_touch = 0.75
+edge = 0.08
+bundles = 32
+reach = 0.35
+ragged = 0.7
+uneven = 0.25
+groove_spacing = 0.0006 # the same bristle as the smaller flat
+groove_depth = 0.75
+release_length = 0.25   # a bigger brush carries paint further
+hiding_thickness = 6.0e-5
+lift = 2.0e-5
+carry_length = 0.0125   # half its width, like the others
+hair_width = 2.0e-4     # research/brush.md, 8.10, unconfirmed
+hair_length = 0.037     # a guess
+pushes = 2.0
+remnant = 0.02          # no measurement was found

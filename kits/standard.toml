@@ -7,6 +7,7 @@ tubes = [
     "yellow-ochre",
     "cadmium-red",
     "alizarin-crimson",
+    "quinacridone-purple",
     "burnt-sienna",
     "burnt-umber",
     "ultramarine",
@@ -21,6 +22,7 @@ large-round-hog = 2
 round-hog = 3
 small-round-hog = 4
 flat-hog = 2
+large-flat-hog = 1
 hairline = 2
 soft-blender = 2
 large-soft-blender = 1

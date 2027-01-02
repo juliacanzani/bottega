@@ -584,7 +584,11 @@ impl Group {
         } = self;
         format!(
             "Group {{ tool: {tool:?}, pigments: {pigments:?}, load: {load:?}, blend: {blend:?}, \
-             strokes: {strokes:?}, fill: {fill:?} }}"
+             strokes: {strokes:?}, fill: {} }}",
+            match fill {
+                Some(fill) => format!("Some({})", fill.chance()),
+                None => "None".to_owned(),
+            }
         )
     }
 
@@ -845,7 +849,7 @@ fn turned(quarter: usize) -> Vec2 {
 
 /// A smooth curve through every point: a centripetal Catmull-Rom spline, which
 /// neither loops nor overshoots between close points. One curve per gap.
-fn through(points: &[Point]) -> Vec<CubicBez> {
+pub(crate) fn through(points: &[Point]) -> Vec<CubicBez> {
     (1..points.len())
         .map(|index| {
             let (from, to) = (points[index - 1], points[index]);

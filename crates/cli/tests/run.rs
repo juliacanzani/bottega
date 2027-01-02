@@ -122,7 +122,7 @@ fn a_painter_that_finishes_early_leaves_a_whole_run() {
     let tubes = |value: &toml::Value| value.as_array().unwrap().len();
     assert_eq!(run.record["tubes"][0].as_str(), Some("cadmium-red"));
     assert_eq!(tubes(&run.record["tubes"]), 1);
-    assert_eq!(tubes(&run.record["kit"]["tubes"]), 10);
+    assert_eq!(tubes(&run.record["kit"]["tubes"]), 11);
     let brushes = &run.record["kit"]["brushes"];
     assert_eq!(brushes["round-hog"].as_integer(), Some(3));
     assert_eq!(run.record["turn_limit"].as_integer(), Some(3));
