@@ -4,7 +4,7 @@ use wgpu::util::DeviceExt;
 
 use crate::canvas::Canvas;
 use crate::config::{Light, Medium};
-use crate::graphite::{FLAT, LOOSE, MIRRORS};
+use crate::graphite::{FLAT, LOOSE};
 use crate::picture::Picture;
 
 #[derive(Debug, thiserror::Error)]
@@ -28,13 +28,12 @@ struct Scene {
     mirror: f32,
     roughness: f32,
     ambient: f32,
-    graphite: f32,
     flat_flakes: f32,
     loose: f32,
     lamp: f32,
     exposure: f32,
     /// Uniforms are sized in steps of 16 bytes.
-    padding: [f32; 2],
+    padding: [f32; 3],
 }
 
 pub struct Renderer {
@@ -112,12 +111,11 @@ impl Renderer {
             mirror: reflect * reflect,
             roughness: medium.roughness,
             ambient: light.ambient,
-            graphite: MIRRORS,
             flat_flakes: FLAT,
             loose: LOOSE,
             lamp: light.distance * width.max(height) as f32 * canvas.cell as f32,
             exposure: light.exposure,
-            padding: [0.0; 2],
+            padding: [0.0; 3],
         };
         let input = |contents, usage| {
             self.device

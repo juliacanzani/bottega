@@ -1,0 +1,13 @@
+# A lead with soot in it, as in the matte pencils of Faber-Castell and Staedtler: blacker
+# than graphite alone, with little shine. Its hardness was not found. That and the point
+# are by eye, a little past 6B.
+hardness = 40e6
+point = 9.0e-4
+
+# Parts by weight of Faber-Castell's matte 8B (US patent 12,152,158), with 4 of gum and
+# about 17 of the 10 to 25 of wax that it soaks up.
+[lead]
+graphite = 15.6
+clay = 65.4
+carbon_black = 15
+wax = 21

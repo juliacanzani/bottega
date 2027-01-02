@@ -2,3 +2,9 @@
 # halfway from HB to 4B, by ratio, so that the grades stay in order. The point is by eye.
 hardness = 265e6
 point = 6.0e-4
+
+# Parts by weight, as pencil makers told Sousa and Buchanan (2000).
+[lead]
+graphite = 0.74
+clay = 0.20
+wax = 0.05

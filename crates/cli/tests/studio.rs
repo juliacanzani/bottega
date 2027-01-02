@@ -1437,7 +1437,7 @@ fn dense_graphite_shines_under_the_sheen_light_and_light_lines_hardly_do() {
     let passage = json!({ "passage": [shaded("hb", 10, 0.15), shaded("6b", 60, 1.0)] });
     let drawn = painter.call("paint", passage);
     assert!(!drawn.failed, "{}", drawn.text);
-    let mut mean = |light: &str, left: u32, top: u32| {
+    let mean = |painter: &mut Painter, light: &str, left: u32, top: u32| {
         let region = json!({ "left": left + 5, "top": top, "width": 8, "height": 8 });
         let seen = painter.call("look", json!({ "light": light, "region": region }));
         let mut reader = png::Decoder::new(std::io::Cursor::new(seen.picture.unwrap()))
@@ -1448,14 +1448,22 @@ fn dense_graphite_shines_under_the_sheen_light_and_light_lines_hardly_do() {
         pixels.iter().map(|&v| f64::from(v)).sum::<f64>() / pixels.len() as f64
     };
     // Against the bare paper beside it, which each light shows at a brightness of its own.
-    let mut against = |light: &str, left: u32| mean(light, left, 23) / mean(light, left, 60);
+    let mut against = |light: &str, left: u32| {
+        mean(&mut painter, light, left, 23) / mean(&mut painter, light, left, 60)
+    };
     let [faint, dense] = [10, 60].map(|left| against("sheen", left) / against("standard", left));
     assert!(
         dense > 2.0 && (0.9..1.1).contains(&faint),
         "{dense} {faint}"
     );
+    // A matte lead shines less in the same place.
+    let mut other = Painter::start_with(20, &DRAWING);
+    let drawn = other.call("paint", json!({ "passage": [shaded("matte-8b", 60, 1.0)] }));
+    assert!(!drawn.failed, "{}", drawn.text);
+    let [shiny, matte] = [&mut painter, &mut other].map(|painter| mean(painter, "sheen", 60, 23));
+    assert!(matte < 0.75 * shiny, "{matte} {shiny}");
     // From elsewhere it stays black: 8B gives back 4.8%, which is 61 in sRGB.
-    let black = mean("standard", 60, 23);
+    let black = mean(&mut painter, "standard", 60, 23);
     assert!(black < 75.0, "{black}");
 
     let mut oil = Painter::start(2);
