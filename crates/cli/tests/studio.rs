@@ -117,6 +117,15 @@ impl Painter {
     fn painting(&self) -> String {
         fs::read_to_string(&self.file).unwrap()
     }
+
+    /// The studio owns an exclusive lock until it exits, including on Windows.
+    fn closed_log(mut self) -> Vec<bottega_studio::Call> {
+        self.studio.kill().unwrap();
+        self.studio.wait().unwrap();
+        bottega_studio::Log::read_closed(&self.file)
+            .unwrap()
+            .unwrap()
+    }
 }
 
 impl Drop for Painter {
@@ -310,6 +319,89 @@ fn stroke(points: Value) -> Value {
         "load": 200,
         "strokes": [{ "points": points, "pressure": 1 }],
     }] })
+}
+
+#[test]
+fn plasma_describes_currents_and_excludes_oil_blending() {
+    let mut painter = Painter::start_with(3, &["--medium", "plasma"]);
+    let tools = painter.request("tools/list", json!({}));
+    for name in ["paint", "preview"] {
+        let tool = tools["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tool| tool["name"] == name)
+            .unwrap();
+        let fields = tool["inputSchema"].to_string();
+        assert!(fields.contains("vortex") && fields.contains("empty brush steers"));
+        assert!(!fields.contains("\"blend\"") && !fields.contains("cover earlier"));
+    }
+    assert!(!painter.call("choose_tubes", tubes()).failed);
+    let mut draft = stroke(json!([[240, 150]]));
+    draft["passage"][0]["blend"] = json!(true);
+    let reply = painter.call("preview", draft);
+    assert!(reply.failed && reply.text.contains("Light always adds"));
+}
+
+#[test]
+fn plasma_previews_and_looks_match_the_saved_score() {
+    let mut painter = Painter::start_with(12, &["--medium", "plasma"]);
+    let tools = painter.request("tools/list", json!({}));
+    let look = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "look")
+        .unwrap();
+    let fields = &look["inputSchema"]["properties"];
+    assert!(fields.get("phase").is_some() && fields.get("light").is_none());
+    assert!(!painter.call("choose_tubes", tubes()).failed);
+    let empty = painter.painting();
+    assert!(empty.contains("b:medium=\"plasma\""));
+    let swatch = painter.call("mix", json!({"mixes": {"sky": {"ultramarine": 1}}}));
+    assert!(swatch.text.contains("emission") && swatch.picture.is_some());
+    let draft = painter.call(
+        "preview",
+        stroke(json!([[70, 170], [230, 100], [300, 140]])),
+    );
+    assert_eq!(empty, painter.painting());
+    assert!(
+        !painter
+            .call("paint", json!({"passage": [{"previewed": [0]}]}))
+            .failed
+    );
+    let saved = painter.painting();
+    let still = painter.call("look", json!({})).picture.unwrap();
+    assert!(draft.picture.unwrap() == still);
+    let moving = painter
+        .call("look", json!({"phase": 0.25}))
+        .picture
+        .unwrap();
+    assert!(moving != still);
+    assert!(painter.call("look", json!({"light": "raking"})).failed);
+    assert!(painter.call("look", json!({"phase": 1.5})).failed);
+    assert!(
+        painter
+            .call("probe", json!({}))
+            .text
+            .contains("Bright trails")
+    );
+    assert_eq!(saved, painter.painting());
+    let out = painter.file.with_extension("png");
+    let rendered = run(&[
+        "render",
+        painter.file.to_str().unwrap(),
+        "--phase",
+        "0.25",
+        "--longest",
+        "1200",
+    ]);
+    assert!(
+        rendered.status.success(),
+        "{}",
+        String::from_utf8_lossy(&rendered.stderr)
+    );
+    assert!(fs::read(out).unwrap() == moving);
 }
 
 #[test]
@@ -591,13 +683,13 @@ fn a_named_mix_works_like_a_pigment() {
     assert_eq!(before, painter.painting());
 
     // The log keeps what was named in painted passages, as it was written.
-    let log = fs::read_to_string(painter.file.with_extension("calls.jsonl")).unwrap();
-    let named: Vec<Value> = log
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap()["mixes"].clone())
-        .filter(|mixes| mixes.as_object().is_some_and(|m| !m.is_empty()))
+    let named: Vec<_> = painter
+        .closed_log()
+        .into_iter()
+        .filter_map(|call| call.mixes)
+        .filter(|mixes| !mixes.is_empty())
         .collect();
-    assert_eq!(named.len(), 2, "{log}");
+    assert_eq!(named.len(), 2);
     assert_eq!(named[0]["sky"]["titanium-white"], 3.0);
 }
 
@@ -1077,8 +1169,6 @@ fn groups_of_the_last_preview_can_be_used_again() {
     assert!(!other.call("paint", in_full).failed);
     let marks = |painting: String| painting.split_once("<path").unwrap().1.to_owned();
     assert_eq!(marks(painter.painting()), marks(other.painting()));
-    let log = fs::read_to_string(painter.file.with_extension("calls.jsonl")).unwrap();
-    assert!(log.lines().last().unwrap().contains("\"sea\""), "{log}");
 
     // A new recipe changes the color of groups used again.
     let deeper = json!({ "mixes": { "sea": { "ultramarine": 1 } }, "passage": [again(&[1])] });
@@ -1094,4 +1184,7 @@ fn groups_of_the_last_preview_can_be_used_again() {
             .text
             .contains("passage[0].pigments: name at least one")
     );
+    let log = painter.closed_log();
+    let first = log.iter().find(|c| c.tool == "paint" && !c.failed).unwrap();
+    assert!(first.mixes.as_ref().unwrap().contains_key("sea"));
 }

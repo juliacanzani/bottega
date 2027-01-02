@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:b="urn:bottega:painting:1" viewBox="0 0 0.32 0.2"
+  b:engine="0.13.1" b:support="primed-canvas" b:medium="plasma" b:seed="22" b:constraints="on" b:cell="0.000125">
+  <rect width="0.32" height="0.2" fill="#020410"/>
+  <path d="M .021 .139 C .053 .168 .112 .171 .162 .098 S .253 .029 .279 .073 C .302 .115 .253 .154 .223 .119 C .209 .102 .224 .084 .235 .091"
+    fill="none" stroke="#354bff" stroke-width=".01" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="ultramarine 1" b:load="3.1e-7" b:pressure="0 .08, .24 .68, .52 .95, .76 .3, 1 .12" b:start="0"/>
+  <path d="M .298 .065 C .261 .032 .203 .04 .158 .102 S .064 .177 .043 .124 C .025 .08 .073 .052 .096 .081 C .111 .099 .098 .117 .084 .111"
+    fill="none" stroke="#ff5309" stroke-width=".009" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="burnt-sienna 5, cadmium-red 2" b:load="2.3e-7" b:pressure="0 .08, .27 .4, .53 .85, .9 .48, 1 .08" b:start="0"/>
+  <path d="M .033 .162 C .104 .199 .139 .124 .173 .079 C .207 .031 .258 .031 .27 .084 C .278 .124 .221 .125 .231 .095"
+    fill="none" stroke="#00eeff" stroke-width=".003" stroke-linecap="round"
+    b:tool="small-round-hog" b:pigments="phthalo-blue 8, titanium-white 1" b:load="5e-8" b:pressure="0 .02, .28 .42, .56 .95, .7 .8, 1 .04" b:start="30"/>
+  <path d="M .275 .025 C .213 .003 .18 .073 .149 .116 C .11 .17 .059 .163 .054 .116 C .05 .076 .103 .076 .092 .104"
+    fill="none" stroke="#ffa328" stroke-width=".003" stroke-linecap="round"
+    b:tool="small-round-hog" b:pigments="yellow-ochre 5, cadmium-yellow 2" b:load="6.5e-8" b:pressure="0 .01, .3 .36, .65 1, .83 .68, 1 .08" b:start="45"/>
+  <path d="M .083 .097 h 0" fill="none" stroke="#ffae26" stroke-width=".01" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="cadmium-yellow 3, yellow-ochre 2" b:load="3.8e-7" b:pressure="0 .78" b:start="60"/>
+  <path d="M .236 .099 h 0" fill="none" stroke="#1fcbff" stroke-width=".011" stroke-linecap="round"
+    b:tool="round-hog" b:pigments="phthalo-blue 4, ultramarine 1" b:load="4e-7" b:pressure="0 .82" b:start="90"/>
+  <path d="M .117 .055 Q .156 .097 .204 .143" fill="none" stroke="#8190a2" stroke-opacity=".35" stroke-width=".014"
+    b:tool="soft-blender" b:load="0" b:pressure="0 .1, .46 .95, 1 .1" b:start="90"/>
+</svg>

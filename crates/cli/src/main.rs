@@ -1,18 +1,19 @@
 mod critique;
 mod flow;
 mod harness;
+mod render;
 mod run;
 mod sitting;
 
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use bottega_engine::{Kind, Library, Renderer, STANDARD_LIGHT, VERSION, perform};
+use bottega_engine::{Kind, Library, VERSION};
 use bottega_score::{Header, check_append_only, parse};
-use bottega_studio::{Kit, Region, Studio, look, png, serve};
+use bottega_studio::{Kit, Region, Studio, serve};
 use clap::{Parser, Subcommand};
 
 /// A local studio where AI agents paint with simulated physical media.
@@ -31,15 +32,8 @@ enum Command {
         /// Where to write the picture [default: the file's name with .png]
         #[arg(short, long)]
         out: Option<PathBuf>,
-        /// Name of the light to see it under
-        #[arg(long, default_value = STANDARD_LIGHT)]
-        light: String,
-        /// Part of the canvas: left,top,width,height in millimeters
-        #[arg(long, value_parser = region)]
-        region: Option<Region>,
-        /// Shrink the picture so neither side is longer than this many pixels
-        #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
-        longest: Option<u32>,
+        #[command(flatten)]
+        view: render::View,
         /// Folder of tool, medium, pigment, surface and light configs
         #[arg(long, default_value = "configs")]
         configs: PathBuf,
@@ -87,6 +81,9 @@ enum Command {
     Run {
         /// What to paint
         prompt: String,
+        /// Name of the medium
+        #[arg(long, default_value = "oil")]
+        medium: String,
         /// How many calls the painter may make
         #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
         turns: u32,
@@ -112,8 +109,8 @@ enum Command {
         /// Always clean brushes, one of each kind; drying and failure off
         #[arg(long)]
         no_constraints: bool,
-        /// The painter's instructions; give it again for each further file
-        #[arg(long, default_values = ["instructions/painter.md", "instructions/painter-handbook.md"])]
+        /// Replace the medium's instructions. Repeat for each further file
+        #[arg(long)]
         instructions: Vec<PathBuf>,
         /// Folder that holds the runs, each in a folder of its own
         #[arg(long, default_value = "runs")]
@@ -163,13 +160,11 @@ fn main() -> Result<()> {
         Command::Render {
             file,
             out,
-            light,
-            region,
-            longest,
+            view,
             configs,
         } => {
             let out = out.unwrap_or_else(|| file.with_extension("png"));
-            render(&file, &out, &light, region, longest, &configs)
+            render::render(&file, &out, &view, &configs)
         }
         Command::Studio {
             file,
@@ -200,10 +195,11 @@ fn main() -> Result<()> {
                 return Ok(());
             }
             let picture = file.with_extension("png");
-            render(&file, &picture, STANDARD_LIGHT, None, None, &configs)
+            render::render(&file, &picture, &render::View::default(), &configs)
         }
         Command::Run {
             prompt,
+            medium,
             turns,
             harness,
             model,
@@ -218,6 +214,7 @@ fn main() -> Result<()> {
             no_constraints,
         } => run::run(&run::Order {
             prompt,
+            medium,
             die: (!no_die).then(|| die.unwrap_or_else(run::roll)),
             turns,
             harness,
@@ -314,63 +311,6 @@ fn region(text: &str) -> Result<Region, String> {
         }),
         _ => Err("give left,top,width,height".to_owned()),
     }
-}
-
-fn render(
-    file: &Path,
-    out: &Path,
-    light: &str,
-    region: Option<Region>,
-    longest: Option<u32>,
-    configs: &Path,
-) -> Result<()> {
-    let painting = parse(&read(file)?).with_context(|| file.display().to_string())?;
-    let header = &painting.header;
-    // Versions that differ only in the last number give the same picture (D52).
-    let minor = |version: &str| version.rsplit_once('.').map(|(minor, _)| minor.to_owned());
-    if minor(&header.engine) != minor(VERSION) {
-        eprintln!(
-            "note: painted with engine {}, performed with {VERSION}; the picture may differ",
-            header.engine
-        );
-    }
-    let library = library(configs)?;
-    let Some(light) = library.lights.get(light) else {
-        bail!("there is no light named {light}");
-    };
-
-    let started = Instant::now();
-    let canvas = perform(&painting, &library)?;
-    let performed = started.elapsed();
-
-    let medium = &library.media[&header.medium];
-    let area = region
-        .map(|region| {
-            region
-                .area(&canvas)
-                .context("the region lies off the canvas")
-        })
-        .transpose()?;
-    let renderer = pollster::block_on(Renderer::new())?;
-    let ready = Instant::now();
-    let picture = look(&renderer, &canvas, medium, light, area, longest)?;
-    let lit = ready.elapsed();
-    make_folder(out)
-        .and_then(|()| fs::write(out, png(&picture)))
-        .with_context(|| format!("cannot write {}", out.display()))?;
-
-    println!("{}", out.display());
-    println!(
-        "{} x {} pixels, {} marks; performed in {:.0} ms, lit in {:.0} ms on {}, {:.0} ms in all",
-        picture.width,
-        picture.height,
-        painting.marks.len(),
-        performed.as_secs_f64() * 1e3,
-        lit.as_secs_f64() * 1e3,
-        renderer.device_name,
-        started.elapsed().as_secs_f64() * 1e3,
-    );
-    Ok(())
 }
 
 fn validate(file: &Path, since: Option<&Path>) -> Result<()> {

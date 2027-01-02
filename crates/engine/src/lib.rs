@@ -1,7 +1,7 @@
 //! Performs a painting file into a picture.
 //!
-//! [`perform`] runs the marks over a grid of cells and leaves a [`Canvas`];
-//! [`Renderer`] lights that canvas into pixels. The crate touches no files and
+//! In oil, [`perform`] leaves a [`Canvas`] and [`Renderer`] lights it. In plasma,
+//! [`Particles`] traces the paths of moving lights. The crate touches no files and
 //! no network: configs come in as text, pixels go out as bytes.
 
 mod brush;
@@ -13,6 +13,7 @@ mod force;
 mod level;
 mod noise;
 mod optics;
+mod particles;
 mod perform;
 mod picture;
 mod render;
@@ -21,10 +22,12 @@ mod support;
 pub use brush::{Brushes, Held, Shares, full_load, same};
 pub use canvas::Canvas;
 pub use config::{
-    ConfigError, Kind, Library, Light, Medium, Pigment, Shape, Surface, Tool, to_bytes,
+    ConfigError, Kind, Library, Light, Medium, Model, Oil, Pigment, Plasma, Shape, Surface, Tool,
+    to_bytes,
 };
 pub use contact::{contact_length, track_width};
-pub use perform::{PerformError, Performance, perform};
+pub use particles::Particles;
+pub use perform::{PerformError, Performance, grid, perform};
 pub use picture::{Area, Picture};
 pub use render::{RenderError, Renderer};
 

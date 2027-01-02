@@ -81,6 +81,106 @@ fn a_light_changes_the_picture_and_not_the_painting() {
 }
 
 #[test]
+fn the_same_svg_can_be_performed_in_either_medium() {
+    let folder = tempfile::tempdir().unwrap();
+    let score = folder.path().join("same.svg");
+    let original = fs::read_to_string(repository().join("examples/one-stroke.svg")).unwrap();
+    fs::write(&score, &original).unwrap();
+    let render = |options: &[&str]| {
+        let mut args = vec!["render", score.to_str().unwrap(), "--longest", "176"];
+        args.extend(options);
+        let result = bottega(&args);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        fs::read(score.with_extension("png")).unwrap()
+    };
+    let oil = render(&[]);
+    let plasma = render(&["--medium", "plasma"]);
+    assert!(plasma != oil);
+    assert_eq!(fs::read_to_string(&score).unwrap(), original);
+    // Flat SVG appearance is irrelevant to both performances.
+    let native = original
+        .replace("medium=\"oil\"", "medium=\"plasma\"")
+        .replace("#4f5ab8", "#000000")
+        .replace("#ece7da", "#ff00ff");
+    fs::write(&score, native).unwrap();
+    assert!(plasma == render(&[]));
+    assert!(oil == render(&["--medium", "oil"]));
+}
+
+#[test]
+fn an_animated_png_contains_each_sampled_phase_once() {
+    let folder = tempfile::tempdir().unwrap();
+    let frame = |name: &str, extra: &[&str]| {
+        let mut args = vec![
+            "--medium",
+            "plasma",
+            "--region",
+            "20,20,80,50",
+            "--longest",
+            "160",
+        ];
+        args.extend(extra);
+        let bytes = render_example(&folder.path().join(name), &args);
+        png::Decoder::new(std::io::Cursor::new(bytes))
+            .read_info()
+            .unwrap()
+    };
+    let mut animation = frame("loop.png", &["--frames", "4"]);
+    let info = animation.info();
+    assert_eq!((info.width, info.height), (160, 100));
+    let control = info.animation_control.unwrap();
+    assert_eq!((control.num_frames, control.num_plays), (4, 0));
+    let mut rgba = vec![0; animation.output_buffer_size().unwrap()];
+    let mut last = Vec::new();
+    for phase in ["0", "0.25", "0.5", "0.75"] {
+        animation.next_frame(&mut rgba).unwrap();
+        let delay = animation.info().frame_control.unwrap();
+        assert_eq!(delay.delay_num, delay.delay_den);
+        let mut still = frame("still.png", &["--phase", phase]);
+        let mut rgb = vec![0; still.output_buffer_size().unwrap()];
+        still.next_frame(&mut rgb).unwrap();
+        assert!(
+            rgba.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(rgb.as_chunks::<3>().0)
+                .all(|(a, b)| &a[..3] == b && a[3] == 255)
+        );
+        assert!(last != rgb);
+        last = rgb;
+    }
+}
+
+#[test]
+fn rendering_refuses_incompatible_controls_and_preserves_the_source() {
+    let folder = tempfile::tempdir().unwrap();
+    let score = folder.path().join("painting.svg");
+    let original = include_str!("../../../examples/crosscurrents.svg");
+    fs::write(&score, original).unwrap();
+    let file = score.to_str().unwrap();
+    for extra in [
+        &["--light", "raking"][..],
+        &["--medium", "oil", "--frames", "2"],
+        &["--medium", "no-such-medium"],
+        &["--phase", "NaN"],
+        &["--phase", "1.1"],
+        &["--frames", "1"],
+        &["--region", "999,999,1,1"],
+        &["--out", file],
+    ] {
+        let mut args = vec!["render", file];
+        args.extend(extra);
+        assert!(!bottega(&args).status.success(), "{args:?}");
+    }
+    assert_eq!(fs::read_to_string(&score).unwrap(), original);
+    assert!(!score.with_extension("png").exists());
+}
+
+#[test]
 fn flow_paintings_come_out_as_they_were_kept() {
     let folder = tempfile::tempdir().unwrap();
     // All but the header, which names the engine version.

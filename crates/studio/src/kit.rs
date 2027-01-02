@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use bottega_engine::{Brushes, Library, Shares};
-use bottega_score::{Cleaning, Mark};
+use bottega_engine::{Brushes, Library, Model, Shares};
+use bottega_score::{Header, Mark};
 use serde::{Deserialize, Serialize};
 
 use crate::mixes::Mixes;
@@ -122,37 +122,33 @@ pub fn numbered(tool: &str, count: u32) -> String {
 pub fn tinted(
     brushes: &mut Brushes,
     marks: &[Mark],
-    cleanings: &[Cleaning],
+    header: &Header,
     library: &Library,
-    cell: f64,
 ) -> Vec<[u8; 3]> {
-    let mut cleanings = cleanings.iter().peekable();
-    let colors = marks.iter().enumerate().map(|(index, mark)| {
-        while let Some(cleaning) = cleanings.next_if(|c| c.after <= index) {
-            brushes.clean(cleaning);
-        }
-        let paint = brushes.take(mark, &library.tools[&mark.tool], cell);
+    let model = &library.media[&header.medium].model;
+    let colors = marks.iter().map(|mark| {
+        let paint = brushes.take(mark, &library.tools[&mark.tool], header.cell);
         if paint.is_empty() {
             NO_PAINT
         } else {
-            library.mixture_color(&paint)
+            model.preview_color(&paint, library)
         }
     });
     colors.collect()
 }
 
 /// One line on the brushes that are not clean.
-pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library) -> String {
+pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library, model: &Model) -> String {
     let used: Vec<String> = brushes
         .used()
         .map(|((tool, number), held)| {
             if held.recipe.is_empty() {
-                let lifted = describe(&held.mixed(), library);
+                let lifted = describe(&held.mixed(), library, model);
                 return format!("{tool} {number}: {lifted}, lifted from the canvas");
             }
             let paint = mixes
                 .name_of(&held.recipe)
-                .unwrap_or_else(|| describe(&held.recipe, library));
+                .unwrap_or_else(|| describe(&held.recipe, library, model));
             let other = held.other();
             let other = if other >= TRACE {
                 format!(", {:.0}% other paint", (other * 100.0).max(1.0))
@@ -170,10 +166,10 @@ pub fn state(brushes: &Brushes, mixes: &Mixes, library: &Library) -> String {
 }
 
 /// A color without a name: the pigment if there is one, or how it looks.
-fn describe(recipe: &Shares, library: &Library) -> String {
+fn describe(recipe: &Shares, library: &Library, model: &Model) -> String {
     match &recipe[..] {
         [(pigment, _)] => pigment.clone(),
-        _ => hex(library.mixture_color(recipe)),
+        _ => hex(model.preview_color(recipe, library)),
     }
 }
 

@@ -316,7 +316,7 @@ mod tests {
 
     use super::*;
     use crate::canvas::Opens;
-    use crate::config::{Kind, Library};
+    use crate::config::{Kind, Library, Model};
 
     const CELL: f64 = 5.0e-5;
     /// Columns and rows, a whole number of ridges either way.
@@ -330,7 +330,9 @@ mod tests {
         library.add(Kind::Medium, "oil", oil).unwrap();
         let smooth = "color = \"#ffffff\"\nwarp = 1000\nweft = 1000\nrelief = 0\nirregularity = 0";
         library.add(Kind::Surface, "smooth", smooth).unwrap();
-        let mut medium = library.media["oil"].clone();
+        let Model::Oil(mut medium) = library.media["oil"].model.clone() else {
+            panic!("expected the oil config");
+        };
         // What the source of the numbers took.
         medium.surface_tension = 0.025;
         let surface = &library.surfaces["smooth"];

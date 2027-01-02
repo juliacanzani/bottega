@@ -16,8 +16,9 @@ use rmcp::model::{
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
-use schemars::JsonSchema;
 use schemars::generate::SchemaSettings;
+use schemars::transform::{RecursiveTransform, Transform};
+use schemars::{JsonSchema, Schema};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
@@ -242,6 +243,23 @@ impl ServerHandler for Server {
 
 fn instructions(studio: &Studio, turns: u32) -> String {
     let header = studio.header();
+    if studio.is_plasma() {
+        return format!(
+            "A plasma field {:.0} x {:.0} mm. Places are in millimeters from the top left. \
+             Each stroke drives a current in its direction. A dab makes a vortex. Loaded brushes \
+             emit particles, and clean empty ones steer them. More pressure gives stronger, wider \
+             streams. Light adds at crossings. Nothing dries or covers, and later marks can bend \
+             earlier streams. There is no undo. You have {turns} turns. Every call costs one \
+             except preview, mix and note, which are free. You may finish at any time.{}",
+            header.width * 1e3,
+            header.height * 1e3,
+            if studio.kit().is_some() {
+                " Choose your tubes before you preview or paint."
+            } else {
+                ""
+            },
+        );
+    }
     format!(
         "A painting studio with simulated {} paint on a {:.0} x {:.0} mm {}. Places are in \
          millimeters from the top left corner. Paint stays once it is down: there is no undo. \
@@ -263,6 +281,7 @@ fn instructions(studio: &Studio, turns: u32) -> String {
 
 fn tools(studio: &Studio) -> Vec<Tool> {
     let (header, library, kit) = (studio.header(), studio.library(), studio.kit());
+    let plasma = studio.is_plasma();
     let brushes: Vec<String> = library
         .tools
         .iter()
@@ -271,6 +290,13 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                 Some(kit) => numbered(name, *kit.brushes.get(name)?),
                 None => name.clone(),
             };
+            if plasma {
+                return Some(format!(
+                    "{name} ({:.1} mm, {:.0} microliters per full load)",
+                    tool.width * 1e3,
+                    full_load(tool) * 1e9,
+                ));
+            }
             Some(format!(
                 "{name} ({}, {} mm wide pressed fully, {:.1} mm at the lightest touch; a load \
                  of {:.0} microliters starts a stroke about 0.1 mm thick)",
@@ -293,9 +319,13 @@ fn tools(studio: &Studio) -> Vec<Tool> {
     } else {
         ""
     };
+    let behavior = if plasma {
+        "Load determines how many particles a stroke emits. Leave out blend."
+    } else {
+        "The paint thins as the brush empties."
+    };
     let passage = format!(
-        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. The paint thins as the \
-         brush empties.{dirty}",
+        "The canvas is {:.0} x {:.0} mm. Tools: {}. Pigments: {}. {behavior}{dirty}",
         header.width * 1e3,
         header.height * 1e3,
         brushes.join(", "),
@@ -304,42 +334,63 @@ fn tools(studio: &Studio) -> Vec<Tool> {
             None => names(&library.pigments),
         },
     );
+    let mut sent = schema::<Sent>();
+    if plasma {
+        RecursiveTransform(plasma_fields).transform(&mut sent);
+    }
+    let sent = std::mem::take(sent.ensure_object());
     let mut tools = vec![
-        tool::<Sent>(
+        Tool::new(
             "paint",
             format!(
                 "Paint a passage: any number of strokes, in order. It cannot be undone. If any \
                  stroke is invalid, none are painted. {passage}"
             ),
+            sent.clone(),
         ),
-        tool::<Sent>(
+        Tool::new(
             PREVIEW,
-            "See the canvas in flat colors with a draft passage on top, without painting \
-             it: a quick way to check that shapes and edges land where you mean them to. It is free \
-             and costs no turn. Takes the same passage as paint."
-                .to_owned(),
+            if plasma {
+                "See the field with the draft added at phase 0. Takes the same passage as paint. Free."
+            } else {
+                "See the canvas in flat colors with a draft passage on top, without painting \
+                 it: a quick way to check that shapes and edges land where you mean them to. It is free \
+                 and costs no turn. Takes the same passage as paint."
+            },
+            sent,
         ),
         tool::<Try>(
             MIX,
-            "See mixes before you paint with them: each thick, and as a thin film over the bare \
-             canvas and over black, with its colors in numbers. Costs no turn and keeps nothing."
-                .to_owned(),
+            if plasma {
+                "See the mean light of each mix at three intensities. Free."
+            } else {
+                "See mixes before you paint with them: each thick, and as a thin film over the bare \
+                 canvas and over black, with its colors in numbers. Costs no turn and keeps nothing."
+            }.to_owned(),
         ),
         tool::<Look>(
             "look",
-            format!(
+            if plasma {
+                "See the field at a phase from 0 to 1, or a part of it up close. Grays and squint work here too.".to_owned()
+            } else { format!(
                 "See the painting as it stands, with the relief of its paint, or a part of it \
                  up close. It can be shown in grays, or blurred as by squinting. Lights: {}.",
                 names(&library.lights)
-            ),
+            ) },
         ),
         tool::<Probe>(
             "probe",
-            "Measure the paint in a region: thickness, cover, color and how wet it is.".to_owned(),
+            if plasma {
+                "Measure coverage by bright trails and mean color at phase 0."
+            } else {
+                "Measure the paint in a region: thickness, cover, color and how wet it is."
+            }.to_owned(),
         ),
         tool::<Wait>(
             "wait",
-            if header.constraints {
+            if plasma {
+                "Offset the timing of future emissions. One minute shifts them by a quarter cycle."
+            } else if header.constraints {
                 "Let time pass on the paint clock, so that paint dries. Painting itself takes no \
                  time. Paint as thick as a full brush lays it blends fully for about a day and \
                  can be painted over cleanly after two; half as thick, in about two thirds of \
@@ -387,22 +438,63 @@ fn tools(studio: &Studio) -> Vec<Tool> {
                     .to_owned(),
             ),
         );
-    } else if let Some(wait) = tools.iter_mut().find(|tool| tool.name == "wait") {
-        // Brushes are always clean here.
+    }
+    for tool in &mut tools {
+        let omit = match tool.name.as_ref() {
+            "wait" if kit.is_none() => "clean",
+            "look" if plasma => "light",
+            "look" => "phase",
+            _ => continue,
+        };
         if let Some(serde_json::Value::Object(takes)) =
-            Arc::make_mut(&mut wait.input_schema).get_mut("properties")
+            Arc::make_mut(&mut tool.input_schema).get_mut("properties")
         {
-            takes.remove("clean");
+            takes.remove(omit);
         }
     }
     tools
 }
 
-fn tool<T: JsonSchema>(name: &'static str, description: String) -> Tool {
+/// Paint and preview take the same groups in both media. Only the guidance
+/// for the paths and the availability of oil blending change.
+fn plasma_fields(schema: &mut Schema) {
+    let Some(serde_json::Value::Object(fields)) = schema.get_mut("properties") else {
+        return;
+    };
+    fields.remove("blend");
+    for (name, description) in [
+        (
+            "passage",
+            "Groups of strokes. All of them drive the same current.",
+        ),
+        (
+            "pigments",
+            "Pigments or named mixes and their parts. Leave out both pigments and load to use the brush as it is. An empty brush steers nearby particles.",
+        ),
+        ("load", "Charge added before each stroke, in microliters."),
+        (
+            "points",
+            "Ordered [x, y] points in millimeters from the top left. The current follows this smooth path. Repeat a point for a corner. A single point makes a vortex.",
+        ),
+        (
+            "circles",
+            "Optional diameter in millimeters of overlapping circles along the path.",
+        ),
+    ] {
+        if let Some(field) = fields.get_mut(name) {
+            field["description"] = description.into();
+        }
+    }
+}
+
+fn schema<T: JsonSchema>() -> Schema {
     // Written out in place, since not every client follows references.
     let mut settings = SchemaSettings::draft2020_12();
     settings.inline_subschemas = true;
-    let mut schema = settings.into_generator().into_root_schema_for::<T>();
-    let schema = std::mem::take(schema.ensure_object());
-    Tool::new(name, description, schema)
+    settings.into_generator().into_root_schema_for::<T>()
+}
+
+fn tool<T: JsonSchema>(name: &'static str, description: String) -> Tool {
+    let input = std::mem::take(schema::<T>().ensure_object());
+    Tool::new(name, description, input)
 }

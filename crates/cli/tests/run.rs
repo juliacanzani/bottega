@@ -49,12 +49,13 @@ while [ $# -gt 0 ]; do [ "$1" = --mcp-config ] && config=$2; shift; done
 painting=$(grep -o '"[^"]*painting.svg"' "$config" | tr -d '"')
 program=$(grep '"command"' "$config" | cut -d'"' -f4)
 kit=$(grep -A1 -e '"--kit"' "$config" | tail -1 | cut -d'"' -f2)
+medium=$(grep -A1 -e '"--medium"' "$config" | tail -1 | cut -d'"' -f2)
 configs=$(grep -A1 -e '"--configs"' "$config" | tail -1 | cut -d'"' -f2)
 if [ -n "$kit" ]; then set -- --kit "$kit"; else set -- --no-constraints; fi
 log="${{painting%.svg}}.calls.jsonl"
 {{ cat '{requests}'
   until [ "$(cat "$log" 2>/dev/null | wc -l)" -ge {count} ]; do sleep 0.1; done
-}} | "$program" studio "$painting" --turns 3 --configs "$configs" "$@" > /dev/null
+}} | "$program" studio "$painting" --turns 3 --medium "$medium" --configs "$configs" "$@" > /dev/null
 {ending}
 "#,
         requests = runs.path().join("requests").display(),
@@ -104,6 +105,23 @@ fn choose(tubes: &[&str]) -> Value {
 
 fn finish() -> Value {
     json!({ "name": "finish", "arguments": {} })
+}
+
+#[test]
+fn a_plasma_run_keeps_its_own_score_and_instructions() {
+    let run = run_with(
+        &[choose(&["cadmium-red"]), paint(), finish()],
+        "exit 0",
+        &["--medium", "plasma"],
+    );
+    let score = fs::read_to_string(run.folder.join("painting.svg")).unwrap();
+    assert!(score.contains("b:medium=\"plasma\""));
+    let instructions = fs::read_to_string(run.folder.join("instructions.md")).unwrap();
+    assert_eq!(
+        instructions,
+        include_str!("../../../instructions/plasma.md")
+    );
+    assert!(run.folder.join("painting.png").exists());
 }
 
 #[test]
