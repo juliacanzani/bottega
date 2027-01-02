@@ -78,13 +78,13 @@ read, and a list of what was not found or not accessible.
 - Nothing else has been independently re-checked. Tags set by delegated passes
   were not re-verified by the pass that assembled each file.
 - `other-media.md` flags three formulas as garbled in extraction, in place.
-- `yield-stress-and-leveling.md` holds two formulas rebuilt after garbled
-  extraction. The brushmark yield-stress formula was checked against the
-  paper's two worked examples (0.12 Pa and about 120 Pa) and reproduces both.
-  The slump-shape formula was restored from its dimensions only.
+- `yield-stress-and-leveling.md` held two formulas rebuilt after garbled
+  extraction (the brushmark yield stress and the slump shape). Both were later
+  confirmed on the typeset pages.
 - No PDF figures or images were viewed for `agent-loop.md`. For
-  `yield-stress-and-leveling.md`, three figures of one paper were viewed later
-  and read by eye; the file says which.
+  `yield-stress-and-leveling.md`, selected figures and equation pages of four
+  papers were viewed later; the file says which, and tags what was read by
+  eye.
 
 ## Gaps remaining across all files
 
@@ -99,7 +99,7 @@ Fluid
   canvas height field.
 - Van Laerhoven and Van Reeth 2005: not accessible; secondary only.
 - Measured rheology of artists' oil paint: Salvant Plisson et al. 2014 (white
-  paints only, three figures read by eye) and Ranquet's work on ultramarine and lead
+  paints only, four figures read by eye) and Ranquet's work on ultramarine and lead
   white (values mostly read from figures).
 - Weidner 2020 (leveling of a drying film): manuscript read in part; its
   yield stresses stop at about 0.04 Pa, far below the 4–540 Pa measured for
