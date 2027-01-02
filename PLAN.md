@@ -967,7 +967,7 @@ named:
 | 4. Tip | Held upright or on its side, and blunting as it wears. |
 | 5. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
 
-**As built in `crates/engine/src/graphite.rs`** (`examples/pencils.svg` shows every grade):
+**As built in `crates/engine/src/graphite.rs`** (`examples/pencils.svg` shows every ordinary grade):
 
 - The point presses into the paper until the paper pushes back with the whole force. Paper springs by a
   law that was measured (Kananen and others), about 20 µm under a firm point, and stays dented by part of
@@ -986,7 +986,7 @@ named:
   wet. Wet paint does not lift it yet.
 - 2B is set between HB and 4B, since the source measured it harder than B.
 
-**In the studio:** `--medium graphite` gives a painter five pencils and a sheet, from
+**In the studio:** `--medium graphite` gives a painter six pencils and a sheet, from
 `kits/pencils.toml`, `configs/media/graphite.toml` and `instructions/drawer.md`. It has the same turns,
 preview, `fill` and looks as for oil, and nothing of paint: no tubes, mixes, cleaning or waiting. A kit holds
 pencils or brushes, not both yet, because a file's marks either all have brush numbers or none do. `--size`
@@ -1008,9 +1008,22 @@ now says how much of it mirrors as graphite and how much as the medium, and bare
   drawings look so, and are taken dark enough that the shine is brighter than the paper; the view is too.
   Where the lamp stands and how dark the picture is taken are by eye. A run writes it to `sheen.png`
   beside `painting.png`, and painters can look under it. Oil painters are not offered it.
-- Not in it: graphite also mirrors the room around it, which a drawing shows as a faint veil. And all grades
-  shine alike once they cover as much. They should not: shine goes with the recipe of the lead. Brands
-  of 8B and 9B differ plainly in how black and how shiny they are, and matte leads measured 7 to 8 units.
+- Not in it: graphite also mirrors the room around it, which a drawing shows as a faint veil. Nor is what
+  extra oil in a lead does to its shine, which nobody seems to have measured, nor the glint of single flakes.
+
+**Recipes, as built (D121).** Each pencil says what its lead is made of: graphite, clay, soot, and wax. How
+black it is and how much it shines follow from that.
+
+- Each part shows by its volume. Graphite mirrors 32% of the light head on, soot 16%, clay 5% and wax 4%.
+  That alone gives 20 gloss units for an ordinary 8B and 8 and 9 for the matte 8B and 14B of Faber-Castell,
+  which measured 19, 7 and 8. Nothing was fitted to the matte ones.
+- Blackness comes from how much each part absorbs and scatters (Kubelka and Munk, as for paint), fitted to
+  the same three leads, which gave back 4.8, 3.5 and 2.3% of the light.
+- So ordinary grades are almost equally black where they cover the paper, 2H included, and differ by how
+  much they cover. Shine goes up with graphite: 6B mirrors about a quarter more than 2H.
+- A matte 8B joins the kit. Its hardness is by eye, and ordinary grades take the recipes that pencil makers
+  gave Sousa and Buchanan.
+- Lead rubbed over lead hides it, as far as the newer one touches. By eye, until layers are built.
 
 Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to
 match, since nobody gives the angle at which a mark turns from dark to bright.

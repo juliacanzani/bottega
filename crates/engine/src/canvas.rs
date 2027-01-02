@@ -237,7 +237,10 @@ impl Canvas {
     fn beneath(&self, index: usize) -> Band {
         let bare = self.backing[index];
         match &self.graphite {
-            Some(layer) if layer.covered[index] > 0.0 => seen(layer.covered[index], bare),
+            Some(layer) if layer.covered[index] > 0.0 => {
+                let [r, g, b, _] = layer.lead[index];
+                seen(layer.covered[index], [r, g, b], bare)
+            }
             _ => bare,
         }
     }
@@ -619,11 +622,12 @@ impl Canvas {
             .collect()
     }
 
-    /// How much of each cell mirrors light as graphite and how much as the medium, for the
-    /// renderer. A single entry if all of it mirrors as the medium does.
-    pub(crate) fn finish(&self) -> Vec<[f32; 2]> {
+    /// For the renderer: how much of each cell mirrors light as graphite, the share of
+    /// light that this lead mirrors, and how much mirrors as the medium. The last is spare.
+    /// A single entry if all of it mirrors as the medium does.
+    pub(crate) fn finish(&self) -> Vec<[f32; 4]> {
         if self.graphite.is_none() && !self.surface.matte {
-            return vec![[0.0, 1.0]];
+            return vec![[0.0, 0.0, 1.0, 0.0]];
         }
         (0..self.columns * self.rows)
             .into_par_iter()
@@ -631,7 +635,9 @@ impl Canvas {
                 let buried = (0..FILMS).any(|film| self.film(index, film).iter().any(|&t| t > 0.0));
                 let graphite = if buried { 0.0 } else { self.covered(index) };
                 let bare = self.surface.matte && self.thickness(index) <= 0.0;
-                [graphite, if bare { 0.0 } else { 1.0 - graphite }]
+                let mirrors = self.graphite.as_ref().map_or(0.0, |l| l.lead[index][3]);
+                let medium = if bare { 0.0 } else { 1.0 - graphite };
+                [graphite, mirrors, medium, 0.0]
             })
             .collect()
     }

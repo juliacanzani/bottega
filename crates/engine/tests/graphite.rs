@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use bottega_engine::{Canvas, Kind, Library, PerformError, perform};
+use bottega_engine::{Canvas, Kind, Lead, Library, PerformError, perform};
 use bottega_score::parse;
 
 fn library() -> Library {
@@ -82,6 +82,48 @@ fn a_pass_covers_what_was_measured_for_its_grade_and_force() {
             "{grade} at {pressure}: {all:e} for {wanted:e}"
         );
     }
+}
+
+#[test]
+fn leads_are_as_black_as_their_recipes_measured() {
+    let solid = |graphite, clay, carbon_black, wax| {
+        let lead = Lead {
+            graphite,
+            clay,
+            carbon_black,
+            wax,
+        };
+        (-lead.color()[1].log10(), lead.mirrors())
+    };
+    let plain = solid(0.88, 0.07, 0.0, 0.05);
+    let matte = [
+        solid(15.6, 65.4, 15.0, 21.0),
+        solid(19.8, 49.95, 26.25, 21.0),
+    ];
+    // Strokes of 8B, and of Faber-Castell's matte 8B and 14B.
+    for ((black, _), measured) in [(plain, 1.32), (matte[0], 1.46), (matte[1], 1.63)] {
+        assert!((black - measured).abs() < 0.02, "{black} for {measured}");
+    }
+    // They had 19, 7 and 8 units of gloss.
+    for ((_, mirrors), measured) in [(matte[0], 7.0 / 19.0), (matte[1], 8.0 / 19.0)] {
+        let share = mirrors / plain.1;
+        assert!((share - measured).abs() < 0.05, "{share} for {measured}");
+    }
+    let bad = "hardness = 1e8\npoint = 1e-3\n[lead]\ngraphite = 0\nclay = 1\nwax = 0";
+    assert!(library().add(Kind::Pencil, "clay", bad).is_err());
+}
+
+#[test]
+fn a_lead_hides_the_one_it_is_rubbed_over() {
+    let light = |marks: &str| {
+        let canvas = sheet(marks).unwrap();
+        mean(cells(49..51).map(|at| f64::from(canvas.color(at)[1])))
+    };
+    let over = |pencil: &str| line(ALONG, pencil, 1.0, RULED).repeat(4);
+    let (plain, matte) = (light(&over("6b")), light(&over("matte-8b")));
+    let both = light(&(over("6b") + &over("matte-8b")));
+    assert!(matte < 0.8 * plain, "{matte} {plain}");
+    assert!((both - matte).abs() < 0.15 * (plain - matte), "{both}");
 }
 
 #[test]

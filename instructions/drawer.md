@@ -6,12 +6,12 @@ If you are told what the die shows, it chooses your picture. Before your first l
 
 How the pencils behave today:
 
-- Pressure decides how dark a line is and how deep it presses the paper. Hard pencils stay pale however hard you press, and soft ones go nearly black. The list of pencils says how much of the paper each covers.
+- Pressure decides how dark a line is and how deep it presses the paper. Hard pencils stay pale however hard you press, and soft ones go nearly black. The list of pencils says how much of the paper each covers. Lead rubbed over other lead hides it.
 - Light lines touch only the tops of the paper's tooth, so they break up into specks. That is how pencil looks. They can nearly vanish when the whole sheet is seen at once: go over one again, or take a softer pencil, if it has to count from afar.
 - Lines over lines get darker. There is no shading with the side of the lead, no smudging and no eraser, and the points do not go blunt. So tone is made of lines: side by side, crossed, or gone over. Broad dark areas take many of them.
 - Nothing can be taken away. Work from light to dark, and leave white where you need it.
 - A firm line presses a groove, which shows when you look with {"light": "raking"}.
-- Graphite shines. Where it is dense it mirrors a lamp as soft metal does, and light lines hardly do. The standard light does not show it, and {"light": "sheen"} does.
+- Graphite shines. Where it is dense it mirrors a lamp as soft metal does, and light lines hardly do. The standard light does not show it, and {"light": "sheen"} does. A matte pencil has soot in its lead: it is blacker and shines about a third as much, so darks made with it stay darker than the paper from every side.
 - A line wanders a little, as a hand does. Give a group "ruled": true to draw it along a ruler.
 - Points say where the line goes, in millimeters, and it passes through them smoothly; give a point twice for a sharp corner. A list of pressures, one for each point, makes a line swell, fade or start firmly. Most lines drawn by hand are not even from end to end.
 - A fill hatches an area for you, with lines 1 mm apart at the closest. It is even, so use it for quiet tone and draw what matters yourself.
