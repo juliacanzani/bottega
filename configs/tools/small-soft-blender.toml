@@ -1,0 +1,17 @@
+# A small soft round brush for blending where there is little room, such as
+# inside a cup, like soft-blender. Everything is set by eye, on bands of color.
+width = 0.005
+light_touch = 0.2
+edge = 1.0
+bundles = 12
+reach = 0.0
+ragged = 0.0
+uneven = 0.0
+groove_spacing = 0.0004
+groove_depth = 0.1
+release_length = 0.1
+hiding_thickness = 6.0e-5
+lift = 0.0              # it stirs instead
+carry_length = 0.0008
+stirs = 1.2
+remnant = 0.02          # as for the hog brushes
