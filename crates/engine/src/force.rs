@@ -29,6 +29,9 @@ const BLOCKED: f64 = 0.7;
 /// Distance from the sides of the tool within which most of what it pushes slides off to
 /// them, in meters. By eye.
 const SLIDES: f64 = 0.002;
+/// Share of the paint a dab could squeeze out that does not rise between the hairs
+/// instead. By eye.
+const SQUEEZED: f64 = 0.6;
 /// Every so many cells, the paint beneath the tool is asked how stiff it is.
 const ASKED: usize = 7;
 
@@ -72,6 +75,9 @@ pub struct Press {
     /// Paint that the tip of a hair leaves beneath it, in meters for each pascal that the
     /// paint bears.
     pub rides: f64,
+    /// Paint that stays beneath the whole tool as it is set down, in meters for each pascal
+    /// that the paint bears.
+    pub holds: f64,
     /// Share of the furrows that hairs cut before the next press.
     pub cuts: f64,
     /// Half the width of the contact, in meters.
@@ -367,6 +373,32 @@ pub fn exchange(
                 },
             );
         }
+        // Between two plates a paste comes to rest once its pull on them holds the
+        // pressure. What a dab squeezes out is partly its own paint and partly what was
+        // here, by how much there is of each.
+        let new = own * share;
+        let mut squeeze = |canvas: &mut Canvas, fresh: bool| {
+            if press.drags || pigments == 0 {
+                return;
+            }
+            let (wet, stiff) = canvas.can_move(index, press.now);
+            let wet = f64::from(wet);
+            let (whole, part) = if fresh {
+                (wet, new.min(wet))
+            } else {
+                (wet + new, wet)
+            };
+            let most = (whole - press.holds * f64::from(stiff)) * SQUEEZED * even.min(1.0);
+            if most <= 0.0 || part <= 0.0 {
+                return;
+            }
+            let most = (most * part / whole) as f32;
+            let gathered = &mut load.pushed[cell.bundle * pigments..][..pigments];
+            canvas.drain(index, most, press.now, |pigment, thickness| {
+                gathered[pigment] += f64::from(thickness) * cell_area;
+            });
+        };
+        squeeze(canvas, false);
         for (pigment, &thickness) in given[lane].iter().enumerate() {
             if thickness > 0.0 {
                 canvas.lay(index, pigment, thickness * fill as f32);
@@ -376,6 +408,7 @@ pub fn exchange(
         for &(pigment, part) in &load.pigments {
             canvas.lay(index, pigment, (own * share * part) as f32);
         }
+        squeeze(canvas, true);
         canvas.note_even(index, (own * even) as f32);
     }
     // The heap ahead is highest in the middle, so some slides off to the sides, more of it
@@ -414,15 +447,13 @@ pub fn exchange(
             }
         }
     }
+    if !press.drags {
+        rim(canvas, mark, load, press, &footprint.ring, opens);
+        return;
+    }
     // What was pushed gathers under the front of the tool, where the hairs meet it
-    // again. A tool that is only set down squeezes it out to its rim.
-    let gathers = |cell: &Cell, even: f64| {
-        even * if press.drags {
-            cell.forward.max(0.0).powi(3)
-        } else {
-            (1.0 - cell.share).max(0.0)
-        }
-    };
+    // again.
+    let gathers = |cell: &Cell, even: f64| even * cell.forward.max(0.0).powi(3);
     let mut ahead = [0.0_f64; LANES];
     // Share of it that each bundle has laid.
     let mut laid = [0.0_f64; LANES];
@@ -452,7 +483,7 @@ pub fn exchange(
             .iter_mut()
             .for_each(|volume| *volume *= (1.0 - laid).max(0.0));
     }
-    if !press.drags || pigments == 0 {
+    if pigments == 0 {
         return;
     }
     // Last, the hairs cut their furrows and heap the paint beside them.
@@ -478,6 +509,36 @@ pub fn exchange(
             for &(pigment, thickness) in &*cut {
                 canvas.lay(beside, pigment, thickness * part as f32);
             }
+        }
+    }
+}
+
+/// Lays what a tool that is only set down squeezed out, in a rim around it.
+fn rim(
+    canvas: &mut Canvas,
+    mark: u32,
+    load: &mut Load,
+    press: &Press,
+    ring: &[(i64, i64, f64)],
+    opens: Opens,
+) {
+    let pigments = canvas.pigments();
+    let mut out = vec![0.0_f64; pigments];
+    for gathered in load.pushed.chunks_mut(pigments.max(1)) {
+        for (out, volume) in out.iter_mut().zip(gathered) {
+            *out += std::mem::take(volume);
+        }
+    }
+    let (columns, rows) = (canvas.columns as i64, canvas.rows as i64);
+    let cell_area = canvas.cell * canvas.cell;
+    for &(x, y, part) in ring {
+        if x < 0 || y < 0 || x >= columns || y >= rows {
+            continue;
+        }
+        let index = (y * columns + x) as usize;
+        canvas.open(index, mark, press.now, opens);
+        for (pigment, volume) in out.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+            canvas.lay(index, pigment, (volume * part / cell_area) as f32);
         }
     }
 }
