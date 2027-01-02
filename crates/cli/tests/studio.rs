@@ -180,6 +180,39 @@ fn a_preview_shows_where_the_paint_will_land() {
 }
 
 #[test]
+fn a_preview_shows_what_has_become_of_the_canvas() {
+    let band = |brush: &str, pigment: &str, y: f64| {
+        json!({
+            "tool": brush,
+            "pigments": { pigment: 1, "titanium-white": 4 },
+            "load": 5000,
+            "strokes": [{ "points": [[60, y], [200, y]], "pressure": 1 }],
+        })
+    };
+    let bare = |y: f64, times: usize| {
+        let stroke = json!({ "points": [[70, y], [190, y]], "pressure": 0.8 });
+        json!({ "passage": [{ "tool": "round-hog 1", "strokes": vec![stroke; times] }] })
+    };
+    let mut painter = Painter::start(6);
+    let bands = json!({ "passage": [
+        band("large-round-hog 1", "cadmium-yellow", 82.0),
+        band("large-round-hog 2", "ultramarine", 118.0),
+    ] });
+    assert!(!painter.call("paint", bands).failed);
+    // 2 mm into the yellow, at 3 pixels to a millimeter.
+    let mut there = || {
+        let preview = painter.call("preview", bare(200.0, 1));
+        pixel(&preview.picture.unwrap(), 390, 294)
+    };
+    let before = there();
+    // A hog brush along the edge softens it, which a preview of it does not show.
+    assert!(!painter.call("paint", bare(100.0, 8)).failed);
+    let preview = painter.call("preview", bare(200.0, 1));
+    let after = pixel(&preview.picture.unwrap(), 390, 294);
+    assert!(before[0] - after[0] > 15, "{before:?} {after:?}");
+}
+
+#[test]
 fn circles_along_a_line_are_drawn_by_the_studio() {
     let mut painter = Painter::start(4);
     let circled = |wide: f64| {

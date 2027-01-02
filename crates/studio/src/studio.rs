@@ -10,7 +10,7 @@ use bottega_engine::{
     to_bytes,
 };
 use bottega_score::{
-    Cleaning, Header, append, append_cleaning, check_append_only, new_file, parse,
+    Cleaning, Header, Mark, append, append_cleaning, check_append_only, new_file, parse,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -150,6 +150,8 @@ pub struct Try {
 /// A painting with a passage at its end, and how things would then stand.
 struct Draft {
     text: String,
+    /// The passage's own marks, each with the color it will really have.
+    marks: Vec<(Mark, [u8; 3])>,
     mixes: Mixes,
     brushes: Brushes,
     /// A line for each group that starts in plainly another color than mixed.
@@ -271,7 +273,7 @@ impl Studio {
         ))
     }
 
-    /// The flat picture with a passage added, which is not kept.
+    /// The canvas in flat colors with a passage drawn over it, which is not kept.
     pub fn preview(&mut self, sent: Sent) -> Result<(Picture, String), String> {
         let mut passage = sent.in_full(self.previewed.as_ref())?;
         // Kept first, so that one bad stroke does not mean writing it all again.
@@ -279,11 +281,17 @@ impl Studio {
         let last = passage.passage.len().saturating_sub(1);
         let tidied = passage.tidy();
         let draft = self.with(&passage)?;
-        let painting = parse(&draft.text).map_err(|e| e.to_string())?;
-        let picture = flat(&painting, self.library, LONGEST)?;
+        let picture = flat(
+            self.performance.canvas(),
+            self.clock,
+            &draft.marks,
+            self.library,
+            LONGEST,
+        )?;
         let caption = format!(
-            "Flat preview with the draft on top. Edges are where the paint will land; relief, \
-             thinning paint and paint picked up by a brush are not shown. A soft brush blurs what \
+            "Flat preview: the canvas as it is now, without light or relief, with the draft on \
+             top. Edges are where the draft's paint will land; its relief, thinning paint and \
+             paint picked up by a brush are not shown. A soft brush blurs what \
              is still wet, about as much as it will blend. Other strokes without paint are \
              see-through. Nothing was painted. {}\nIts groups, 0 to {last}, can be used \
              again by number, as in {{\"previewed\": [0]}}.{tidied}{}{}",
@@ -570,6 +578,10 @@ impl Studio {
         }
         Ok(Draft {
             text: append(&self.text, &marks),
+            marks: marks
+                .into_iter()
+                .map(|(mark, preview)| (mark, preview.color))
+                .collect(),
             mixes,
             brushes,
             tints,

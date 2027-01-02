@@ -1,23 +1,16 @@
-//! The preview: a painting drawn flat, without performing it.
+//! The preview: strokes drawn flat over the canvas as it is, without performing them.
 
 use std::fmt::Write;
 
 use bottega_engine::{
-    Brushes, Library, Medium, Picture, Shape, Tool, contact_length, to_bytes, track_width,
+    Canvas, Library, Picture, Shape, Tool, contact_length, to_bytes, track_width,
 };
-use bottega_score::{Header, Mark, Painting, SEE_THROUGH};
+use bottega_score::{Mark, SEE_THROUGH};
 use kurbo::{ParamCurve, ParamCurveArclen, ParamCurveDeriv, Point, Vec2};
 use resvg::{tiny_skia, usvg};
 
-use crate::kit::tinted;
-
 /// Longest piece of a mark drawn at one width, in meters.
 const PIECE: f64 = 0.001;
-/// Marks that start within this many seconds of one another dry as one.
-const TOGETHER: f64 = 600.0;
-/// How thick paint is taken to be when working out whether it is still wet, in
-/// meters. About what a loaded brush leaves.
-const THICK: f32 = 6.0e-5;
 /// A soft brush blurs once every so often along its path, as a share of its width.
 const STEP: f64 = 0.25;
 /// How far one blur reaches, as a share of how far the brush carries paint.
@@ -26,46 +19,35 @@ const SPREAD: f64 = 2.0;
 /// Share of the blurred color a blur leaves at the middle of the brush.
 const SHARE: f32 = 0.3;
 
-/// The painting as flat shapes: where each mark reaches and its color. The
-/// file's own preview gives a mark one width; this follows the pressure, so the
-/// edges are where the paint will land. A soft brush without paint blurs what is
-/// still wet beneath it, along its path.
-pub fn flat(painting: &Painting, library: &Library, longest: u32) -> Result<Picture, String> {
-    let Painting {
-        header,
-        marks,
-        cleanings,
-    } = painting;
-    let drying = header.constraints.then(|| &library.media[&header.medium]);
-    let mut sheet = Sheet::new(header, library, longest);
-    let colors = tinted(
-        &mut Brushes::default(),
-        marks,
-        cleanings,
-        library,
-        header.cell,
-    );
+/// The canvas in its flat colors, with marks drawn over it in the colors given:
+/// where each reaches, without performing it. The file's own preview gives a mark
+/// one width; this follows the pressure, so the edges are where the paint will
+/// land. A soft brush without paint blurs what is still wet beneath it, along its
+/// path. `now` is when the marks start, in seconds on the paint clock.
+pub fn flat(
+    canvas: &Canvas,
+    now: f64,
+    marks: &[(Mark, [u8; 3])],
+    library: &Library,
+    longest: u32,
+) -> Result<Picture, String> {
+    let mut sheet = Sheet::new(canvas, now, longest);
     let mut shapes = String::new();
-    let mut began = 0.0;
-    for (mark, color) in marks.iter().zip(colors) {
+    for (mark, color) in marks {
         let tool = &library.tools[&mark.tool];
-        let blurs = tool.stirs > 0.0 && mark.pigments.is_empty();
-        if blurs || mark.start > began + TOGETHER {
-            sheet.lay(&shapes, began)?;
+        if tool.stirs > 0.0 && mark.pigments.is_empty() {
+            sheet.lay(&shapes)?;
             shapes.clear();
-            began = mark.start;
-        }
-        if blurs {
-            sheet.blur(mark, tool, drying);
+            sheet.blur(mark, tool);
         } else {
-            draw(&mut shapes, mark, color, library);
+            draw(&mut shapes, mark, *color, library);
         }
     }
-    sheet.lay(&shapes, began)?;
+    sheet.lay(&shapes)?;
     Ok(sheet.picture())
 }
 
-/// A picture being drawn, and when its paint was laid.
+/// A picture being drawn, and how wet it is.
 struct Sheet {
     /// Width and height of the canvas, in meters.
     size: [f64; 2],
@@ -75,28 +57,53 @@ struct Sheet {
     rows: usize,
     /// Linear red, green and blue.
     colors: Vec<[f32; 3]>,
-    /// On the paint clock, in seconds. None where the canvas is bare.
-    laid: Vec<Option<f64>>,
+    /// From 0, dry or bare, to 1.
+    wet: Vec<f32>,
 }
 
 impl Sheet {
-    fn new(header: &Header, library: &Library, longest: u32) -> Self {
-        let size = [header.width, header.height];
+    /// The canvas as it is, each pixel the mean of the cells in it.
+    fn new(canvas: &Canvas, now: f64, longest: u32) -> Self {
+        let size = [canvas.columns, canvas.rows].map(|cells| cells as f64 * canvas.cell);
         let scale = f64::from(longest) / size[0].max(size[1]);
         let [columns, rows] = size.map(|side| (side * scale).round().max(1.0) as usize);
-        let ground = library.surfaces[&header.support].color.srgb.map(linear);
+        let cells = |pixel: usize, pixels: usize, cells: usize| {
+            let from = pixel * cells / pixels;
+            from..((pixel + 1) * cells / pixels).max(from + 1)
+        };
+        let mut colors = Vec::with_capacity(columns * rows);
+        let mut wet = Vec::with_capacity(columns * rows);
+        for row in 0..rows {
+            for column in 0..columns {
+                let mut color = [0.0; 3];
+                let mut wetness = 0.0;
+                let mut count = 0.0;
+                for y in cells(row, rows, canvas.rows) {
+                    for x in cells(column, columns, canvas.columns) {
+                        let index = y * canvas.columns + x;
+                        for (sum, band) in color.iter_mut().zip(canvas.color(index)) {
+                            *sum += band;
+                        }
+                        wetness += canvas.wetness(index, now).unwrap_or(0.0);
+                        count += 1.0;
+                    }
+                }
+                colors.push(color.map(|sum| sum / count));
+                wet.push(wetness / count);
+            }
+        }
         Self {
             size,
             scale,
             columns,
             rows,
-            colors: vec![ground; columns * rows],
-            laid: vec![None; columns * rows],
+            colors,
+            wet,
         }
     }
 
-    /// Draws shapes over the picture, as paint laid at one time.
-    fn lay(&mut self, shapes: &str, start: f64) -> Result<(), String> {
+    /// Draws shapes over the picture, as wet paint.
+    fn lay(&mut self, shapes: &str) -> Result<(), String> {
         if shapes.is_empty() {
             return Ok(());
         }
@@ -112,11 +119,11 @@ impl Sheet {
         let scale = self.scale as f32 * width as f32 / tree.size().width();
         let transform = tiny_skia::Transform::from_scale(scale, scale);
         resvg::render(&tree, transform, &mut pixels.as_mut());
-        for ((over, color), laid) in pixels
+        for ((over, color), wet) in pixels
             .pixels()
             .iter()
             .zip(&mut self.colors)
-            .zip(&mut self.laid)
+            .zip(&mut self.wet)
         {
             let covered = f32::from(over.alpha()) / 255.0;
             if covered > 0.0 {
@@ -128,7 +135,7 @@ impl Sheet {
             }
             // A see-through mark lays no paint.
             if covered >= 0.5 {
-                *laid = Some(start);
+                *wet = 1.0;
             }
         }
         Ok(())
@@ -136,25 +143,16 @@ impl Sheet {
 
     /// Blurs the wet paint under a mark, a little at a time and along its path,
     /// so that going over a place again blurs it more.
-    fn blur(&mut self, mark: &Mark, tool: &Tool, drying: Option<&Medium>) {
-        let wet: Vec<f32> = self
-            .laid
-            .iter()
-            .map(|laid| match (laid, drying) {
-                (None, _) => 0.0,
-                (Some(_), None) => 1.0,
-                (Some(laid), Some(medium)) => medium.wetness((mark.start - laid) as f32, THICK),
-            })
-            .collect();
+    fn blur(&mut self, mark: &Mark, tool: &Tool) {
         let reach = SPREAD * tool.carry_length * self.scale;
         for (place, along, position) in steps(mark, STEP * tool.width) {
             let radius = 0.5 * track_width(tool, mark.pressure.at(position)) * self.scale;
-            self.blur_once(&wet, place, along, radius, reach);
+            self.blur_once(place, along, radius, reach);
         }
     }
 
     /// Blurs a round patch along a direction. Lengths are in pixels.
-    fn blur_once(&mut self, wet: &[f32], place: Point, along: Vec2, radius: f64, reach: f64) {
+    fn blur_once(&mut self, place: Point, along: Vec2, radius: f64, reach: f64) {
         let middle = place.to_vec2() * self.scale;
         let span = |middle: f64, end: usize| {
             let from = (middle - radius).floor().max(0.0) as usize;
@@ -170,7 +168,7 @@ impl Sheet {
                 let index = row * self.columns + column;
                 let at = Vec2::new(column as f64 + 0.5, row as f64 + 0.5);
                 let share = 1.0 - (at - middle).hypot2() / (radius * radius);
-                if share <= 0.0 || wet[index] <= 0.0 {
+                if share <= 0.0 || self.wet[index] <= 0.0 {
                     continue;
                 }
                 let mut sum = [0.0; 3];
@@ -185,13 +183,13 @@ impl Sheet {
                         continue;
                     }
                     let from = row * self.columns + column;
-                    let weight = weight * wet[from];
+                    let weight = weight * self.wet[from];
                     total += weight;
                     for (sum, color) in sum.iter_mut().zip(self.colors[from]) {
                         *sum += weight * mixing(color);
                     }
                 }
-                let share = SHARE * share as f32 * wet[index];
+                let share = SHARE * share as f32 * self.wet[index];
                 let mut color = self.colors[index];
                 for (color, sum) in color.iter_mut().zip(sum) {
                     let own = mixing(*color);

@@ -314,7 +314,7 @@ fn tools(studio: &Studio) -> Vec<Tool> {
         ),
         tool::<Sent>(
             PREVIEW,
-            "See a flat picture of the painting with a draft passage on top, without painting \
+            "See the canvas in flat colors with a draft passage on top, without painting \
              it: a quick way to check that shapes and edges land where you mean them to. It is free \
              and costs no turn. Takes the same passage as paint."
                 .to_owned(),

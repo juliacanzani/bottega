@@ -427,7 +427,8 @@ the brushes as they are, and names the strokes that are visibly off:
 
 > passage[2] starts tinted by what was on small-round-hog 2: #b9bd96, not the #ebca9a you mixed.
 
-A flat preview does not show the paint a brush picks up, and says so. A soft brush
+A preview draws the draft over the canvas as it has become, in flat color without
+light or relief (D100). It does not show the paint a brush picks up, and says so. A soft brush
 without paint blurs what is still wet beneath it, in small steps along its path, by
 an amount fitted to performed strokes (D96).
 
@@ -650,7 +651,7 @@ files, since the score does not change when the engine does.
 |---|---|---|
 | Contact | The brush footprint from a deformation table (D16), by pressure, tilt and direction. No measured bristle stiffness was found, so the first table is authored by hand and tuned by eye. | `research/brush.md` |
 | Force | Two-way transfer: the brush deposits, picks up and plows paint, so color mixes on the canvas and on the brush. | `research/brush.md` (pickup maps), `research/fluid.md` |
-| Flow | A thresholded leveling pass. Paint moves only where local stress exceeds its yield stress. Yield stress comes from the medium config: pigment, and the ratio of pigment to oil. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
+| Flow | Comes before `fill` (D101). A brush pushes wet ridges down and aside as it passes. Then a thresholded leveling pass. Paint moves only where local stress exceeds its yield stress. Yield stress comes from the medium config: pigment, and the ratio of pigment to oil. | `research/yield-stress-and-leveling.md`, `research/pigment-and-liquid.md` |
 | Setting | Each mark moves from wet to tacky to touch-dry on the paint clock, by thickness and oil content. Wet paint mixes, tacky paint drags, dry paint is painted over. | `research/pigment-and-liquid.md`, `research/deformation-and-failure.md` (time constraints) |
 
 Wicking stays off for primed canvas.

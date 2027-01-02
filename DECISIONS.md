@@ -107,6 +107,8 @@ Last updated 2027-01-01.
 | 97 | Circles along a line lie a quarter of the brush's width apart, and painters are told to make them about 0.7 of its width across, then twice that at half the pressure. Chosen by eye from nine trials on two bands. Adds to decision 92. | Julia |
 | 98 | A brush without paint run along the edge between two wet colors softens it a little more with each pass, as a real one would. The brush is not turned in the hand between strokes unless it is loaded, its hairs stray a little, and neighboring hairs rub lifted paint off on one another. | Julia saw that it was wrong; amounts by eye |
 | 99 | A small soft brush, 5 mm, joins the kit, one of them, after a painter could not blend inside a cup with the 18 mm one. Adds to decision 89. | Julia agreed |
+| 100 | The preview shows the draft over the canvas as it really is, in flat color without light or relief, and no longer over a drawing of earlier strokes. Painters planned over shapes that had long blended away. Looking under light still costs a turn. Adds to decision 56. | Julia agreed |
+| 101 | There is no tool to flatten wet ridges. Wet paint levels by itself until it is stiff enough to hold, and a brush that passes over a ridge deforms it. Both belong to the flow step, which now comes before `fill`. Changes decision 80's order. | Julia |
 
 ## Open
 
