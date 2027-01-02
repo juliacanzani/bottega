@@ -71,9 +71,8 @@ pub(crate) const LOOSE: f32 = 0.3;
 /// Half the angle of the cone that a pencil is sharpened to, in radians. Derwent pencils
 /// measured 27 degrees from side to side.
 const CONE: f64 = 0.5 * 27.0 * std::f64::consts::PI / 180.0;
-/// Least width of the side of a lead where it touches, in meters. Lying flat, a round lead
-/// pressed some 20 micrometers into the paper touches about this much of it.
-const SLIVER: f64 = 4.0e-4;
+/// How much lighter a hand presses a pencil that lies on its side, as a share. By eye.
+const LIGHTER: f64 = 0.3;
 /// How much higher the rim of a worn point sits than its middle, in meters. By eye.
 const DOME: f64 = 1.4e-5;
 /// How a free hand strays: how far to each side, as a standard deviation, and over what
@@ -189,7 +188,8 @@ impl Pencil {
         let side = 0.5 * self.side();
         let long = long.min(side.max(radius));
         let narrow = (1.0 - (tilt.sin() / CONE.cos()).powi(2)).max(0.0).sqrt();
-        let across = (long * narrow).max(0.5 * SLIVER.min(self.point));
+        // A worn lead is flat along its side too, at least as wide as its point.
+        let across = (long * narrow).max(radius);
         Outline::ellipse([long, across], hold.toward)
     }
 
@@ -198,11 +198,30 @@ impl Pencil {
         0.5 * self.core / CONE.sin()
     }
 
-    /// Share of a fresh track that one pass covers, at a pressure from 0 to 1. What comes
-    /// off goes with the force and the way it is rubbed, and is spread over the track.
+    /// Share of a fresh track that one pass covers, at a pressure from 0 to 1.
+    ///
+    /// For an upright point that was measured. Of a leaning one more lead touches, and more
+    /// comes off: as much from each part of it, but for the lighter hand.
     pub fn covers(&self, pressure: f64, touches: &Outline) -> f64 {
-        let area = 0.5 * std::f64::consts::PI * self.point * touches.across;
-        (SPREADS * pressure * FULL_FORCE / (area * self.hardness)).min(MOST)
+        let radius = 0.5 * self.point;
+        let upright = SPREADS * self.bears(pressure) / self.hardness;
+        // A spot is rubbed for as long as the lead is the way it goes.
+        let rubbed = touches.product() / (touches.across * radius);
+        (upright * rubbed * self.eased(touches)).min(MOST)
+    }
+
+    /// Mean pressure beneath an upright point, in pascals.
+    fn bears(&self, pressure: f64) -> f64 {
+        let radius = 0.5 * self.point;
+        pressure * FULL_FORCE / (std::f64::consts::PI * radius * radius)
+    }
+
+    /// How hard a hand presses the lead for a way of holding it, as a share of how it
+    /// presses an upright one.
+    fn eased(&self, touches: &Outline) -> f64 {
+        let radius = 0.5 * self.point;
+        let lies = (touches.farthest() - radius) / (0.5 * self.side() - radius);
+        1.0 - LIGHTER * lies.clamp(0.0, 1.0)
     }
 
     /// How the middle of a fresh track looks over a color, where a share of it is covered.
@@ -342,15 +361,15 @@ impl Canvas {
         step: f64,
         touched: &mut [Touched],
     ) {
-        let area = std::f64::consts::PI * touches.product();
-        rest(
-            touched,
-            pressure * FULL_FORCE / area,
-            &self.graphite().gives,
-        );
+        // Each part of a leaning lead meets the paper as hard as an upright point does, but
+        // for the lighter hand. Only the whole force dents it, and that is spread out.
+        let radius = 0.5 * pencil.point;
+        let spread = touches.product() / (radius * radius);
+        let mean = pencil.eased(touches) * pencil.bears(pressure);
+        rest(touched, mean, &self.graphite().gives);
         // The part of a pass that this is, by the mean length of the contact along the way
         // it goes. A dot is one pass.
-        let along = 0.5 * area / touches.across;
+        let along = 0.5 * std::f64::consts::PI * touches.product() / touches.across;
         let part = if step > 0.0 { step / along } else { 1.0 };
         let pass = 3.0 * touches.along;
         // Lead comes off by how hard each spot is pressed.
@@ -378,7 +397,7 @@ impl Canvas {
                 continue;
             }
             let before = layer.dented[cell.at];
-            let dent = self.surface.dent(cell.bears) as f32;
+            let dent = self.surface.dent(cell.bears / spread) as f32;
             if dent > before {
                 self.graphite().dented[cell.at] = dent;
                 self.support[cell.at] -= dent - before;

@@ -330,7 +330,7 @@ impl Outline {
     }
 
     /// Farthest it reaches from its middle, in meters.
-    fn farthest(&self) -> f64 {
+    pub(crate) fn farthest(&self) -> f64 {
         match self.shape {
             Shape::Round => self.half[0].max(self.half[1]),
             Shape::Flat => self.half[1].hypot(self.half[0]),

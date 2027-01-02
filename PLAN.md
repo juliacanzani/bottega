@@ -1047,11 +1047,13 @@ give them for a group of strokes.
   five times at 70, and from 76 the whole side lies down.
 - The side is as long as the thickness of the lead makes it, 6 mm for a 2H and 8 for a 6B. Leads go from 2 mm
   for 9H to 4 for 8B, as pencil makers told Sousa and Buchanan.
-- What comes off goes with force times distance, so leaning lays as much lead, over a broader track. That is
-  why the side shades pale and grainy, and why it hardly dents the paper. Drawn the way it leans, the side
-  makes a thin dark line.
-- By eye: the side is never narrower than 0.4 mm where it lies. That the lead has already worn to the way it
-  is held is a simplification until points blunt.
+- Much more lead comes off than from the point, as more of it touches (Julia): each part of the side meets the
+  paper as hard as a point would, but for a hand that is up to 30% lighter when it lies down. So one stroke with the
+  side lays 5 to 10 times as much, over a track that much broader. Measured wear goes with force and not with area,
+  but that was on small worn tips, and would leave the side far too pale.
+- The paper is dented only by the force of the whole hand spread over the side, so hardly at all.
+- By eye: how much lighter the hand gets, and that a worn side is at least as wide as the point. That the lead has
+  already worn to the way it is held is a simplification until points blunt.
 - The middle of the touch follows the path, as for brushes.
 
 Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to

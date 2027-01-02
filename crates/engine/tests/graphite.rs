@@ -269,7 +269,7 @@ fn a_pencil_takes_no_paint() {
 }
 
 #[test]
-fn the_side_of_a_lead_shades_broad_and_pale_and_skims_the_paper() {
+fn the_side_of_a_lead_lays_much_more_of_it_and_hardly_dents_the_paper() {
     let library = library();
     let pencil = &library.pencils["4b"];
     let held = |tilt: f64, toward: f64| Hold {
@@ -290,12 +290,11 @@ fn the_side_of_a_lead_shades_broad_and_pale_and_skims_the_paper() {
     // Across the way it goes, and along it.
     let broad = drawn("b:tilt=\"0 75\" b:lean=\"0 90\"");
     let thin = drawn("b:tilt=\"0 75\" b:lean=\"0 0\"");
-    let [all, side, trailed] =
-        [&upright, &broad, &thin].map(|canvas| covered(canvas, 0..100) / covered(&upright, 0..100));
-    assert!((0.8..1.2).contains(&side), "as much lead: {all} {side}");
-    assert!(trailed < 1.2, "{trailed}");
-    let (dark, pale) = (covered(&upright, 49..51), covered(&broad, 30..70));
-    assert!(pale > 0.02 && pale < 0.35 * dark, "{pale} {dark}");
+    let all = covered(&broad, 0..100) / covered(&upright, 0..100);
+    assert!((5.0..10.0).contains(&all), "{all}");
+    // The hand is lighter, so no spot gets more than from the point.
+    let (dark, side) = (covered(&upright, 49..51), covered(&broad, 40..60));
+    assert!((0.5..1.0).contains(&(side / dark)), "{side} {dark}");
     assert!(depth(&broad) < 0.3 * depth(&upright));
     assert!(covered(&thin, 30..40) < 0.01);
 
