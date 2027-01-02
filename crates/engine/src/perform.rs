@@ -26,6 +26,8 @@ const SOAKED: f64 = 1.2e-9;
 /// How stiff the hair itself is, in pascals. Measured on human hair (`research/brush.md`,
 /// 8.10); none was found for the hair of brushes.
 const HAIR_MODULUS: f64 = 4.1e9;
+/// Share of the cross-section of a tool that is hair. A guess.
+const PACKED: f64 = 0.5;
 /// How often over the back of the contact the hairs cut their furrows whole. By eye.
 const CUT: f64 = 6.0;
 /// Share of the paint pushed by the outermost hairs that spills out beside the tool. By
@@ -274,6 +276,7 @@ fn perform_mark(
             drags: route.length > 0.0,
             pushes: part_of(tool.pushes),
             rides: rides(tool, touch.pressure),
+            holds: holds(tool, touch.pressure),
             cuts: 1.0 - (-part_of(CUT)).exp(),
             half_width: 0.5 * track_width(tool, touch.pressure),
             // A contact that fades out has no side to heap paint against.
@@ -300,9 +303,25 @@ fn perform_mark(
 /// hair bears π²EI / 4L² before it bends away, with I = π × width⁴ / 64. Pressure is
 /// the share of that force it is pressed with.
 fn rides(tool: &Tool, pressure: f64) -> f64 {
-    let bears = PI.powi(3) * HAIR_MODULUS * tool.hair_width.powi(4)
-        / (256.0 * tool.hair_length * tool.hair_length);
-    tool.hair_width.powi(3) / (2.0 * bears * pressure)
+    tool.hair_width.powi(3) / (2.0 * bears(tool) * pressure)
+}
+
+/// Force that a hair bears before it bends away, in newtons.
+fn bears(tool: &Tool) -> f64 {
+    PI.powi(3) * HAIR_MODULUS * tool.hair_width.powi(4)
+        / (256.0 * tool.hair_length * tool.hair_length)
+}
+
+/// Paint that stays beneath the whole contact of a tool set down, in meters for each
+/// pascal that the paint bears.
+///
+/// A paste between two discs comes to rest when 2 × yield stress × radius / (3 × mean
+/// pressure) is left between them: the pull at each face holds the pressure, which falls
+/// evenly from the middle to the rim.
+fn holds(tool: &Tool, pressure: f64) -> f64 {
+    let hair = 0.25 * PI * tool.hair_width * tool.hair_width;
+    let mean = PACKED * bears(tool) * pressure / hair;
+    2.0 * half_length(tool, pressure) / (3.0 * mean)
 }
 
 /// Share of its load that a tool still holds after a mark, near enough: how the

@@ -51,6 +51,16 @@ const RIM: f64 = 0.0007;
 /// varies. By eye.
 const SPILLS: (f64, f64) = (0.005, 0.8);
 
+/// Size of the peaks that the tufts of a tool pull up as it is lifted off a dab, in
+/// meters, and how much higher than the rest they stand, as a share of the paint there.
+/// By eye.
+const PEAKS: (f64, f64) = (0.0009, 0.9);
+/// How much more of what a dab squeezes out goes one way than another. By eye.
+const LOPSIDED: f64 = 0.95;
+/// Width of the rim around a dab, in meters: outside the hairs and under them, where it
+/// takes up no more than half the way to the middle. By eye.
+const SWELLS: (f64, f64) = (0.0003, 0.002);
+
 /// Width of a part of the tool whose hairs stray together, against its whole
 /// width. By eye.
 const STRAY_WIDTH: f64 = 0.25;
@@ -120,6 +130,9 @@ pub struct Footprint {
     /// part of what spills there that each receives. Those come to more or less than 1, as
     /// more or less spills.
     pub rims: [Vec<(i64, i64, f64)>; 2],
+    /// Cells around a tool that is only set down, and the part of what it squeezes out
+    /// that each receives.
+    pub ring: Vec<(i64, i64, f64)>,
 }
 
 /// Width of the track a tool leaves at a given pressure, in meters.
@@ -204,6 +217,7 @@ pub fn press(
 ) {
     footprint.cells.clear();
     footprint.total = 0.0;
+    footprint.ring.clear();
     let radius = radius(tool, pose.pressure);
     let spread = spread(tool, pose.pressure);
     let clumps = mix(seed, 1);
@@ -217,7 +231,8 @@ pub fn press(
         Shape::Round => radius,
         Shape::Flat => radius.hypot(half_length),
     };
-    let reach = (reach * (1.0 + tool.ragged) / cell).ceil() as i64;
+    let outside = if pose.drags { 0.0 } else { SWELLS.0 };
+    let reach = ((reach * (1.0 + tool.ragged) + outside) / cell).ceil() as i64;
     let sides = [3, 4].map(|k| {
         let wave = |k: i64, length: f64| smooth(mix(seed, k), pose.traveled / length, 0.5) - 0.5;
         1.3 * wave(k, WAVER_LENGTH) + 0.7 * wave(k + 10, WAVER_LENGTH / 5.0)
@@ -278,6 +293,33 @@ pub fn press(
                     fade(across, tool.edge) * fade(along, FRONT)
                 }
             };
+            if !pose.drags {
+                // How far outside the hairs it lies, where they touch half as firmly as in
+                // the middle.
+                let out = match tool.shape {
+                    Shape::Round => {
+                        (ahead / ahead_of).hypot(aside / aside_of)
+                            - radius * (1.0 - 0.5 * tool.edge)
+                    }
+                    Shape::Flat => (aside.abs() / aside_of - radius * (1.0 - 0.5 * tool.edge))
+                        .max(ahead.abs() / ahead_of - half_length * (1.0 - 0.5 * FRONT)),
+                };
+                let high = if out > 0.0 {
+                    1.0 - out / SWELLS.0
+                } else {
+                    (1.0 + out / SWELLS.1.min(0.5 * half_length))
+                        .max(0.0)
+                        .powi(2)
+                };
+                if high > 0.0 {
+                    let way = BLOT_LOBES * offset / offset.hypot().max(cell);
+                    let uneven = 0.7 * smooth(mix(seed, 22), way.x, way.y)
+                        + 0.3 * smooth(mix(seed, 24), 3.0 * way.x, 3.0 * way.y);
+                    let uneven = (3.0 * uneven - 1.5).clamp(-1.0, 1.0);
+                    let part = high * (1.0 + LOPSIDED * uneven);
+                    footprint.ring.push((x, y, part));
+                }
+            }
             if edge <= 0.0 {
                 continue;
             }
@@ -297,6 +339,12 @@ pub fn press(
                 0.0
             };
             let share = edge * (1.0 - (spot + (depth * groove - spot) * lined));
+            let share = if pose.drags {
+                share
+            } else {
+                let [x, y] = [offset.x, offset.y].map(|v| v / PEAKS.0);
+                share * (1.0 + PEAKS.1 * (2.0 * smooth(mix(seed, 23), x, y) - 1.0))
+            };
             let stray = smooth(strays, aside / spread / (STRAY_WIDTH * tool.width), along) - 0.5;
             let (bundle, next, mingled) = bundles.at((across + WANDER * (2.0 * clump - 1.0))
                 * tool.groove_spacing
@@ -358,6 +406,8 @@ pub fn press(
             }
         }
     }
+    let whole: f64 = footprint.ring.iter().map(|cell| cell.2).sum();
+    footprint.ring.iter_mut().for_each(|cell| cell.2 /= whole);
     for (side, rim) in footprint.rims.iter_mut().enumerate() {
         rim.clear();
         if !pose.drags {

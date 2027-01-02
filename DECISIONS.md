@@ -125,6 +125,7 @@ Last updated 2027-01-02.
 | 115 | Media, surfaces and lights belong to a performer. Tools and pigments are the vocabulary of the file and are shared. | Julia agreed |
 | 116 | A line drawn with a pencil wanders a little and varies in pressure, as a free hand does. A mark may say it follows a ruler, and then does neither. Its edges stay rough either way, since that comes from the worn point and the paper. | Julia |
 | 117 | A `fill` may let its strokes stray, and may gather them into clumps. Both are off unless asked for. | Julia agreed, from a painter's notes |
+| 118 | A dab squeezes paint out to a rim, by pressure, size of the brush and stiffness of the paint, and leaves small peaks where it lifts. Stiff paint keeps its body, and oily paint thins in the middle. | Claude, as the last known fault of the brush step |
 
 ## Open
 

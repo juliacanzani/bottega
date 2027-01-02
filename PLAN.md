@@ -780,6 +780,9 @@ painter needs it. Older files have none of these and can still be performed.
 condition: what is on it, and its shape. A brush's shape does not change during a run.
 The point of a pencil will, and sharpening then fits beside cleaning.
 
+These two come next, ahead of raised edges and the rest of setting (Julia). Pencils need a lean too, to
+shade with the side of the lead, so its direction is settled for both at once.
+
 **Order.** Pickup goes before flow, as the table above already has it, and before the
 contact step too. Every painter of the trial asked for blending, a prototype shows
 that it works with the brush as it is, and the bundles need the same record of paint
@@ -859,8 +862,14 @@ As built in `force.rs` and `perform.rs`. The source is `research/furrows-and-sid
 - **Side ridges:** some of what is pushed near the sides slides off and stays there as a ridge.
 - **Measured:** the stiffness of human hair, used for all hair. **Guessed:** hair widths and lengths. **By eye:** how
   much is pushed, cut and spilled. Nobody seems to have measured furrows or ridges from a brush in paint.
-- **Known limits:** a dab still squeezes its paint out as before, whatever the stiffness. A loaded
-  stroke does not raise its own edges.
+- **A dab squeezes paint out to a rim** (D118). Between two discs a paste comes to rest when
+  2 × yield stress × radius ÷ (3 × pressure) is left: about 60 µm for tube white under a firm 12 mm hog
+  brush, and next to nothing for oily paint. What is thicker goes to the rim, the brush's own paint and the wet paint
+  beneath alike, apart from what rises between the hairs. As it lifts, the brush pulls up small peaks,
+  which stiff paint keeps and soft paint loses as it levels. **Guessed:** that half of a brush is hair.
+  **By eye:** the share that rises between the hairs, the shape of the rim, and the peaks.
+- **Known limits:** a loaded stroke does not raise its own edges, however short it is, so a dab that
+  slips a little looks flatter than one that does not.
 
 #### How wet paint levels
 
