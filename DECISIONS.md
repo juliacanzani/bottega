@@ -105,6 +105,7 @@ Last updated 2027-01-01.
 | 95 | A round brush's width follows the square root of pressure, as measured on real brushes, so that strokes can end in thin tails. Painters get this before their next run, so that they learn the new brushes once. | Julia agreed |
 | 96 | In the preview a soft brush blurs the wet paint beneath it, along its path, in place of a see-through gray shape. The strength is fitted to performed strokes, and dry paint stays as it is, so the preview does not promise blending the brush cannot do. | Julia suggested the blur |
 | 97 | Circles along a line lie a quarter of the brush's width apart, and painters are told to make them about 0.7 of its width across, then twice that at half the pressure. Chosen by eye from nine trials on two bands. Adds to decision 92. | Julia |
+| 98 | A brush without paint run along the edge between two wet colors softens it a little more with each pass, as a real one would. The brush is not turned in the hand between strokes unless it is loaded, its hairs stray a little, and neighboring hairs rub lifted paint off on one another. | Julia saw that it was wrong; amounts by eye |
 
 ## Open
 

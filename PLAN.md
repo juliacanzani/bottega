@@ -697,9 +697,13 @@ Width follows the square root of pressure for round brushes since 0.9.0 (D95).
 | Contact: whether it touches, and how widely | along the stroke | pressure, tilt, its reach and the surface beneath |
 | Bend | along the stroke | lags behind pressure as the brush lifts |
 
-- **Rotation.** A round is turned in the hand, so each mark meets the same bundles
-  from another side. A flat shows one of its two faces. Both are drawn from
-  the painting's seed.
+- **Rotation.** A round is turned in the hand each time it is loaded, so the next mark
+  meets the same bundles from another side. A flat shows one of its two faces. Both are
+  drawn from the painting's seed. A brush used again as it is stays as it was held, also
+  when the stroke goes back the other way (D98).
+- **Hairs rub and stray.** As a brush drags, bundles side by side trade lifted paint, and
+  hairs stray sideways a little. So a brush run along an edge between two wet colors
+  softens it, more with each pass and in streaks (D98). How much is set by eye.
   Paint stays with its bundle, so a brush can be dirty on one side.
 - **Lines come from travel.** A brush set down and lifted straight up leaves the uneven
   print of its tip, with no lines across it, as Julia saw that our dabs have. So a

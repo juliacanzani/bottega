@@ -1,7 +1,7 @@
 //! Bundles: groups of hairs that touch and hold paint as one.
 //!
-//! A brush has the same bundles in every painting. Each mark turns it in the
-//! hand, so they meet the canvas in another order, and loading gathers them anew.
+//! A brush has the same bundles in every painting. It turns in the hand when it is
+//! loaded, so they meet the canvas in another order, and loading gathers them anew.
 
 use std::f64::consts::{PI, TAU};
 
@@ -24,6 +24,8 @@ const STEPS: usize = 2048;
 
 /// The bundles of a tool as one mark meets them.
 pub struct Bundles {
+    /// From one side of the tool to the other.
+    pub order: Vec<usize>,
     /// At each step across the tool, the bundle that touches, the one nearest
     /// beside it, and how far they mingle there: from 0 to a half.
     at: Vec<(usize, usize, f64)>,
@@ -40,6 +42,11 @@ pub struct Bundles {
     hairs: f64,
 }
 
+/// How a tool is turned in the hand when it is taken up for a mark, in radians.
+pub fn taken_up(seed: u64) -> f64 {
+    TAU * unit(seed, 2)
+}
+
 /// A tool's own seed, from its kind and number.
 pub fn identity(tool: &str, brush: Option<u32>) -> u64 {
     let name = tool.bytes().fold(0, |seed, b| mix(seed, i64::from(b)));
@@ -47,13 +54,13 @@ pub fn identity(tool: &str, brush: Option<u32>) -> u64 {
 }
 
 impl Bundles {
-    /// `own` is the tool's identity and `seed` the mark's.
-    pub fn new(tool: &Tool, own: u64, seed: u64) -> Self {
+    /// `own` is the tool's identity and `seed` the mark's. `turn` is how far the
+    /// tool is turned from the direction of travel, in radians.
+    pub fn new(tool: &Tool, own: u64, seed: u64, turn: f64) -> Self {
         let count = tool.bundles;
         let even = |rank: f64| 2.0 * (rank + 0.5) / count as f64 - 1.0;
         let jitter = |index: usize| unit(mix(own, 1), index as i64) - 0.5;
         // Where each bundle sits across the path, from -1 to 1.
-        let turn = unit(seed, 2);
         let mut places: Vec<(f64, usize)> = (0..count)
             .map(|index| {
                 let place = match tool.shape {
@@ -61,12 +68,12 @@ impl Bundles {
                     Shape::Round => {
                         let out = ((index as f64 + 0.5) / count as f64).sqrt();
                         let golden = PI * (3.0 - 5.0_f64.sqrt());
-                        out * (index as f64 * golden + jitter(index) + TAU * turn).sin()
+                        out * (index as f64 * golden + jitter(index) + turn).sin()
                     }
                     // Turned over or not.
                     Shape::Flat => {
                         let place = even(index as f64 + jitter(index));
-                        if turn < 0.5 { place } else { -place }
+                        if turn.cos() >= 0.0 { place } else { -place }
                     }
                 };
                 (place, index)
@@ -123,6 +130,7 @@ impl Bundles {
         let whole: f64 = pace.iter().zip(holds).map(|(pace, held)| pace * held).sum();
         pace.iter_mut().for_each(|p| *p /= whole);
         Self {
+            order: places.iter().map(|place| place.1).collect(),
             at,
             area,
             holds,

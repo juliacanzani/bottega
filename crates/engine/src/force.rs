@@ -49,6 +49,8 @@ pub struct Press {
     pub stirs: f64,
     /// Volume that fills the tool, in cubic meters.
     pub full: f64,
+    /// Share of the paint lifted by one bundle that rubs off on the next.
+    pub mingled: f64,
 }
 
 /// Room for working out one press, kept so that each press need not ask for
@@ -73,6 +75,31 @@ fn grip(touch: f64, high: f64) -> f64 {
         return 0.0;
     }
     ease((2.0 * touch - 0.5 + high).clamp(0.0, 1.0))
+}
+
+/// Most that bundles trade in one go, which keeps the trade steady.
+const MOST_MINGLED: f64 = 0.25;
+
+/// Lets bundles that lie side by side rub lifted paint off on one another. What
+/// one gives the other takes, and bundles with as much paint for their size
+/// trade it evenly.
+fn mingle(lifted: &mut [f64], pigments: usize, share: f64, bundles: &Bundles) {
+    let times = (share / MOST_MINGLED).ceil();
+    for _ in 0..times as usize {
+        for pair in bundles.order.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            let (wide, next) = (bundles.area[a], bundles.area[b]);
+            if wide + next <= 0.0 {
+                continue;
+            }
+            for pigment in 0..pigments {
+                let (a, b) = (a * pigments + pigment, b * pigments + pigment);
+                let moved = share / times * (lifted[a] * next - lifted[b] * wide) / (wide + next);
+                lifted[a] -= moved;
+                lifted[b] += moved;
+            }
+        }
+    }
 }
 
 /// Exchanges paint over the footprint. Paint that falls outside the canvas is
@@ -168,9 +195,10 @@ pub fn exchange(
         laid.iter_mut().for_each(|laid| *laid += pooled);
     }
 
+    let pigments = load.lifted.len() / LANES;
+    mingle(&mut load.lifted, pigments, press.mingled, bundles);
     // The hairs let go of paint lifted before this press, never in the same
     // place.
-    let pigments = load.lifted.len() / LANES;
     given.clear();
     let held = load.lifted.chunks_mut(pigments.max(1));
     for ((held, lane), area) in held.zip(lanes).zip(bundles.area) {

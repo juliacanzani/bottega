@@ -507,7 +507,7 @@ fn a_stroke_ends_raggedly_and_breaks_up_when_dry() {
 #[test]
 fn a_stroke_splits_as_the_brush_lifts_and_not_before() {
     let mut split = 0;
-    for seed in 1..6 {
+    for seed in 1..21 {
         let mut painting = painting(seed, &[(ACROSS, "ultramarine 1", 2e-7)]);
         painting.marks[0].pressure =
             Pressure::new(vec![(0.0, 1.0), (0.5, 1.0), (1.0, 0.01)]).unwrap();
@@ -523,6 +523,6 @@ fn a_stroke_splits_as_the_brush_lifts_and_not_before() {
         assert_eq!(bare(0.025), 0, "{seed}");
         split += usize::from(bare(0.0495) > 0);
     }
-    // Now and then the longest hairs lie side by side.
-    assert!(split >= 3, "{split} of 5");
+    // About half do. In the others the longest hairs lie side by side.
+    assert!(split >= 6, "{split} of 20");
 }
