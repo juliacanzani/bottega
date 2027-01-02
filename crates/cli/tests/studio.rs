@@ -330,6 +330,33 @@ fn a_soft_brush_blurs_wet_paint_in_the_preview_and_leaves_dry_paint() {
     );
 }
 
+#[test]
+fn a_soft_brush_drags_wet_paint_onto_dry_in_the_preview() {
+    let stroke = |tool: &str, points: Value| json!({ "tool": tool, "strokes": [{ "points": points, "pressure": 0.8 }] });
+    let mut bar = stroke("round-hog 1", json!([[100, 60], [100, 140]]));
+    bar["pigments"] = json!({ "ivory-black": 1 });
+    bar["load"] = json!(200);
+    let mut painter = Painter::start(6);
+    let painted = painter.call("paint", json!({ "passage": [bar] }));
+    assert!(!painted.failed, "{}", painted.text);
+
+    let across = json!({ "passage": [stroke("soft-blender 1", json!([[70, 100], [230, 100]]))] });
+    let mut light = |draft: &Value| {
+        let picture = painter.call("preview", draft.clone()).picture.unwrap();
+        // Before the bar, just past it and far past it. At 3 pixels to a millimeter.
+        [80, 112, 220].map(|x| pixel(&picture, 3 * x, 300)[1])
+    };
+    let [before, near, far] = light(&across);
+    assert!(near < far - 40 && far < before - 5, "{before} {near} {far}");
+
+    painter.call("wait", json!({ "minutes": 40000 }));
+    let mut light = |draft: &Value| {
+        let picture = painter.call("preview", draft.clone()).picture.unwrap();
+        pixel(&picture, 336, 300)[1]
+    };
+    assert_eq!(light(&across), before, "dry paint was dragged");
+}
+
 fn stroke(points: Value) -> Value {
     json!({ "passage": [{
         "tool": "round-hog 1",
