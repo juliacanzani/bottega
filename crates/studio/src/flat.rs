@@ -3,8 +3,8 @@
 use std::{collections::BTreeMap, fmt::Write};
 
 use bottega_engine::{
-    Canvas, Hold, Library, Outline, Pencil, Picture, Shape, Shares, Tool, contact_length, farthest,
-    laid_along, to_bytes, track_width,
+    Brushes, Canvas, Film, Hold, Library, Outline, Pencil, Picture, Shape, Shares, Tool, WORKED,
+    contact_length, fade, farthest, laid_along, soaks, to_bytes, track_width,
 };
 use bottega_score::{Mark, SEE_THROUGH};
 use kurbo::{ParamCurve, ParamCurveArclen, ParamCurveDeriv, Point, Vec2};
@@ -14,39 +14,39 @@ use crate::kit;
 
 /// Longest piece of a mark drawn at one width, in meters.
 const PIECE: f64 = 0.001;
-/// A soft brush blurs once every so often along its path, as a share of its width.
+/// A soft brush is pressed down once every so often along its path, as a share of how far it
+/// reaches along it.
 const STEP: f64 = 0.25;
-/// How far one blur reaches, as a share of how far the brush carries paint.
-/// Fitted with `SHARE` to bands of wet paint blended along, across and in circles.
-const SPREAD: f64 = 2.0;
-/// Share of the blurred color a blur leaves at the middle of the brush.
-const SHARE: f32 = 0.3;
-/// How far a clean soft brush travels over wet paint to fill, as a share of its width.
-/// This and the next two are fitted to the three soft brushes dragged from wet paint
-/// onto dry, at four pressures.
-const FILLS: f64 = 0.75;
-/// How far it travels over dry paint until about a third is left, against how far
-/// it carries paint.
-const EMPTIES: f64 = 15.0;
-/// How thickly a full brush lays on dry paint what it picked up, at full pressure,
-/// per square root of a meter of its width. At 1 it hides about two thirds.
-const DRAGS: f64 = 45.0;
+/// Parts of a soft brush that hold paint of their own, from its back to its front and across.
+const PARTS: [usize; 2] = [6, 8];
+
+/// The four parts of a brush nearest a point, and how much each one counts there.
+type Parts = [(usize, f32); 4];
 
 /// The canvas in its flat colors, with marks drawn over it in the paints given:
 /// where each reaches, without performing it. Paint is as thick as the brush will lay
 /// it, so a glaze shows what is beneath. The file's own preview gives a mark
 /// one width; this follows the pressure, so the edges are where the paint will
-/// land. A soft brush without paint blurs what is still wet beneath it, along its
-/// path, and drags it onto what is dry. `now` is when the marks start, in seconds
-/// on the paint clock.
+/// land. A soft brush without paint picks up what is still wet beneath it, carries it
+/// along and lays it down again, on what is wet and on what is dry, starting with what is
+/// in it already. `now` is when the marks start, in seconds on the paint clock.
 pub fn flat(
     canvas: &Canvas,
+    brushes: &Brushes,
     now: f64,
     marks: &[(Mark, Shares)],
     library: &Library,
     longest: u32,
 ) -> Result<Picture, String> {
     let mut sheet = Sheet::new(canvas, now, longest);
+    // What soft brushes carry from one stroke to the next.
+    let carried = brushes.used().map(|(brush, held)| {
+        let (mut paint, volume) = (Loose::default(), held.volume() as f32);
+        paint.film.add(&library.film(&held.mixed()), volume);
+        paint.thick = volume;
+        (brush.clone(), paint)
+    });
+    let mut carried: BTreeMap<(String, u32), Loose> = carried.collect();
     for (mark, paint) in marks {
         if let Some(pencil) = library.pencils.get(&mark.tool) {
             sheet.pencil(mark, pencil)?;
@@ -56,9 +56,12 @@ pub fn flat(
         if !mark.pigments.is_empty() {
             sheet.glaze(mark, paint, library, canvas.cell)?;
         } else if tool.stirs > 0.0 {
-            let dragged = sheet.drag(mark, tool);
-            sheet.blur(mark, tool);
-            sheet.lay(dragged);
+            let brush = mark.brush.map(|number| (mark.tool.clone(), number));
+            let before = brush.as_ref().and_then(|brush| carried.get(brush));
+            let after = sheet.stir(mark, tool, before.copied().unwrap_or_default());
+            if let Some(brush) = brush {
+                carried.insert(brush, after);
+            }
         } else {
             sheet.ghost(mark, tool, kit::color(paint, library))?;
         }
@@ -66,7 +69,22 @@ pub fn flat(
     Ok(sheet.picture())
 }
 
-/// A picture being drawn, and how wet it is.
+/// Paint that can move, mixed through: how it takes in and scatters light, and its thickness
+/// in meters or its volume in cubic meters.
+#[derive(Clone, Copy, Default)]
+struct Loose {
+    film: Film,
+    thick: f32,
+}
+
+impl Loose {
+    fn add(&mut self, other: &Self, times: f32) {
+        self.film.add(&other.film, times);
+        self.thick += other.thick * times;
+    }
+}
+
+/// A picture being drawn, and the paint on it that can move.
 struct Sheet {
     /// Width and height of the canvas, in meters.
     size: [f64; 2],
@@ -76,8 +94,10 @@ struct Sheet {
     rows: usize,
     /// Linear red, green and blue.
     colors: Vec<[f32; 3]>,
-    /// From 0, dry or bare, to 1.
-    wet: Vec<f32>,
+    /// The paint that a brush can stir up.
+    loose: Vec<Loose>,
+    /// Linear color of everything beneath it.
+    under: Vec<[f32; 3]>,
 }
 
 impl Sheet {
@@ -91,11 +111,13 @@ impl Sheet {
             from..((pixel + 1) * cells / pixels).max(from + 1)
         };
         let mut colors = Vec::with_capacity(columns * rows);
-        let mut wet = Vec::with_capacity(columns * rows);
+        let mut loose = Vec::with_capacity(columns * rows);
+        let mut under = Vec::with_capacity(columns * rows);
         for row in 0..rows {
             for column in 0..columns {
                 let mut color = [0.0; 3];
-                let mut wetness = 0.0;
+                let mut wet = Loose::default();
+                let mut beneath = [0.0; 3];
                 let mut count = 0.0;
                 for y in cells(row, rows, canvas.rows) {
                     for x in cells(column, columns, canvas.columns) {
@@ -103,12 +125,19 @@ impl Sheet {
                         for (sum, band) in color.iter_mut().zip(canvas.color(index)) {
                             *sum += band;
                         }
-                        wetness += canvas.wetness(index, now).unwrap_or(0.0);
+                        let (film, thick, below) = canvas.loose(index, now);
+                        wet.add(&Loose { film, thick }, 1.0);
+                        for (sum, band) in beneath.iter_mut().zip(below) {
+                            *sum += band;
+                        }
                         count += 1.0;
                     }
                 }
                 colors.push(color.map(|sum| sum / count));
-                wet.push(wetness / count);
+                let mut mean = Loose::default();
+                mean.add(&wet, 1.0 / count);
+                loose.push(mean);
+                under.push(beneath.map(|sum| sum / count));
             }
         }
         Self {
@@ -117,7 +146,8 @@ impl Sheet {
             columns,
             rows,
             colors,
-            wet,
+            loose,
+            under,
         }
     }
 
@@ -151,13 +181,21 @@ impl Sheet {
             mark,
             widest(mark, tool),
             &shapes,
-            |covered, [gray, ..], color, wet| {
+            |covered, [gray, ..], color, loose, under| {
                 let thick = f32::from(gray) / 255.0 * thickest as f32;
                 let over = film.over(thick, *color);
                 blend(color, over, covered);
-                if covered >= 0.5 {
-                    *wet = 1.0;
-                }
+                // What lies too deep beneath it can no longer be stirred up.
+                let thick = thick * covered;
+                let buried = (thick / WORKED).min(1.0);
+                let mut deep = Film::default();
+                deep.add(&loose.film, buried);
+                *under = deep.over(1.0, *under);
+                let mut all = Loose::default();
+                all.add(loose, 1.0 - buried);
+                all.film.add(&film, thick);
+                all.thick += thick;
+                *loose = all;
             },
         )
     }
@@ -171,7 +209,7 @@ impl Sheet {
             mark,
             pencil.point,
             &shapes,
-            |covered, [gray, ..], color, _| {
+            |covered, [gray, ..], color, _, _| {
                 let pressure = f64::from(gray) / 255.0;
                 blend(color, pencil.shade(pressure, *color), covered);
             },
@@ -189,20 +227,21 @@ impl Sheet {
             mark,
             widest(mark, tool),
             &shapes,
-            |covered, drawn, color, _| {
+            |covered, drawn, color, _, _| {
                 blend(color, drawn.map(linear), covered * SEE_THROUGH as f32);
             },
         )
     }
 
     /// Calls `change` for each pixel that shapes of a mark cover, no farther from it than
-    /// `width`, with how much of it they cover, the color they have there, and the pixel's own color and wetness.
+    /// `width`, with how much of it they cover, the color they have there, and the pixel's
+    /// own color, loose paint and what is beneath that.
     fn each(
         &mut self,
         mark: &Mark,
         width: f64,
         shapes: &str,
-        mut change: impl FnMut(f32, [u8; 3], &mut [f32; 3], &mut f32),
+        mut change: impl FnMut(f32, [u8; 3], &mut [f32; 3], &mut Loose, &mut [f32; 3]),
     ) -> Result<(), String> {
         // Only the part of the picture that the mark can reach.
         let reach = mark.path.control_box().inflate(width, width);
@@ -238,7 +277,8 @@ impl Sheet {
                         covered,
                         [over.red(), over.green(), over.blue()],
                         &mut self.colors[index],
-                        &mut self.wet[index],
+                        &mut self.loose[index],
+                        &mut self.under[index],
                     );
                 }
             }
@@ -246,120 +286,138 @@ impl Sheet {
         Ok(())
     }
 
-    /// Blurs the wet paint under a mark, a little at a time and along its path,
-    /// so that going over a place again blurs it more.
-    fn blur(&mut self, mark: &Mark, tool: &Tool) {
-        let reach = SPREAD * tool.carry_length * self.scale;
-        for (place, along, position) in steps(mark, STEP * tool.width) {
-            let radius = 0.5 * width(mark, tool, position, along) * self.scale;
-            self.blur_once(place, along, radius, reach);
-        }
-    }
-
-    /// Blurs a round patch along a direction. Lengths are in pixels.
-    fn blur_once(&mut self, place: Point, along: Vec2, radius: f64, reach: f64) {
-        let middle = place.to_vec2() * self.scale;
-        let span = |middle: f64, end: usize| {
-            let from = (middle - radius).floor().max(0.0) as usize;
-            from..((middle + radius).ceil().max(0.0) as usize).min(end)
-        };
-        let weights: [(f64, f32); 9] = std::array::from_fn(|index| {
-            let away = (index as f64 - 4.0) / 2.0;
-            (away * reach, (-0.5 * away * away).exp() as f32)
-        });
-        let mut blurred = Vec::new();
-        for row in span(middle.y, self.rows) {
-            for column in span(middle.x, self.columns) {
-                let index = row * self.columns + column;
-                let at = Vec2::new(column as f64 + 0.5, row as f64 + 0.5);
-                let share = 1.0 - (at - middle).hypot2() / (radius * radius);
-                if share <= 0.0 || self.wet[index] <= 0.0 {
-                    continue;
-                }
-                let mut sum = [0.0; 3];
-                let mut total = 0.0;
-                for (away, weight) in weights {
-                    let from = at + along * away;
-                    if from.x < 0.0 || from.y < 0.0 {
-                        continue;
-                    }
-                    let (column, row) = (from.x as usize, from.y as usize);
-                    if column >= self.columns || row >= self.rows {
-                        continue;
-                    }
-                    let from = row * self.columns + column;
-                    let weight = weight * self.wet[from];
-                    total += weight;
-                    for (sum, color) in sum.iter_mut().zip(self.colors[from]) {
-                        *sum += weight * mixing(color);
-                    }
-                }
-                let share = SHARE * share as f32 * self.wet[index];
-                let mut color = self.colors[index];
-                for (color, sum) in color.iter_mut().zip(sum) {
-                    let own = mixing(*color);
-                    *color = mixed(own + (sum / total - own) * share);
-                }
-                blurred.push((index, color));
-            }
-        }
-        for (index, color) in blurred {
-            self.colors[index] = color;
-        }
-    }
-
-    /// What a soft brush picks up from wet paint along a mark and lays on dry paint:
-    /// for each pixel it reaches, how much of it is hidden and by what, in the terms
-    /// of `mixing`.
-    fn drag(&self, mark: &Mark, tool: &Tool) -> BTreeMap<usize, (f32, [f32; 3])> {
-        let mut dragged = BTreeMap::new();
-        let middle = (0.5 * tool.width * self.scale).ceil() as i32;
-        // The brush in lanes a pixel wide, each with how full it is and of what color.
-        let mut lanes = vec![(0.0_f64, [0.0_f32; 3]); 2 * middle as usize + 1];
-        let step = 1.0 / self.scale;
-        let fills = 1.0 - (-step / (FILLS * tool.width)).exp();
-        let empties = 1.0 - (-step / (EMPTIES * tool.carry_length)).exp();
-        for (place, along, position) in steps(mark, step) {
+    /// Works the paint that can move with a soft brush, much as the engine does but more
+    /// coarsely: in each part of the brush the hairs pick some up and let go of some of what
+    /// they picked up before. Takes the paint already in the brush, and returns what is in
+    /// it afterward.
+    fn stir(&mut self, mark: &Mark, tool: &Tool, before: Loose) -> Loose {
+        let [back, lanes] = PARTS;
+        let area = 1.0 / (self.scale * self.scale);
+        let length: f64 = mark.path.segments().map(|s| s.arclen(1e-6)).sum();
+        let mut held = vec![Loose::default(); back * lanes];
+        let mut before = Some(before);
+        // The share of a pixel's first color that is left, for each that was worked.
+        let mut worked: BTreeMap<usize, (f32, [f32; 3])> = BTreeMap::new();
+        let least = STEP * contact_length(tool, mark.pressure.at(0.5)) / 2.0;
+        let places = steps(mark, least.max(1.0 / self.scale));
+        let apart = length / places.len().max(1) as f64;
+        let mut cells: Vec<(usize, Parts, f32)> = Vec::new();
+        for (place, along, position) in places {
             let pressure = mark.pressure.at(position);
-            let radius = 0.5 * width(mark, tool, position, along) * self.scale;
-            let thick = DRAGS * (tool.width * pressure).sqrt();
-            let across = Vec2::new(-along.y, along.x);
-            for (lane, (full, held)) in (-middle..).zip(&mut lanes) {
-                let away = f64::from(lane);
-                let at = place.to_vec2() * self.scale + across * away;
-                let inside = (0.0..self.columns as f64).contains(&at.x)
-                    && (0.0..self.rows as f64).contains(&at.y);
-                if away.abs() >= radius || !inside {
-                    continue;
-                }
-                let index = at.y as usize * self.columns + at.x as usize;
-                let wet = f64::from(self.wet[index]);
-                let taken = fills * wet;
-                if taken > 0.0 {
-                    let new = (taken / (*full + taken)) as f32;
-                    for (held, color) in held.iter_mut().zip(self.colors[index]) {
-                        *held += (mixing(color) - *held) * new;
+            if pressure <= 0.0 {
+                continue;
+            }
+            let hold = Hold::at(mark.lean.as_ref(), mark.angle.as_ref(), position, along);
+            let outline = Outline::new(tool, pressure, &hold);
+            let (far, wide) = (outline.along, outline.across);
+            let moved = if length > 0.0 { apart } else { 2.0 * far };
+            let strength = tool.stirs * pressure * moved / (2.0 * far);
+            let let_go = 1.0 - (-moved / tool.carry_length).exp();
+
+            let middle = place.to_vec2() * self.scale;
+            let reach = far.max(wide) * self.scale;
+            let span =
+                |middle: f64| (middle - reach).floor() as i64..=(middle + reach).ceil() as i64;
+            let mut shares = vec![0.0_f32; held.len()];
+            cells.clear();
+            for row in span(middle.y) {
+                for column in span(middle.x) {
+                    let at = Vec2::new(column as f64 + 0.5, row as f64 + 0.5) - middle;
+                    let at = at / self.scale;
+                    let (ahead, aside) = (along.dot(at) / far, along.cross(at) / wide);
+                    let share = fade(ahead.hypot(aside), tool.edge) as f32;
+                    if share <= 0.0 {
+                        continue;
+                    }
+                    // Between the middles of four parts, or the parts would show.
+                    let between = |v: f64, count: usize| {
+                        let at =
+                            (0.5 * (v + 1.0) * count as f64 - 0.5).clamp(0.0, (count - 1) as f64);
+                        let first = (at as usize).min(count - 2);
+                        (first, (at - first as f64) as f32)
+                    };
+                    let ((a, over_a), (b, over_b)) = (between(ahead, back), between(aside, lanes));
+                    let first = a * lanes + b;
+                    let parts = [
+                        (first, (1.0 - over_a) * (1.0 - over_b)),
+                        (first + 1, (1.0 - over_a) * over_b),
+                        (first + lanes, over_a * (1.0 - over_b)),
+                        (first + lanes + 1, over_a * over_b),
+                    ];
+                    for (part, its) in parts {
+                        shares[part] += share * its;
+                    }
+                    let inside = (0..self.columns as i64).contains(&column)
+                        && (0..self.rows as i64).contains(&row);
+                    if inside {
+                        let index = row as usize * self.columns + column as usize;
+                        cells.push((index, parts, share));
                     }
                 }
-                *full += (1.0 - *full) * taken;
-                let middling = (1.0 - (away / radius).powi(2)).powi(2);
-                let hides = (1.0 - wet) * (1.0 - (-thick * middling * *full).exp());
-                *full -= *full * empties * (1.0 - wet);
-                let (most, color) = dragged.entry(index).or_insert((0.0, *held));
-                if hides as f32 > *most {
-                    (*most, *color) = (hides as f32, *held);
+            }
+            // Dry hairs keep what they pick up until they have soaked up enough.
+            let whole: f32 = shares.iter().sum();
+            if whole <= 0.0 {
+                continue;
+            }
+            if let Some(before) = before.take() {
+                // Spread by how firmly each part touches, or its corners would leave specks.
+                for (part, share) in held.iter_mut().zip(&shares) {
+                    part.add(&before, share / whole);
                 }
             }
+            let given: Vec<Loose> = held
+                .iter_mut()
+                .zip(&shares)
+                .map(|(held, &share)| {
+                    let mut given = Loose::default();
+                    if share <= 0.0 || held.thick <= 0.0 {
+                        return given;
+                    }
+                    let soaks = soaks(tool) * f64::from(share / whole);
+                    let carried = f64::from(held.thick);
+                    let gone = (let_go * carried / (carried + soaks)) as f32;
+                    given.add(held, gone / share / area as f32);
+                    let mut left = Loose::default();
+                    left.add(held, 1.0 - gone);
+                    *held = left;
+                    given
+                })
+                .collect();
+            for &(index, parts, share) in &cells {
+                let taken = 1.0 - (-strength as f32 * share).exp();
+                let loose = &mut self.loose[index];
+                let mut laid = Loose::default();
+                for (part, its) in parts {
+                    laid.add(&given[part], share * its);
+                }
+                if loose.thick <= 0.0 && laid.thick <= 0.0 {
+                    continue;
+                }
+                let (left, _) = worked
+                    .entry(index)
+                    .or_insert_with(|| (1.0, loose.film.over(1.0, self.under[index])));
+                *left *= 1.0 - taken;
+                for (part, its) in parts {
+                    held[part].add(loose, taken * area as f32 * its);
+                }
+                let mut now = Loose::default();
+                now.add(loose, 1.0 - taken);
+                now.add(&laid, 1.0);
+                *loose = now;
+            }
         }
-        dragged
-    }
-
-    /// Lays what a brush dragged. It is thin but wet.
-    fn lay(&mut self, dragged: BTreeMap<usize, (f32, [f32; 3])>) {
-        for (index, (hides, held)) in dragged {
-            blend(&mut self.colors[index], held.map(mixed), hides);
-            self.wet[index] = self.wet[index].max(hides);
+        for (index, (left, before)) in worked {
+            let now = self.loose[index].film.over(1.0, self.under[index]);
+            for ((color, before), now) in self.colors[index].iter_mut().zip(before).zip(now) {
+                // Paint laid over other paint, or beside it in the pixel, looks unlike the
+                // two mixed until the brush has mixed them.
+                *color = (now + (*color - before) * left).clamp(0.0, 1.0);
+            }
         }
+        let mut after = before.unwrap_or_default();
+        held.iter().for_each(|part| after.add(part, 1.0));
+        after
     }
 
     fn picture(&self) -> Picture {
@@ -405,19 +463,6 @@ pub fn steps(mark: &Mark, step: f64) -> Vec<(Point, Vec2, f64)> {
             (segment.eval(t), along, position)
         })
         .collect()
-}
-
-/// How strongly thick paint of a color absorbs light against how it scatters it,
-/// by Kubelka and Munk. This is what averages when paints are mixed, so yellow
-/// and blue make green.
-fn mixing(light: f32) -> f32 {
-    let light = light.clamp(1e-3, 1.0);
-    (1.0 - light) * (1.0 - light) / (2.0 * light)
-}
-
-/// The color with that much absorption.
-fn mixed(amount: f32) -> f32 {
-    1.0 + amount - (amount * amount + 2.0 * amount).sqrt()
 }
 
 fn linear(byte: u8) -> f32 {
@@ -467,14 +512,6 @@ fn held(mark: &Mark, tool: &Tool, position: f64, along: Vec2) -> Option<Outline>
     }
     let hold = Hold::at(mark.lean.as_ref(), mark.angle.as_ref(), position, along);
     Some(Outline::new(tool, mark.pressure.at(position), &hold))
-}
-
-/// How wide a brush sweeps at a position of a mark that goes some way there.
-fn width(mark: &Mark, tool: &Tool, position: f64, along: Vec2) -> f64 {
-    held(mark, tool, position, along).map_or_else(
-        || track_width(tool, mark.pressure.at(position)),
-        |outline| 2.0 * outline.across,
-    )
 }
 
 /// As far as a brush can reach from a mark, and a little more.

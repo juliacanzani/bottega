@@ -302,7 +302,7 @@ fn perform_mark(
             stirs: part_of(tool.stirs),
             full: full_load(tool),
             mingled: MINGLED * touch.distance / tool.carry_length,
-            soaks: SOAKED / tool.hair_width * 0.25 * PI * tool.width * tool.width,
+            soaks: soaks(tool),
             drags: route.length > 0.0,
             pushes: part_of(tool.pushes),
             rides: rides(tool, touch.pressure),
@@ -331,6 +331,11 @@ fn perform_mark(
         );
     }
     level(canvas, number, bounds, mark.start as f32);
+}
+
+/// Lifted paint that soaks into a whole tool before it lets go of it freely, in cubic meters.
+pub fn soaks(tool: &Tool) -> f64 {
+    SOAKED / tool.hair_width * 0.25 * PI * tool.width * tool.width
 }
 
 /// Paint that stays beneath the tip of a hair, in meters for each pascal that the paint
