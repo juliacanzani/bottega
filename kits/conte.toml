@@ -1,0 +1,10 @@
+# Square crayons for drawing. None of them runs out, and they do not blunt yet.
+
+pencils = [
+    "conte-black",
+    "conte-bistre",
+    "conte-sanguine-watteau",
+    "conte-sanguine",
+    "conte-gray",
+    "conte-white",
+]

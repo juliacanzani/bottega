@@ -38,6 +38,8 @@ pub struct Order {
     pub medium: String,
     /// Width and height in millimeters. None leaves them to the medium.
     pub size: Option<[f64; 2]>,
+    /// None leaves it to the medium.
+    pub surface: Option<String>,
     /// None turns constraints off.
     pub kit: Option<PathBuf>,
     pub program: Option<PathBuf>,
@@ -138,6 +140,9 @@ pub fn run(order: &Order) -> Result<()> {
     if let Some([width, height]) = order.size {
         let size = format!("{width}x{height}");
         studio.extend(["--size".into(), size.into()]);
+    }
+    if let Some(surface) = &order.surface {
+        studio.extend(["--surface".into(), surface.into()]);
     }
     match &order.kit {
         Some(file) => studio.extend(["--kit".into(), fs::canonicalize(file)?.into_os_string()]),

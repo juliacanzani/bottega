@@ -109,9 +109,13 @@ impl<'a> Performance<'a> {
             if mark.angle.is_some() {
                 return Err(PerformError::Edgeless(mark.tool.clone()));
             }
+            for name in pencil.lead.pigments.keys() {
+                find(&self.library.pigments, "pigment", name)?;
+            }
+            let look = pencil.lead.look(&self.library.pigments);
             self.marks += 1;
             let seed = mix(self.seed, i64::from(self.marks));
-            self.canvas.draw(mark, pencil, seed);
+            self.canvas.draw(mark, pencil, look, seed);
             return Ok(());
         }
         let tool = find(&self.library.tools, "tool", &mark.tool)?;

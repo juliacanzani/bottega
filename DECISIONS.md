@@ -133,6 +133,7 @@ Last updated 2027-01-02.
 | 123 | A leaning pencil shades with the side of its lead. How much of it touches follows from the cone it is sharpened to and the tilt, and as more of it touches more comes off, with a modestly lighter hand. | Julia; how much touches from Claude |
 | 124 | A loaded brush squeezes some of its paint out to the sides as it goes, which leaves raised edges. How much follows from the pressure, the thickness and the stiffness of the paint. | Julia agreed to the step; how it is worked out from Claude |
 | 125 | The preview of a soft brush moves real amounts of paint, as the engine does, instead of blurring colors. It replaces the fitted blur of 96. | Julia asked for the mismatch to be looked into; the method from Claude |
+| 130 | Conté comes after the graphite pencils, as square crayons whose recipes name pigments from the shared list, on a rough laid paper. A painter's paper or canvas can be chosen with `--surface`. | Julia; the crayons' shape, the paper's ribs and `--surface` from Claude |
 
 ## Open
 
@@ -151,7 +152,7 @@ build are numbered in PLAN.md and move here once answered.
 - A quick wipe of a brush that leaves a trace of the old color, beside full cleaning
 - A public gallery
 - Media and supports beyond oil, graphite and watercolor
-- Several drawing papers to choose from, each with its own tooth, thickness and color (Julia)
+- More drawing papers to choose from than the three there are, each with its own tooth, thickness and color (Julia)
 - A scratch canvas with its own clock, for trying real paint
 - A rag that lifts wet paint, and a palette whose mixes drift into one another
 - Picking up a run whose harness died

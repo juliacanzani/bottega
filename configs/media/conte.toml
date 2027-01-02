@@ -1,0 +1,7 @@
+# Dry, as graphite is. The sheet is about a quarter of a sheet of Michallet paper, as Seurat
+# cut it, and upright.
+default_surface = "laid-paper"
+sheet = [0.24, 0.315]
+cell = 1.0e-4
+refractive_index = 1.0
+roughness = 1.0

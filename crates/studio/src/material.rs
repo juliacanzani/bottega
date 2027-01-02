@@ -52,6 +52,7 @@ impl<'a> Material<'a> {
             .map(|name| (name, &self.library.pencils[name]))
             .collect();
         pencils.sort_by(|(_, a), (_, b)| b.hardness.total_cmp(&a.hardness));
+        let crayons = pencils.iter().all(|(_, pencil)| pencil.is_crayon());
         let pencils: Vec<String> = pencils
             .iter()
             .map(|(name, pencil)| {
@@ -60,16 +61,26 @@ impl<'a> Material<'a> {
                     [0.25, 1.0].map(|pressure| 100.0 * pencil.covers(pressure, &upright));
                 format!(
                     "{name} (a line {:.2} mm wide; one pass covers {light:.0}% of the paper at a \
-                     pressure of 0.25 and {full:.0}% at 1; the side of its lead is {:.0} mm long)",
+                     pressure of 0.25 and {full:.0}% at 1; {} is {:.0} mm long)",
                     pencil.point * 1e3,
+                    if pencil.is_crayon() {
+                        "its long edge"
+                    } else {
+                        "the side of its lead"
+                    },
                     pencil.side() * 1e3
                 )
             })
             .collect();
         format!(
-            "The sheet is {:.0} x {:.0} mm. Pencils, from hard to soft: {}.",
+            "The sheet is {:.0} x {:.0} mm. {}: {}.",
             self.header.width * 1e3,
             self.header.height * 1e3,
+            if crayons {
+                "Crayons"
+            } else {
+                "Pencils, from hard to soft"
+            },
             pencils.join(", ")
         )
     }
@@ -97,14 +108,14 @@ impl<'a> Material<'a> {
             "look" => (
                 format!(
                     "See the drawing as it stands, or a part of it up close. It can be blurred as \
-                     by squinting. Lights: {}. The sheen light is placed so that graphite \
-                     shines, as when you tilt a sheet.",
+                     by squinting. Lights: {}. The sheen light is placed so that graphite, \
+                     if there is any, shines, as when you tilt a sheet.",
                     self.lights().join(", ")
                 ),
                 &[][..],
             ),
             "probe" => (
-                "Measure a region: how much of the paper graphite covers, how dark it is and how \
+                "Measure a region: how much of the paper is covered, how dark it is and how \
                  deep the pencil has pressed it."
                     .to_owned(),
                 &[][..],
@@ -133,7 +144,7 @@ impl<'a> Material<'a> {
         let cells = f64::from(area.width) * f64::from(area.height);
         let [r, g, b] = to_bytes(light.map(|sum| (sum / cells) as f32));
         format!(
-            "Covered with graphite: {:.1}% on average, {:.0}% at the darkest point.\n\
+            "Covered: {:.1}% on average, {:.0}% at the darkest point.\n\
              Average color, before lighting: #{r:02x}{g:02x}{b:02x}.\n\
              Deepest groove: {:.0} micrometers.",
             covered / cells * 100.0,
@@ -302,7 +313,7 @@ impl Performer for Material<'_> {
         let header = &self.header;
         if self.draws() {
             return format!(
-                "A drawing studio with simulated {} pencils on a {:.0} x {:.0} mm sheet of {}. \
+                "A drawing studio with simulated {} on a {:.0} x {:.0} mm sheet of {}. \
                  Places are in millimeters from the top left corner. What is drawn stays: there \
                  is no undo. You have {turns} turns. Every call to a tool is one, except preview \
                  and note, which are free. You may finish at any time.",
