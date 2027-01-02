@@ -327,7 +327,10 @@ fn configs_refuse_typos_and_bad_values() {
     };
     assert!(problem("masstone = \"#112233\"\nscatering = [1, 1, 1]").contains("scatering"));
     assert!(problem("masstone = \"blue\"\nscattering = [1, 1, 1]").contains("not a color"));
-    assert!(problem("masstone = \"#112233\"\nscattering = [1, -1, 1]").contains("out of range"));
+    assert!(
+        problem("masstone = \"#112233\"\nscattering = [1, -1, 1]\nyield_stress = 1")
+            .contains("out of range")
+    );
 }
 
 /// Strokes side by side, which do not touch, with one brush that is never

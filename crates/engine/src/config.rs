@@ -92,6 +92,8 @@ pub struct Medium {
     pub open: f32,
     /// Share of that time after which no brush can lift it.
     pub set: f32,
+    /// How strongly the surface of the wet paint pulls itself flat, in newtons per meter.
+    pub surface_tension: f32,
 }
 
 impl Medium {
@@ -111,6 +113,9 @@ pub struct Pigment {
     /// How strongly a layer scatters red, green and blue light, per meter of
     /// thickness.
     pub scattering: Band,
+    /// Pull that the paint bears before it flows, as it comes from the tube, in
+    /// pascals. Stiff paint holds its brush marks, soft paint sinks level.
+    pub yield_stress: f32,
 }
 
 impl Pigment {
@@ -255,6 +260,7 @@ impl Library {
                 let medium: Medium = read(&name, toml)?;
                 check(&name, "refractive_index", medium.refractive_index >= 1.0)?;
                 check(&name, "roughness", within_one(f64::from(medium.roughness)))?;
+                check(&name, "surface_tension", medium.surface_tension >= 0.0)?;
                 self.media.insert(name, medium);
             }
             Kind::Pigment => {
@@ -264,6 +270,7 @@ impl Library {
                     "scattering",
                     pigment.scattering.iter().all(|s| *s > 0.0),
                 )?;
+                check(&name, "yield_stress", pigment.yield_stress > 0.0)?;
                 self.pigments.insert(name, pigment);
             }
             Kind::Surface => {

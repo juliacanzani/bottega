@@ -7,3 +7,5 @@
 # artistpigments.org, paint samples courtesy of Michael Harding.
 masstone = "#a7782b"
 scattering = [4.80e4, 1.19e5, 5.09e4]
+# In pascals, guessed.
+yield_stress = 300.0
