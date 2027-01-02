@@ -415,6 +415,23 @@ impl Canvas {
             .collect()
     }
 
+    /// How much of each cell mirrors light as graphite and how much as the medium, for the
+    /// renderer. A single entry if all of it mirrors as the medium does.
+    pub(crate) fn finish(&self) -> Vec<[f32; 2]> {
+        if self.graphite.is_none() && !self.surface.matte {
+            return vec![[0.0, 1.0]];
+        }
+        (0..self.columns * self.rows)
+            .into_par_iter()
+            .map(|index| {
+                let buried = (0..FILMS).any(|film| self.film(index, film).iter().any(|&t| t > 0.0));
+                let graphite = if buried { 0.0 } else { self.covered(index) };
+                let bare = self.surface.matte && self.thickness(index) <= 0.0;
+                [graphite, if bare { 0.0 } else { 1.0 - graphite }]
+            })
+            .collect()
+    }
+
     /// Volume of all paint on the canvas, in cubic meters.
     pub fn paint_volume(&self) -> f64 {
         let thickness: f64 = (0..self.columns * self.rows)

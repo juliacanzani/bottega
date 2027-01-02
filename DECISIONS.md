@@ -146,6 +146,7 @@ build are numbered in PLAN.md and move here once answered.
 - A quick wipe of a brush that leaves a trace of the old color, beside full cleaning
 - A public gallery
 - Media and supports beyond oil, graphite and watercolor
+- Several drawing papers to choose from, each with its own tooth, thickness and color (Julia)
 - A scratch canvas with its own clock, for trying real paint
 - A rag that lifts wet paint, and a palette whose mixes drift into one another
 - Picking up a run whose harness died

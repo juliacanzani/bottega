@@ -974,7 +974,7 @@ named:
 | Step | Build |
 |---|---|
 | 1. Pencil on paper | **Built, see below.** A sheet with tooth, pencils of a few grades. Each stroke lays graphite and presses the paper down, both by pressure (D112). Coverage is checked against the measurements by grade and force. |
-| 2. Sheen | See below. Early, because graphite without it reads as gray paint (D110). |
+| 2. Sheen | **Built, see below.** Early, because graphite without it reads as gray paint (D110). |
 | 3. Layers | Tooth fills and flattens, so each pass adds less, and soft over hard skates. |
 | 4. Tip | Held upright or on its side, and blunting as it wears. |
 | 5. Moving it | Stump and finger smudge; a kneaded eraser lifts. Erasing makes it the first medium where something can be undone. |
@@ -1004,19 +1004,28 @@ preview, `fill` and looks as for oil, and nothing of paint: no tubes, mixes, cle
 pencils or brushes, not both yet, because a file's marks either all have brush numbers or none do. `--size`
 sets the sheet of any medium.
 
-**Sheen.** Graphite is made of flat flakes that mirror light, where paper scatters it. Our guess is that
-the more of the paper is covered, and the flatter the graphite is pressed, the stronger the sheen. It
-should then be strongest in heavy, soft, burnished darks and nearly absent in a light hard line. That
-fits what was found: shine sets in once the layer has no gaps, after about ten passes. Strokes of 8B
-measured 16 to 23 gloss units at 60 degrees, and matte leads 7 to 8. Its optical constants are known too. The
-renderer already mirrors light, but with one roughness for the whole picture, so each cell needs its
-own. The tooth under the graphite tilts the flakes, which should give the glitter.
+**Sheen, as built.** Graphite is made of flat flakes that mirror light, where paper scatters it. Each cell
+now says how much of it mirrors as graphite and how much as the medium, and bare paper mirrors nothing.
 
-The catch is that sheen depends on where you stand. We look from straight above under a light set off
-to the side, so most of it is mirrored away from us. So a drawing also gets a second view, with the
-light placed to catch the sheen (D111). Julia will photograph a real pencil patch with the lamp in a
-few places, later, and that is the thing to match, since nobody gives the angle at which a mark turns
-from dark to bright.
+- A flake mirrors 32% of the light that meets it head on, from graphite's measured optical constants.
+- How far the flakes tilt is fitted to 8B strokes: they measured 16 to 23 gloss units at 60 degrees, and
+  gave back only 4.8% of the light from 45 degrees. A solid patch of our 6B comes to about 20 units, and
+  the tooth under it is counted in that. To meet both numbers the shine has to fall off fast away from
+  the mirror angle, so it has a shape of its own and not that of oil's gloss.
+- Shine was found to set in once a layer has no gaps. So it goes with the square of the share covered, and
+  flakes tilt more where there is little. Both are by eye. Light lines hardly shine.
+- We look from straight above under a light set off to the side, which mirrors nearly all of it away from
+  us. So a drawing gets a second view (D111), the `sheen` light: a lamp near the sheet, which dense
+  graphite mirrors in one pool of light with darks around it. Photographs that Julia found of pencil
+  drawings look so, and are taken dark enough that the shine is brighter than the paper; the view is too.
+  Where the lamp stands and how dark the picture is taken are by eye. A run writes it to `sheen.png`
+  beside `painting.png`, and painters can look under it. Oil painters are not offered it.
+- Not in it: graphite also mirrors the room around it, which a drawing shows as a faint veil. And all grades
+  shine alike once they cover as much. They should not: shine goes with the recipe of the lead. Brands
+  of 8B and 9B differ plainly in how black and how shiny they are, and matte leads measured 7 to 8 units.
+
+Julia will photograph a real pencil patch with the lamp in a few places, later, and that is the thing to
+match, since nobody gives the angle at which a mark turns from dark to bright.
 
 **Embossing.** A firm pencil stroke presses a groove into the paper, with its graphite in it. How deep
 depends on pressure, so this is part of every stroke and not a technique of its own. A light stroke
