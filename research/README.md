@@ -24,6 +24,7 @@ filmed marks with Bottega renders and recommends changes to the simulator.
 | [yield-stress-and-leveling.md](yield-stress-and-leveling.md) | Six papers read from supplied copies: measured rheology of white oil paints, leveling with and without a yield stress, a review of yield-stress fluids, a real-time thin-film paint model, clay in pencil cores | 3,900 |
 | [leveling-recovery-colors-and-methods.md](leveling-recovery-colors-and-methods.md) | Three gaps in the leveling note: how paint regains stiffness after shear, measured yield stress for colors other than white and for different loadings, and methods that level a yield-stress film on a height map (including claude-paint's) | 6,500 |
 | [furrows-and-side-ridges.md](furrows-and-side-ridges.md) | What a tool leaves in wet, stiff paint: bristle furrows and whether they close behind the hair, ribbing, wet hairs clumping, paste pushed ahead of a blade and out at its ends, pressing and lifting a plate, and the rules paint programs use | 6,000 |
+| [graphite-saturation-sheen-and-grooves.md](graphite-saturation-sheen-and-grooves.md) | Gaps in the graphite notes: how much graphite paper takes and what repeated passes add, gloss and optical constants, how graphite drawings are lit, erasing, the groove a firm stroke presses into paper, tip wear and lead strength, hand forces, two patents with deposit models | 6,800 |
 | [flow-fields.md](flow-fields.md) | Strokes that follow a direction field: an essay on flow fields in generative art and a notebook that reproduces it | 900 |
 | [color-mixing.md](color-mixing.md) | Studio advice on mixing oil colors, and which of it holds in this engine, measured; how the pigments were fitted | 900 |
 | [color-and-palettes.md](color-and-palettes.md) | Limited palettes, pigment properties in mixing, mixing practice, harmony and value structure, rule-based palette generation, color wheel models | 9,100 |
@@ -56,6 +57,11 @@ read, and a list of what was not found or not accessible.
   pass, from open copies found online. Most of its measurements are for clay
   and gels, not paint, and each source is marked with its material. A sample
   was re-checked against the saved texts afterward; the file lists which.
+- `graphite-saturation-sheen-and-grooves.md` was compiled separately on
+  2027-01-02, by one delegated pass, from open copies found online. No source
+  found measures the groove a graphite pencil leaves; its groove figures are
+  for ballpoint and other pens and are marked so. A sample was re-checked
+  against the saved texts afterward; the file lists which.
 - `leveling-recovery-colors-and-methods.md` was compiled separately, by one
   delegated pass, from open copies found online. Many of its numbers were read
   by eye from figures and are marked so. A sample of its figures was
@@ -192,7 +198,11 @@ Particles in porous surfaces
 Dry particles on rough surfaces
 - How much dry media a paper's tooth holds before it accepts no more.
 - Deposit against load for charcoal, pastel and chalk.
-- Charcoal particle size; measured graphite gloss.
+- Charcoal particle size.
+- Graphite: 60° gloss, film thickness against passes and eraser removal
+  rates are now in `graphite-saturation-sheen-and-grooves.md`. Still not
+  found: mass per area, the darkest value each grade reaches, reflectance by
+  angle, groove depth from a pencil by force and grade, and groove recovery.
 - Fractions moved by blending and lifting; effect of humidity.
 - Only four short sources were read in full. The search tool refused four
   queries (roughness capture, particle simulation, touch transfer, humidity
