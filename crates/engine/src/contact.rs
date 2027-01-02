@@ -58,8 +58,8 @@ const PEAKS: (f64, f64) = (0.0009, 0.9);
 /// How much more of what a dab squeezes out goes one way than another. By eye.
 const LOPSIDED: f64 = 0.95;
 /// Width of the rim around a dab, in meters: outside the hairs and under them, where it
-/// takes up no more than half the way to the middle. By eye.
-const SWELLS: (f64, f64) = (0.0003, 0.002);
+/// takes up no more than a quarter of the way to the middle. By eye, Julia's.
+const SWELLS: (f64, f64) = (0.0002, 0.0009);
 
 /// Width of a part of the tool whose hairs stray together, against its whole
 /// width. By eye.
@@ -307,7 +307,7 @@ pub fn press(
                 let high = if out > 0.0 {
                     1.0 - out / SWELLS.0
                 } else {
-                    (1.0 + out / SWELLS.1.min(0.5 * half_length))
+                    (1.0 + out / SWELLS.1.min(0.25 * half_length))
                         .max(0.0)
                         .powi(2)
                 };
