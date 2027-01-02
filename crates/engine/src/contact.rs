@@ -118,8 +118,16 @@ pub fn radius(tool: &Tool, pressure: f64) -> f64 {
 }
 
 /// Width of the contact as a fraction of its full width.
+///
+/// On real brushes the stained area grows in step with how deep they are
+/// pressed (`research/brush.md`, 8.7). A round contact stays round, so its width
+/// grows with the square root. A flat one hardly narrows.
 pub fn spread(tool: &Tool, pressure: f64) -> f64 {
-    tool.light_touch + (1.0 - tool.light_touch) * pressure
+    let grown = match tool.shape {
+        Shape::Round => pressure.sqrt(),
+        Shape::Flat => pressure,
+    };
+    tool.light_touch + (1.0 - tool.light_touch) * grown
 }
 
 /// How fully the tool touches at a distance from its middle, where 1 is its edge.

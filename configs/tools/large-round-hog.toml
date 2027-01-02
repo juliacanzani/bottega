@@ -1,7 +1,7 @@
 # A large round hog-bristle brush, three times as wide as round-hog, for broad
 # areas. Everything but the width is set by eye.
 width = 0.036
-light_touch = 0.3
+light_touch = 0.03
 edge = 0.15
 bundles = 32
 reach = 0.25

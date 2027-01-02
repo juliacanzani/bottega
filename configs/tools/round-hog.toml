@@ -1,7 +1,7 @@
 # A round hog-bristle brush. No measurements of bristle brushes were found, so
 # everything but the width is set by eye.
 width = 0.012
-light_touch = 0.3
+light_touch = 0.03
 edge = 0.15
 bundles = 32
 reach = 0.35

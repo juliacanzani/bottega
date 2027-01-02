@@ -2,7 +2,7 @@
 # contact fades out from the middle, and it stirs the wet paint beneath.
 # Everything is set by eye, on bands of color.
 width = 0.018
-light_touch = 0.5
+light_touch = 0.2
 edge = 1.0
 bundles = 32
 reach = 0.0

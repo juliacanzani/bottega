@@ -102,6 +102,7 @@ Last updated 2027-01-01.
 | 92 | The first generated strokes are circles along a line, for blending: the painter gives the line and the studio draws the circles. They still come after the bundles of hairs. Adds to decisions 80 and 86. | Julia agreed |
 | 93 | A wide soft brush, 40 mm, joins the kit, one of them, after a painter could not blend a sky with the 18 mm one. Adds to decision 89. | Julia agreed |
 | 94 | A dab has no lines across it. They come from travel, as the hairs begin to drag. | Julia |
+| 95 | A round brush's width follows the square root of pressure, as measured on real brushes, so that strokes can end in thin tails. Painters get this before their next run, so that they learn the new brushes once. | Julia agreed |
 
 ## Open
 

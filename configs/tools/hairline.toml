@@ -2,7 +2,7 @@
 # other thin lines. Everything is set by eye. Its lightest line is two cells
 # wide on the standard canvas, about the thinnest that can be drawn there.
 width = 0.0015
-light_touch = 0.2
+light_touch = 0.15
 edge = 0.15
 bundles = 3
 reach = 0.0
