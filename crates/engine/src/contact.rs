@@ -54,6 +54,10 @@ const STRAY: f64 = 0.05;
 /// Most bundles of hairs that a tool can have.
 pub const LANES: usize = 32;
 
+/// Parts of the contact from front to back whose hairs carry paint of their own, so
+/// that it is only ever laid farther on than where it was lifted.
+pub const SECTIONS: usize = 8;
+
 /// The tool at one point of its path.
 pub struct Pose {
     /// Where it touches, in meters.
@@ -75,6 +79,10 @@ pub struct Cell {
     /// Its share of the paint where the hairs touch fully.
     pub share: f64,
     pub bundle: usize,
+    /// Which of the contact's parts it is in, from the back.
+    pub section: usize,
+    /// How far forward it lies, from -1 at the back of the contact to 1 at the front.
+    pub forward: f64,
     /// The bundle beside that one, and the share of the paint that is its.
     pub beside: (usize, f64),
     /// Place along the stroke and across it, in meters.
@@ -268,12 +276,25 @@ pub fn press(
             } else {
                 1.0
             };
+            // From -1 at the back to 1 at the front. Near the sides of a round tool
+            // the parts would be shorter than the way between presses, and the
+            // paint laid in beads.
+            let place = match tool.shape {
+                Shape::Round => {
+                    let half = (radius * radius - aside * aside).max(0.0).sqrt();
+                    ahead / half.max(0.5 * radius)
+                }
+                Shape::Flat => ahead / half_length,
+            };
+            let section = (0.5 * (place + 1.0) * SECTIONS as f64).max(0.0) as usize;
             if touch > 0.0 {
                 footprint.cells.push(Cell {
                     column: x,
                     row: y,
                     share,
                     bundle,
+                    section: section.min(SECTIONS - 1),
+                    forward: place.clamp(-1.0, 1.0),
                     beside: (next, mingled),
                     place: (pose.traveled + ahead, aside / spread),
                     touch,

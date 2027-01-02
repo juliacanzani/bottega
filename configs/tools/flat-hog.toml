@@ -15,4 +15,6 @@ release_length = 0.15
 hiding_thickness = 6.0e-5
 lift = 2.0e-5
 carry_length = 0.006
+hair_width = 2.0e-4     # research/brush.md, 8.10, unconfirmed
+pushes = 2.0
 remnant = 0.02          # no measurement was found

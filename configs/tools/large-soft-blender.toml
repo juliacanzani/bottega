@@ -14,4 +14,6 @@ hiding_thickness = 6.0e-5
 lift = 0.0              # it stirs instead
 carry_length = 0.0065
 stirs = 1.2
+hair_width = 5.0e-5     # about sable; research/brush.md, 8.10, unconfirmed
+pushes = 0.7
 remnant = 0.02          # as for the hog brushes

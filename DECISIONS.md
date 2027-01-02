@@ -109,6 +109,8 @@ Last updated 2027-01-01.
 | 99 | A small soft brush, 5 mm, joins the kit, one of them, after a painter could not blend inside a cup with the 18 mm one. Adds to decision 89. | Julia agreed |
 | 100 | The preview shows the draft over the canvas as it really is, in flat color without light or relief, and no longer over a drawing of earlier strokes. Painters planned over shapes that had long blended away. Looking under light still costs a turn. Adds to decision 56. | Julia agreed |
 | 101 | There is no tool to flatten wet ridges. Wet paint levels by itself until it is stiff enough to hold, and a brush that passes over a ridge deforms it. Both belong to the flow step, which now comes before `fill`. Changes decision 80's order. | Julia |
+| 102 | A brush pushes wet paint. What stands higher than the plane the hairs press on gathers under the front of the brush and goes along with it; a dab squeezes it out to its rim. A clean brush works the wet paint from the top, lays what it drags over what is there, and only blends it in when it passes again. Paint is never laid behind where it was lifted. Every brush keeps some of what it lifts, a dry one most, and more the finer its hairs. | Julia; amounts by eye |
+| 103 | Changes to the physics are judged by whether real paint would do the same, not by whether earlier paintings still look as they did. | Julia |
 
 ## Open
 

@@ -14,4 +14,6 @@ release_length = 0.25   # the long hair holds paint for long lines
 hiding_thickness = 6.0e-5
 lift = 2.0e-5
 carry_length = 0.00075
+hair_width = 5.0e-5     # about sable; research/brush.md, 8.10, unconfirmed
+pushes = 0.7
 remnant = 0.02          # no measurement was found
