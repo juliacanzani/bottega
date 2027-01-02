@@ -601,7 +601,8 @@ and the file holds them like any others, so the engine does not change.
 - **How:** lines are traced through the area side by side, then cut into strokes that are
   painted in no order. This spaces them more evenly than the scattered starts of `bottega flow`.
 - **Paint stays inside the area,** since the middle of the brush keeps half its width from the outline.
-  Edges come out a little ragged, and corners round.
+  Where strokes run nearly along an edge, the nearest ones follow it, as when cutting in. Hatching just
+  stops there. Edges still come out a little ragged, and corners round.
 - **The same group gives the same strokes,** so a preview holds. Changing anything in it changes them.
 - **Limit:** 400 strokes for each fill. A sheet of about 230 strokes took 9 s to paint; large brushes and oily paint take longer.
 
@@ -613,6 +614,20 @@ edge took about eight points for every 9 mm.
 To judge it: the same prompt by the same model with and without `fill`, side by side
 for Julia, with the critic's list, the tokens with cache included, and the number of steps. A small language is worth building only if
 painters want passages that this cannot make.
+
+Judged once, one run each, so these say little about `fill` itself (lemon and blue cup, Opus 5.6, 40 turns):
+
+| | With `fill` | Without |
+|---|---|---|
+| Tokens, with cache | 2.08 million | 1.24 million |
+| Tokens written | 45,786 | 36,433 |
+| Steps | 32 | 22 |
+| List price | $2.21 | $1.68 |
+| Critic's list, craft and tool | 9 and 2 | 9 and 1 |
+
+The painter tried `fill` first for the sky, hills, sill and wall, saw bare wedges along their edges in the
+preview, and did those by hand. It kept `fill` for small shapes. The wedges are since fixed, so the trial
+needs repeating before it counts.
 
 **What a painting costs.** In the kit trial, strokes by hand took:
 

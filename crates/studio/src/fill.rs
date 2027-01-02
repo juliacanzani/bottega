@@ -30,6 +30,12 @@ const SPACING_VARIES: f64 = 0.15;
 const LENGTH_VARIES: f64 = 0.25;
 /// How far strokes sway to the side, as a share of the spacing. By eye.
 const SWAYS: f64 = 0.12;
+/// Where strokes and the edge run closer than this to the same way, the strokes
+/// nearest the edge follow it, in degrees. By eye.
+const FOLLOWS: f64 = 35.0;
+/// How far inside the edge its lines begin, in millimeters, so that rounding does not
+/// put them outside.
+const EDGE: f64 = 0.01;
 /// Distance between the points of a stroke, at most, in millimeters.
 const POINTS: f64 = 12.0;
 
@@ -109,17 +115,39 @@ struct Area {
 }
 
 impl Area {
+    fn sides(&self) -> impl Iterator<Item = (Point, Point)> {
+        let next = self.corners.iter().cycle().skip(1);
+        self.corners.iter().copied().zip(next.copied())
+    }
+
+    /// The place on a side that is nearest to another place.
+    fn nearest((a, b): (Point, Point), place: Point) -> Point {
+        let side = b - a;
+        if side.hypot2() == 0.0 {
+            return a;
+        }
+        a + side * ((place - a).dot(side) / side.hypot2()).clamp(0.0, 1.0)
+    }
+
+    /// The edge nearest to a place: which way it runs, and how far it is from where the
+    /// middle of the brush may go.
+    fn edge(&self, place: Point) -> (Vec2, f64) {
+        let inward = self.sides().map(|side| place - Self::nearest(side, place));
+        let inward = inward.min_by(|a, b| a.hypot2().total_cmp(&b.hypot2()));
+        let inward = inward.unwrap_or_default();
+        (inward.normalize().turn_90(), inward.hypot() - self.inset)
+    }
+
+    /// `way`, turned to run along `edge` if the two are nearly the same.
+    fn along(way: Vec2, edge: Vec2) -> Option<Vec2> {
+        let along = edge * edge.dot(way).signum();
+        (along.dot(way) > FOLLOWS.to_radians().cos()).then_some(along)
+    }
+
     fn holds(&self, place: Point) -> bool {
         let mut inside = false;
-        for (index, &a) in self.corners.iter().enumerate() {
-            let b = self.corners[(index + 1) % self.corners.len()];
-            let side = b - a;
-            let along = if side.hypot2() > 0.0 {
-                ((place - a).dot(side) / side.hypot2()).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            if (a + side * along).distance(place) < self.inset {
+        for (a, b) in self.sides() {
+            if Self::nearest((a, b), place).distance(place) < self.inset {
                 return false;
             }
             if (a.y > place.y) != (b.y > place.y)
@@ -252,6 +280,23 @@ impl Fill {
         Ok(strokes)
     }
 
+    /// The way strokes go at a place. Hatching ends at the edge, but paint that covers
+    /// follows it, or wedges along it would stay bare.
+    fn way(&self, place: Point, area: &Area) -> Vec2 {
+        let way = self.directions.at(place);
+        let (edge, far) = area.edge(place);
+        if self.open(area.inset) || far >= self.spacing {
+            return way;
+        }
+        let near = 1.0 - (far / self.spacing).max(0.0);
+        Area::along(way, edge).map_or(way, |along| (way.lerp(along, near)).normalize())
+    }
+
+    /// Whether strokes of a brush that reaches this far leave gaps between them.
+    fn open(&self, reach: f64) -> bool {
+        self.spacing > 2.0 * reach
+    }
+
     /// How far apart the places on a line are.
     fn step(&self) -> f64 {
         (self.spacing / 3.0).clamp(0.3, 2.0)
@@ -281,7 +326,7 @@ impl Fill {
                 for side in [1.0, -1.0] {
                     for &place in &line {
                         let vary = random.between((1.0, 1.0 + SPACING_VARIES));
-                        let across = self.directions.at(place).turn_90() * side;
+                        let across = self.way(place, area).turn_90() * side;
                         let beside = place + across * self.spacing * vary;
                         if area.holds(beside) && taken.clear(beside, 0.99) {
                             let next = self.trace(beside, area, &taken);
@@ -295,7 +340,8 @@ impl Fill {
         lines
     }
 
-    /// Places all over the area where a line may begin, the middle one first.
+    /// Places all over the area where a line may begin: along the edges that strokes
+    /// follow, then the middle, then the rest.
     fn starts(&self, area: &Area) -> Vec<Point> {
         let of = |pick: fn(f64, f64) -> f64, from: f64| {
             let all = area.corners.iter();
@@ -320,7 +366,23 @@ impl Fill {
         if let Some(nearest) = nearest {
             starts.swap(0, nearest);
         }
-        starts
+        if self.open(area.inset) {
+            return starts;
+        }
+        let edges = area.sides().flat_map(|(a, b)| {
+            let side = b - a;
+            let count = (side.hypot() / apart) as usize + 1;
+            let inward = side.turn_90() / side.hypot().max(1e-9) * (area.inset + EDGE);
+            (0..count).flat_map(move |index| {
+                let on = a + side * ((index as f64 + 0.5) / count as f64);
+                [on + inward, on - inward]
+            })
+        });
+        let follows = |&place: &Point| {
+            let way = self.directions.at(place);
+            area.holds(place) && Area::along(way, area.edge(place).0).is_some()
+        };
+        edges.filter(follows).chain(starts).collect()
     }
 
     /// Follows the directions both ways from a place until the area ends or
@@ -333,8 +395,8 @@ impl Fill {
             // Long enough for any line, and a spiral still ends.
             while line.len() < 4000 {
                 // By the direction halfway, which keeps curves true.
-                let half = at + self.directions.at(at) * 0.5 * step * way;
-                let next = at + self.directions.at(half) * step * way;
+                let half = at + self.way(at, area) * 0.5 * step * way;
+                let next = at + self.way(half, area) * step * way;
                 let round = (3.0 * self.spacing / step) as usize;
                 let own = &line[..line.len().saturating_sub(round)];
                 let returns = own
@@ -373,7 +435,7 @@ impl Fill {
         if ends.len() == 1 {
             return vec![line.to_vec()];
         }
-        let open = self.spacing > 2.0 * reach;
+        let open = self.open(reach);
         let short = if open { 1.3 * reach / self.step() } else { 0.0 } as usize;
         let pieces = ends.windows(2).filter_map(|ends| {
             let from = ends[0] + if ends[0] > 0 { short } else { 0 };
@@ -403,7 +465,7 @@ impl Fill {
             let before = at.floor() as usize;
             let after = (before + 1).min(piece.len() - 1);
             let place = piece[before].lerp(piece[after], at.fract());
-            let across = self.directions.at(place).turn_90();
+            let across = self.way(place, area).turn_90();
             let sway = if part < 0.5 {
                 sways[0] + (sways[1] - sways[0]) * 2.0 * part
             } else {
@@ -502,6 +564,47 @@ mod tests {
                 f64::from(reached) > 0.95 * f64::from(all),
                 "{reached} of {all}"
             );
+        }
+    }
+
+    /// How much of the area a brush that reaches this far gets to, but for its rim.
+    fn covered(fill: &Fill, reach: f64) -> f64 {
+        let strokes = fill.strokes(|_| reach, CANVAS, "a group", 1).unwrap();
+        let area = Area {
+            corners: fill.area.iter().map(|&[x, y]| Point::new(x, y)).collect(),
+            // The brush is round, so it does not get into corners.
+            inset: 3.0,
+        };
+        let (mut reached, mut all) = (0, 0);
+        for (x, y) in (-10..110).flat_map(|x| (-10..85).map(move |y| (x, y))) {
+            let place = Point::new(4.0 * f64::from(x), 4.0 * f64::from(y));
+            if !area.holds(place) {
+                continue;
+            }
+            all += 1;
+            let near = strokes.iter().any(|stroke| {
+                stroke.points.windows(2).any(|ends| {
+                    let [a, b] = [ends[0], ends[1]].map(|[x, y]| Point::new(x, y));
+                    (0..=20).any(|i| a.lerp(b, f64::from(i) / 20.0).distance(place) < reach)
+                })
+            });
+            reached += i32::from(near);
+        }
+        f64::from(reached) / f64::from(all)
+    }
+
+    #[test]
+    fn long_strokes_of_a_wide_brush_leave_no_gaps_at_the_ends() {
+        for angle in [-10.0, -5.0, 0.0, 4.0, 15.0] {
+            let fill = Fill {
+                area: vec![[-10.0, 62.0], [350.0, 62.0], [350.0, 135.0], [-10.0, 135.0]],
+                directions: Directions::Even(angle),
+                spacing: 16.0,
+                length: 130.0,
+                pressure: Touch::Even(0.9),
+            };
+            let covered = covered(&fill, 17.0);
+            assert!(covered > 0.92, "{angle}: {covered}");
         }
     }
 
