@@ -8,6 +8,9 @@ vortex. A loaded brush sends particles into the current. A clean, empty brush
 steers existing streams without adding light. A brush with a number remembers
 its charge until you use it up or clean it. If offered tubes, choose them first.
 
+A fill lays down a group of neighboring currents. The area bounds their
+paths. Particles can still travel past its edges.
+
 Each pigment emits a different color. A mix sets how many particles of each
 color to release. Linseed oil dilutes the light. The colors add, so
 intersections can turn nearly white.

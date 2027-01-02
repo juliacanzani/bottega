@@ -11,6 +11,7 @@ use kurbo::{CubicBez, ParamCurve, ParamCurveArclen, Point, Rect, Shape as _, Vec
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, de::Error};
 
+use crate::fill::Fill;
 use crate::kit::Kit;
 use crate::mixes::{Mixes, Recipe};
 
@@ -131,7 +132,12 @@ pub struct Group {
     /// dry. Strokes cover if you leave it out, and always blend without paint.
     #[serde(default)]
     pub blend: Option<bool>,
+    /// The strokes, in order. Give these or a fill, and not both.
+    #[serde(default)]
     pub strokes: Vec<Stroke>,
+    /// In place of strokes: an area for the studio to fill with them.
+    #[serde(default)]
+    pub fill: Option<Fill>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -202,8 +208,11 @@ impl Passage {
             empty += without_empty(recipe);
         }
         let mut pressed = 0;
-        let strokes = self.passage.iter_mut().flat_map(|group| &mut group.strokes);
-        for pressure in strokes.flat_map(|stroke| stroke.pressure.values_mut()) {
+        let touches = self.passage.iter_mut().flat_map(|group| {
+            let strokes = group.strokes.iter_mut().map(|stroke| &mut stroke.pressure);
+            strokes.chain(group.fill.iter_mut().map(|fill| &mut fill.pressure))
+        });
+        for pressure in touches.flat_map(Touch::values_mut) {
             if *pressure > 1.0 && *pressure <= 1.0 + SLIP {
                 *pressure = 1.0;
                 pressed += 1;
@@ -217,6 +226,47 @@ impl Passage {
             said.push_str("\nPressure just above 1 was taken as 1, the most there is.");
         }
         said
+    }
+
+    /// The passage with every fill turned into strokes, or what is wrong with the
+    /// first one that cannot be.
+    pub fn filled(
+        &self,
+        header: &Header,
+        library: &Library,
+        kit: Option<&Kit>,
+    ) -> Result<Self, String> {
+        let mut passage = self.clone();
+        for (index, group) in passage.passage.iter_mut().enumerate() {
+            let name = format!("{group:?}");
+            let Some(fill) = group.fill.take() else {
+                if group.strokes.is_empty() {
+                    return Err(format!("passage[{index}]: give it strokes or a fill"));
+                }
+                continue;
+            };
+            if !group.strokes.is_empty() {
+                return Err(format!(
+                    "passage[{index}]: give it strokes or a fill, not both; put them in two groups"
+                ));
+            }
+            let kind = kit.map_or(Ok(group.tool.clone()), |kit| {
+                kit.brush(&group.tool).map(|(kind, _)| kind)
+            });
+            let kind = kind.map_err(|problem| format!("passage[{index}].tool: {problem}"))?;
+            let tool = library.tools.get(&kind).ok_or_else(|| {
+                format!(
+                    "passage[{index}].tool: there is no tool named {}",
+                    group.tool
+                )
+            })?;
+            let reach = |pressure| 0.5e3 * track_width(tool, pressure);
+            let canvas = [header.width, header.height].map(|side| side * 1e3);
+            group.strokes = fill
+                .strokes(reach, canvas, &name, header.seed)
+                .map_err(|problem| format!("passage[{index}].fill{problem}"))?;
+        }
+        Ok(passage)
     }
 
     /// The marks of the passage, all starting at `start`, or what is wrong

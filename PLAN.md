@@ -583,21 +583,27 @@ have only the studio and write every stroke by hand.
 | Generated passages: fill this area with strokes along these directions | An area and a few settings in place of a list of strokes, built from what `bottega flow` does | The method's hand shows in every picture, and looks digital |
 | A small language inside `paint`, with loops, arithmetic and seeded chance | A sandboxed interpreter with limits on time and strokes, its manual in the instructions, and errors a painter can act on | Patterns that are too regular; weaker models may write it badly |
 
-Generated passages are tried first (D80), after the force step. `bottega flow`
-already scatters strokes evenly and lets them follow a field of directions. In a
-passage, a group would give a `fill` where it now gives `strokes`:
+Generated passages are tried first (D80), and built (D108), in
+`crates/studio/src/fill.rs`. In a passage, a group gives a `fill` in place of `strokes`:
 
 ```json
 { "tool": "round-hog 2", "pigments": { "sky": 1 }, "load": 120,
   "fill": { "area": [[0, 0], [400, 0], [400, 140], [0, 160]],
             "directions": [{ "at": [0, 80], "angle": 10 }, { "at": [400, 80], "angle": -20 }],
-            "spacing": 8, "length": 60 } }
+            "spacing": 8, "length": 60, "pressure": [0.9, 0.4] } }
 ```
 
 One direction gives hatching, and a second group at another angle crosses it. Several
 give a field that turns between them. Spacing, length and angle vary a little from
 stroke to stroke, by the seed. The preview shows the strokes before they are painted,
 and the file holds them like any others, so the engine does not change.
+
+- **How:** lines are traced through the area side by side, then cut into strokes that are
+  painted in no order. This spaces them more evenly than the scattered starts of `bottega flow`.
+- **Paint stays inside the area,** since the middle of the brush keeps half its width from the outline.
+  Edges come out a little ragged, and corners round.
+- **The same group gives the same strokes,** so a preview holds. Changing anything in it changes them.
+- **Limit:** 400 strokes for each fill. A sheet of about 230 strokes took 9 s to paint; large brushes and oily paint take longer.
 
 Before `fill` came a smaller one, built (D92): circles along a line, for blending. A
 stroke takes `circles`, how wide they are in millimeters, and its points are then the
@@ -847,8 +853,10 @@ As built in `crates/engine/src/level.rs`. Sources are in
   a few mN/m, and the rule that mixtures lie between their pigments by ratio. One measurement
   disagrees with that rule: a little cobalt blue halved what zinc white bears.
 - **Known limits:** grooves only three or four cells apart level somewhat less than they should,
-  since the grid blunts them. Very soft paint takes longer to work out: a stroke with ten
-  parts of oil takes about four times as long as one from the tube.
+  since the grid blunts them. Very soft paint takes longer to work out, since
+  broad marks sink slowly. Patches at rest are skipped, and paint that bears next to nothing takes
+  uneven steps, small ones and then large. A long stroke thinned with oil still takes about four
+  times as long as one from the tube.
 
 #### How paint is thinned
 

@@ -387,17 +387,24 @@ fn plasma_previews_and_looks_match_the_saved_score() {
     assert!(empty.contains("b:medium=\"plasma\""));
     let swatch = painter.call("mix", json!({"mixes": {"sky": {"ultramarine": 1}}}));
     assert!(swatch.text.contains("emission") && swatch.picture.is_some());
-    let draft = painter.call(
-        "preview",
-        stroke(json!([[70, 170], [230, 100], [300, 140]])),
-    );
+    let mut passage = stroke(json!([[70, 170], [230, 100], [300, 140]]));
+    passage["passage"].as_array_mut().unwrap().push(json!({
+        "tool": "round-hog 2", "pigments": {"cadmium-yellow": 1}, "load": 120,
+        "fill": {
+            "area": [[160, 95], [230, 95], [230, 170], [160, 170]],
+            "directions": 22, "spacing": 14, "length": 50, "pressure": 0.55,
+        },
+    }));
+    let draft = painter.call("preview", passage);
+    assert!(!draft.failed, "{}", draft.text);
     assert_eq!(empty, painter.painting());
     assert!(
         !painter
-            .call("paint", json!({"passage": [{"previewed": [0]}]}))
+            .call("paint", json!({"passage": [{"previewed": [0, 1]}]}))
             .failed
     );
     let saved = painter.painting();
+    assert!(saved.matches("<path").count() > 2);
     let still = painter.call("look", json!({})).picture.unwrap();
     assert!(draft.picture.unwrap() == still);
     let moving = painter
@@ -1165,6 +1172,47 @@ fn a_look_can_leave_out_color_or_detail() {
 }
 
 #[test]
+fn a_fill_is_painted_as_it_was_previewed() {
+    let mut painter = Painter::start(5);
+    let fill = json!({
+        "area": [[50, 50], [200, 50], [200, 150], [50, 150]],
+        "directions": 20, "spacing": 12, "length": 60, "pressure": [0.9, 0.4],
+    });
+    let group = |fill: &Value| {
+        json!({
+            "tool": "round-hog 1", "pigments": { "ultramarine": 1 }, "load": 200, "fill": fill,
+        })
+    };
+    let mut both = group(&fill);
+    both["strokes"] = json!([{ "points": [[10, 10]], "pressure": 1 }]);
+    let refused = painter.call("preview", json!({ "passage": [both] }));
+    assert!(refused.failed && refused.text.contains("not both"));
+    let mut thin = fill.clone();
+    thin["spacing"] = json!(0);
+    let refused = painter.call("preview", json!({ "passage": [group(&thin)] }));
+    assert!(
+        refused.text.contains("passage[0].fill.spacing"),
+        "{}",
+        refused.text
+    );
+
+    let blank = painter.call("look", json!({})).picture.unwrap();
+    let preview = painter.call("preview", json!({ "passage": [group(&fill)] }));
+    assert!(!preview.failed, "{}", preview.text);
+    let painted = painter.call("paint", json!({ "passage": [{ "previewed": [0] }] }));
+    assert!(!painted.failed, "{}", painted.text);
+    let strokes = painter.painting().matches("<path").count();
+    assert!(strokes > 8, "{strokes}");
+    let look = painter.call("look", json!({})).picture.unwrap();
+    let (shown, real) = (
+        changed(&blank, &preview.picture.unwrap()),
+        changed(&blank, &look),
+    );
+    assert!(shown.0.abs_diff(real.0) < 12 && shown.1.abs_diff(real.1) < 12);
+    assert!(shown.0 >= 148 && shown.1 <= 602, "{shown:?}");
+}
+
+#[test]
 fn groups_of_the_last_preview_can_be_used_again() {
     let again = |numbers: &[usize]| json!({ "previewed": numbers });
     let group = |pigments: Value, y: u32| {
@@ -1210,7 +1258,11 @@ fn groups_of_the_last_preview_can_be_used_again() {
     let last = painting.rsplit("<path").next().unwrap();
     assert!(last.contains("b:pigments=\"ultramarine 1\""), "{last}");
 
-    let odd = json!({ "passage": [{ "tool": "round-hog 1", "load": 100, "strokes": [] }] });
+    let empty = json!({ "passage": [{ "tool": "round-hog 1", "load": 100 }] });
+    let refused = painter.call("paint", empty).text;
+    assert!(refused.contains("passage[0]: give it strokes or a fill"));
+    let dab = json!([{ "points": [[100, 100]], "pressure": 1 }]);
+    let odd = json!({ "passage": [{ "tool": "round-hog 1", "load": 100, "strokes": dab }] });
     assert!(
         painter
             .call("paint", odd)

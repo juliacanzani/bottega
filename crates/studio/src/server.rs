@@ -475,6 +475,14 @@ fn plasma_fields(schema: &mut Schema) {
         ),
         ("load", "Charge added before each stroke, in microliters."),
         (
+            "area",
+            "Polygon of at least three [x, y] corners in millimeters around the fill. The stroke paths stay inside. Light can travel beyond them.",
+        ),
+        (
+            "spacing",
+            "Distance between neighboring strokes in millimeters.",
+        ),
+        (
             "points",
             "Ordered [x, y] points in millimeters from the top left. The current follows this smooth path. Repeat a point for a corner. A single point makes a vortex.",
         ),
